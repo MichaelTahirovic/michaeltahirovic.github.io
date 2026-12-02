@@ -64,9 +64,9 @@ const TABS_META: Record<string, { title: string; icon: string }> = {
 
 const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-1", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
-  { i: "tab-2", x: 19, y: 3, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
-  { i: "tab-3", x: 20, y: 4, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
-  { i: "tab-4", x: 21, y: 5, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-2", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-3", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
 ];
 
 const toZoomedOutItem = (item: LayoutItem, containerWidth: number): LayoutItem => {

@@ -158,7 +158,7 @@ export default function Dock({
         <div className="h-12 w-[1px] bg-white/35 shrink-0" aria-hidden="true" />
       )}
 
-      <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0">
+      <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0 py-1 scrollbar-dock">
         {dockItems.map((item) => (
           <button
             key={item.id}

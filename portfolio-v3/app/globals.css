@@ -65,6 +65,34 @@
     box-shadow: none;
   }
 
+  .scrollbar-dock::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .scrollbar-dock::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-dock::-webkit-scrollbar-thumb {
+    background-color: rgba(219, 234, 254, 0.55);
+    border-radius: 9999px;
+  }
+
+  .scrollbar-dock::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(239, 246, 255, 0.85);
+  }
+
+  .scrollbar-dock::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-dock {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(219, 234, 254, 0.55) transparent;
+    }
+  }
+
   .animate-spam-marquee {
     animation: spam-marquee 14s linear infinite;
   }

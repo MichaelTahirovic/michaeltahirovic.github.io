@@ -38,7 +38,7 @@ function HomeButton({ escapeMatrix }: { escapeMatrix?: () => void }) {
 
         isTransitioningRef.current = false;
       }}
-      className="flex items-center justify-center shrink-0 w-16 h-16 rounded-3xl bg-gray-400 hover:bg-gray-600 hover:cursor-pointer"
+      className="flex items-center justify-center shrink-0 w-16 h-16 hover:bg-gray-200/10 hover:cursor-pointer"
     >
       <img src="/media/mtosLogo.svg" alt="Start" className="pointer-events-none select-none" />
     </button>

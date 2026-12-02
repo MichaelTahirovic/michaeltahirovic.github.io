@@ -9,6 +9,16 @@ interface ProjectPhoto {
   caption: string;
 }
 
+interface ProjectAccent {
+  headerGradient: string;
+  tabHighlight: string;
+  titleColor: string;
+  highlightClass: string;
+  bulletColor: string;
+  thumbRing: string;
+  stackChipClass: string;
+}
+
 interface ProjectItem {
   id: string;
   tabLabel: string;
@@ -19,11 +29,13 @@ interface ProjectItem {
   summary: string;
   details: string[];
   stack: string[];
+  accent: ProjectAccent;
   photos: ProjectPhoto[];
 }
 
 // ============================================================================
-// VERIFIED PROJECTS — Edit captions or swap /media/pixel-background.png later
+// VERIFIED PROJECTS — All 4 projects from candidate-profile.md
+// Swap /media/pixel-background.png with real screenshots whenever ready
 // ============================================================================
 const PROJECTS: ProjectItem[] = [
   {
@@ -34,12 +46,21 @@ const PROJECTS: ProjectItem[] = [
     date: "June 2025",
     highlight: "36-Hr Build • 900+ Hackers",
     summary:
-      "Shipped a full-stack AI video analyzer in 36 hours at SpurHacks 2025 to verify online video legitimacy using Google's Gemini API.",
+      "Built and shipped an AI video analyzer to verify online video legitimacy during a 36-hour hackathon with 900+ participants.",
     details: [
-      "Integrated Google Gemini API video analysis with a Node.js backend and React frontend.",
-      "Designed a streamlined submission and credibility breakdown flow under a 36-hour hackathon deadline.",
+      "Integrated Google's Gemini API with a Node.js backend and React frontend to evaluate video authenticity.",
+      "Rapidly prototyped end-to-end submission, API handling, and results presentation in Cursor under a 36-hour deadline.",
     ],
     stack: ["React", "Node.js", "Gemini API", "REST APIs", "Cursor"],
+    accent: {
+      headerGradient: "linear-gradient(90deg, #2d1b69 0%, #5b21b6 60%, #7c3aed 100%)",
+      tabHighlight: "shadow-[inset_0_3px_0_#7c3aed]",
+      titleColor: "text-[#3b0764]",
+      highlightClass: "bg-[#f3e8ff] border-[#a855f7] text-[#581c87]",
+      bulletColor: "text-[#7c3aed]",
+      thumbRing: "ring-2 ring-[#7c3aed] border border-white",
+      stackChipClass: "bg-[#f6f0ff] border-[#c4b5fd] text-[#4c1d95]",
+    },
     photos: [
       { src: "/media/pixel-background.png", caption: "Main upload & video verification dashboard" },
       { src: "/media/pixel-background.png", caption: "Gemini API legitimacy breakdown & confidence view" },
@@ -50,39 +71,85 @@ const PROJECTS: ProjectItem[] = [
     id: "homelab",
     tabLabel: "2. Home Lab Server",
     title: "Home Lab Media & Game Server",
-    subtitle: "Containerized Linux Infrastructure on Repurposed Hardware",
+    subtitle: "Containerized Linux Infrastructure on a 15-Year-Old Laptop",
     date: "January 2025",
     highlight: "10+ Concurrent Users",
     summary:
-      "Containerized a Linux home server supporting 10+ concurrent Minecraft and Jellyfin users on a 15-year-old laptop.",
+      "Repurposed a 15-year-old laptop into a Fedora Linux & Docker home server hosting a Minecraft server (10+ concurrent users) and a Jellyfin media server.",
     details: [
-      "Automated Docker & Docker Compose container lifecycle and maintenance with Bash scripts.",
-      "Configured Tailscale VPN mesh access and host firewall rules for secure remote play and streaming.",
+      "Configured Tailscale VPN for secure remote access from anywhere, along with port forwarding and custom firewall rules.",
+      "Wrote custom Bash scripts to automate Docker container management, updates, and server operations, plus FileZilla SFTP transfers.",
     ],
-    stack: ["Linux", "Fedora", "Docker", "Docker Compose", "Bash", "Tailscale VPN"],
+    stack: ["Fedora", "Linux", "Docker", "Bash", "Jellyfin", "Tailscale VPN", "FileZilla"],
+    accent: {
+      headerGradient: "linear-gradient(90deg, #064e3b 0%, #047857 60%, #0d9488 100%)",
+      tabHighlight: "shadow-[inset_0_3px_0_#059669]",
+      titleColor: "text-[#064e3b]",
+      highlightClass: "bg-[#d1fae5] border-[#34d399] text-[#065f46]",
+      bulletColor: "text-[#059669]",
+      thumbRing: "ring-2 ring-[#059669] border border-white",
+      stackChipClass: "bg-[#ecfdf5] border-[#6ee7b7] text-[#065f46]",
+    },
     photos: [
-      { src: "/media/pixel-background.png", caption: "Docker Compose stack running Jellyfin & Minecraft" },
-      { src: "/media/pixel-background.png", caption: "Tailscale VPN topology & firewall routing setup" },
-      { src: "/media/pixel-background.png", caption: "Bash automation scripts & resource monitor" },
+      { src: "/media/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
+      { src: "/media/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
+      { src: "/media/pixel-background.png", caption: "Bash automation scripts & server health stats" },
+    ],
+  },
+  {
+    id: "home-lan",
+    tabLabel: "3. Home LAN",
+    title: "Home LAN Network",
+    subtitle: "Multi-Device LAN Reconfiguration & Traffic Analysis",
+    date: "Networking",
+    highlight: "~1000% Avg Speed Gain",
+    summary:
+      "Reconfigured a home network to support multiple devices on a local area network using a managed switch, DHCP, and Wireshark packet inspection.",
+    details: [
+      "Eliminated local bottlenecks across wired home devices using managed switch configuration and DHCP tuning.",
+      "Analyzed network traffic with Wireshark and achieved an average 1000% improvement in download speeds across the home LAN.",
+    ],
+    stack: ["LAN", "DHCP", "Managed Switch", "Wireshark"],
+    accent: {
+      headerGradient: "linear-gradient(90deg, #7c2d12 0%, #c2410c 60%, #ea580c 100%)",
+      tabHighlight: "shadow-[inset_0_3px_0_#ea580c]",
+      titleColor: "text-[#7c2d12]",
+      highlightClass: "bg-[#ffedd5] border-[#fb923c] text-[#9a3412]",
+      bulletColor: "text-[#ea580c]",
+      thumbRing: "ring-2 ring-[#ea580c] border border-white",
+      stackChipClass: "bg-[#fff7ed] border-[#fdba74] text-[#9a3412]",
+    },
+    photos: [
+      { src: "/media/pixel-background.png", caption: "Managed switch & multi-device home LAN layout" },
+      { src: "/media/pixel-background.png", caption: "Wireshark packet inspection & speed benchmark" },
     ],
   },
   {
     id: "finance-app",
-    tabLabel: "3. Finance App",
+    tabLabel: "4. Finance App",
     title: "Personal Finance App",
-    subtitle: "Automated Expense Tracking & Budget Management",
-    date: "2025",
-    highlight: "Daily-Use Tracker",
+    subtitle: "Daily-Use Expense Tracking & Budget Management",
+    date: "Ongoing",
+    highlight: "Used Daily",
     summary:
-      "Built a daily-use personal finance application to automate personal expense categorization and monthly budget tracking.",
+      "Built a personal finance application using GitHub Copilot and use it daily to track spending, categorize expenses, and manage personal budgets.",
     details: [
-      "Streamlined quick daily expense logging and recurring budget summaries.",
-      "Accelerated feature iteration and edge-case testing with GitHub Copilot.",
+      "Designed for fast daily entry and clear visibility into recurring expenses and savings targets.",
+      "Built and iterated quickly with GitHub Copilot to streamline personal financial workflows.",
     ],
-    stack: ["TypeScript", "React", "GitHub Copilot"],
+    stack: ["GitHub Copilot", "TypeScript", "React"],
+    accent: {
+      headerGradient: "linear-gradient(90deg, #14532d 0%, #15803d 60%, #65a30d 100%)",
+      tabHighlight: "shadow-[inset_0_3px_0_#16a34a]",
+      titleColor: "text-[#14532d]",
+      highlightClass: "bg-[#ecfccb] border-[#84cc16] text-[#365314]",
+      bulletColor: "text-[#16a34a]",
+      thumbRing: "ring-2 ring-[#16a34a] border border-white",
+      stackChipClass: "bg-[#f0fdf4] border-[#86efac] text-[#166534]",
+    },
     photos: [
       { src: "/media/pixel-background.png", caption: "Monthly expense summary & category breakdown" },
-      { src: "/media/pixel-background.png", caption: "Quick-entry ledger & budget target view" },
+      { src: "/media/pixel-background.png", caption: "Quick-entry ledger & daily budget tracker" },
     ],
   },
 ];
@@ -106,6 +173,7 @@ function PhotoStatusStrip({ photos }: { photos: ProjectPhoto[] }) {
 export default function ProjectsPage() {
   const [projectIndex, setProjectIndex] = useState(0);
   const activeProject = PROJECTS[projectIndex];
+  const { accent } = activeProject;
 
   const prevProject = () => {
     setProjectIndex((prev) => (prev - 1 + PROJECTS.length) % PROJECTS.length);
@@ -117,32 +185,30 @@ export default function ProjectsPage() {
 
   return (
     <div className="@container w-full bg-[#ece9d8] text-black win98-bevel p-2 space-y-2.5">
-      {/* ================= XP EXPLORER HEADER BAR ================= */}
+      {/* ================= COLORFUL XP EXPLORER HEADER BAR ================= */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[3px] text-white border border-[#003c74]"
-        style={{
-          background: "linear-gradient(90deg, #0a246a 0%, #1c59b8 60%, #4b8fe2 100%)",
-        }}
+        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[3px] text-white border border-black/35 transition-all"
+        style={{ background: accent.headerGradient }}
       >
         <div className="min-w-0">
-          <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_#001644]">
+          <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_rgba(0,0,0,0.55)]">
             Projects Showcase
           </h1>
-          <p className="text-[11px] text-blue-100">
-            Selected software, infrastructure &amp; hackathon builds
+          <p className="text-[11px] text-white/85">
+            Software, Linux infrastructure, networking &amp; hackathon builds
           </p>
         </div>
 
         {/* Project Carousel Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[11px] bg-[#002d73] border border-white/35 px-2 py-0.5 rounded-[2px] text-blue-100">
+          <span className="text-[11px] bg-black/30 border border-white/35 px-2 py-0.5 rounded-[2px] text-white">
             Project {projectIndex + 1} of {PROJECTS.length}
           </span>
           <button
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={prevProject}
-            className="win98-bevel bg-[#ece9d8] hover:bg-[#f6f4ea] text-black px-2.5 py-1 text-xs font-bold cursor-pointer"
+            className="win98-bevel bg-[#ece9d8] hover:bg-white text-black px-2.5 py-1 text-xs font-bold cursor-pointer"
           >
             &lt; Prev
           </button>
@@ -150,7 +216,7 @@ export default function ProjectsPage() {
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={nextProject}
-            className="win98-bevel bg-[#ece9d8] hover:bg-[#f6f4ea] text-black px-2.5 py-1 text-xs font-bold cursor-pointer"
+            className="win98-bevel bg-[#ece9d8] hover:bg-white text-black px-2.5 py-1 text-xs font-bold cursor-pointer"
           >
             Next &gt;
           </button>
@@ -169,7 +235,7 @@ export default function ProjectsPage() {
               onClick={() => setProjectIndex(idx)}
               className={`px-3 py-1 text-xs rounded-t-[4px] border-t border-x cursor-pointer transition-colors ${
                 isActive
-                  ? "bg-white text-[#0a246a] font-bold border-[#808080] -mb-[2px] pb-1.5 shadow-[inset_0_2px_0_#e68b2c]"
+                  ? `bg-white ${project.accent.titleColor} font-bold border-[#808080] -mb-[2px] pb-1.5 ${project.accent.tabHighlight}`
                   : "bg-[#d8d4c4] hover:bg-[#e7e4d7] text-zinc-700 border-[#a5a194]"
               }`}
             >
@@ -184,13 +250,15 @@ export default function ProjectsPage() {
         {/* Title & Metadata Row */}
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#d6d2c2] pb-2">
           <div className="space-y-0.5">
-            <h2 className="text-base @sm:text-lg font-bold text-[#0a246a]">
+            <h2 className={`text-base @sm:text-lg font-bold ${accent.titleColor}`}>
               {activeProject.title}
             </h2>
             <p className="text-xs text-zinc-600 font-medium">{activeProject.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="win98-bevel bg-[#ece9d8] px-2 py-0.5 text-[11px] font-bold text-[#003c74]">
+            <span
+              className={`px-2 py-0.5 text-[11px] font-bold border rounded-[2px] ${accent.highlightClass}`}
+            >
               {activeProject.highlight}
             </span>
             <span className="win98-inset bg-[#f7f6f0] px-2 py-0.5 text-[11px] text-zinc-700">
@@ -271,7 +339,7 @@ export default function ProjectsPage() {
                         title={photo.caption}
                         className={`relative shrink-0 w-16 aspect-[16/10] overflow-hidden cursor-pointer transition-all ${
                           isSelected
-                            ? "ring-2 ring-[#0054e3] border border-white"
+                            ? accent.thumbRing
                             : "win98-inset opacity-75 hover:opacity-100"
                         }`}
                       >
@@ -301,7 +369,7 @@ export default function ProjectsPage() {
               <ul className="space-y-1.5 border-t border-[#e3dfd0] pt-2">
                 {activeProject.details.map((bullet, idx) => (
                   <li key={idx} className="flex items-start gap-1.5 text-xs text-zinc-800 leading-snug">
-                    <span className="text-[#0a246a] font-bold mt-0.5">▪</span>
+                    <span className={`${accent.bulletColor} font-bold mt-0.5`}>▪</span>
                     <span>{bullet}</span>
                   </li>
                 ))}
@@ -309,14 +377,14 @@ export default function ProjectsPage() {
             </div>
 
             <div className="win98-bevel bg-[#ece9d8] p-2 space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#003c74]">
+              <div className={`text-[10px] font-bold uppercase tracking-wider ${accent.titleColor}`}>
                 Tech Stack
               </div>
               <div className="flex flex-wrap gap-1">
                 {activeProject.stack.map((tech) => (
                   <span
                     key={tech}
-                    className="win98-bevel bg-white px-2 py-0.5 text-[11px] font-medium text-black"
+                    className={`px-2 py-0.5 text-[11px] font-semibold border rounded-[2px] ${accent.stackChipClass}`}
                   >
                     {tech}
                   </span>

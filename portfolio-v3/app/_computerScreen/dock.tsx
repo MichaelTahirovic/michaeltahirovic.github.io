@@ -1,7 +1,103 @@
 "use client";
 
 import { useControls } from "react-zoom-pan-pinch";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+interface TraySocialLink {
+  label: string;
+  href: string;
+  icon: string;
+  isRoundBadge?: boolean;
+}
+
+const TRAY_SOCIAL_LINKS: TraySocialLink[] = [
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/smoltoastyphotos",
+    icon: "/media/instagramLogo.png",
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/michael-tahirovic/",
+    icon: "/media/linkedinLogo.png",
+  },
+  {
+    label: "GitHub",
+    href: "https://github.com/MichaelTahirovic",
+    icon: "/media/githubLogo.png",
+    isRoundBadge: true,
+  },
+];
+
+function SystemTray() {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const intervalId = window.setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const formattedTime = now
+    ? now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : "";
+  const formattedDate = now
+    ? now.toLocaleDateString([], {
+        month: "numeric",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
+  const fullDateTooltip = now
+    ? now.toLocaleDateString([], {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : undefined;
+
+  return (
+    <div className="flex items-center gap-2.5 h-12 px-3 rounded-[4px] bg-[#1676d2]/85 border border-white/40 shadow-[inset_1px_1px_3px_rgba(0,0,0,0.3)] shrink-0">
+      <div className="flex items-center gap-1" aria-label="Social links">
+        {TRAY_SOCIAL_LINKS.map((link) => (
+          <a
+            key={link.label}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={link.label}
+            aria-label={link.label}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="flex items-center justify-center w-7 h-7 rounded-[3px] bg-white/10 hover:bg-white/20 active:bg-black/15 transition-colors cursor-pointer"
+          >
+            <img
+              src={link.icon}
+              alt=""
+              draggable={false}
+              className={`w-5 h-5 object-contain pointer-events-none select-none ${
+                link.isRoundBadge ? "rounded-full bg-white/95 p-[1px]" : ""
+              }`}
+            />
+          </a>
+        ))}
+      </div>
+
+      <div className="h-7 w-[1px] bg-white/30 shrink-0" aria-hidden="true" />
+
+      <div
+        title={fullDateTooltip}
+        className="flex flex-col items-center justify-center min-w-[74px] text-white leading-tight select-none tabular-nums [text-shadow:1px_1px_1px_rgba(0,0,0,0.45)]"
+      >
+        <span className="text-xs font-semibold">{formattedTime}</span>
+        <span className="text-[11px] opacity-95">{formattedDate}</span>
+      </div>
+    </div>
+  );
+}
 
 export interface DockTabItem {
   id: string;
@@ -89,6 +185,8 @@ export default function Dock({
           </button>
         ))}
       </div>
+
+      <SystemTray />
     </div>
   );
 }

@@ -267,14 +267,23 @@ const fitTabToViewport = (item: LayoutItem, cols: number): LayoutItem => {
 
 const toZoomedOutItem = (item: LayoutItem, containerWidth: number): LayoutItem => {
   const targetCols = Math.max(12, Math.floor((containerWidth * 0.53) / FLUID_STEP));
-  const minW = item.minW ?? 12;
-  const minH = item.minH ?? 8;
+  const targetHeight = containerHeight > 0 ? containerHeight * 0.68 : 400;
+  const maxTotalRows = Math.max(1, Math.floor((targetHeight - 10) / ROW_PITCH));
+
+  const minW = Math.min(item.minW ?? 12, targetCols);
   const newW = Math.min(targetCols, Math.max(minW, Math.round(item.w * 0.65)));
-  const newH = Math.max(minH, Math.round(item.h * 0.7));
   const maxX = Math.max(0, targetCols - newW);
   const newX = Math.min(Math.max(0, Math.round(item.x * 0.35)), maxX);
-  const newY = Math.max(0, Math.round(item.y * 0.5));
-  return { ...item, x: newX, y: newY, w: newW, h: newH };
+
+  const newY = Math.min(
+    Math.max(0, Math.round(item.y * 0.5)),
+    Math.max(0, maxTotalRows - 1)
+  );
+  const maxFittingH = Math.max(1, maxTotalRows - newY);
+  const minH = Math.min(item.minH ?? 8, maxFittingH);
+  const newH = Math.min(maxFittingH, Math.max(minH, Math.round(item.h * 0.7)));
+
+  return { ...item, x: newX, y: newY, w: newW, h: newH, minW, minH };
 };
 
 export default function OsScreen({
@@ -298,8 +307,14 @@ export default function OsScreen({
   const screenRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLImageElement>(null);
   const pointerCursorRef = useRef<HTMLImageElement>(null);
+  const [isBooting, setIsBooting] = useState(true);
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isBooting) {
+      hideCursor();
+      return;
+    }
+
     const screen = screenRef.current;
     const cursor = cursorRef.current;
     const pointerCursor = pointerCursorRef.current;
@@ -339,6 +354,12 @@ export default function OsScreen({
       pointerCursorRef.current.style.opacity = "0";
     }
   };
+
+  useEffect(() => {
+    if (isBooting) {
+      hideCursor();
+    }
+  }, [isBooting]);
 
   // Fluid window/tab grid sizing (~20px small step for smooth, free placement)
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
@@ -414,15 +435,17 @@ export default function OsScreen({
   const [tabsLayout, setTabsLayout] = useState<Layout>(TABS_INIT_LAYOUT);
   const prevZoomedOutRef = useRef(isZoomedOut);
   const savedZoomedInLayoutRef = useRef<Layout | null>(null);
+  const savedZoomedInSizeRef = useRef<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
     if (prevZoomedOutRef.current === isZoomedOut) return;
     prevZoomedOutRef.current = isZoomedOut;
 
     if (isZoomedOut) {
+      savedZoomedInSizeRef.current = { width, height: containerHeight };
       setTabsLayout((current) => {
         savedZoomedInLayoutRef.current = current;
-        return current.map((item) => toZoomedOutItem(item, width));
+        return current.map((item) => toZoomedOutItem(item, width, containerHeight));
       });
     } else if (savedZoomedInLayoutRef.current) {
       setTabsLayout(savedZoomedInLayoutRef.current);
@@ -491,10 +514,15 @@ export default function OsScreen({
     });
   };
 
-  // Open the tab when the corresponding icon is clicked and reset it to its default position
+  // Open the tab when requested and reset it to proportional default bounds
   const didDragIconRef = useRef(false);
-  const openAppFromIcon = (tabId: string) => {
-    if (didDragIconRef.current) return;
+  const didAutoOpenAboutRef = useRef(false);
+
+  const openTabWindow = (tabId: string) => {
+    if (tabId === "tab-1") {
+      didAutoOpenAboutRef.current = true;
+    }
+
     setOpenTabs((prev) => ({ ...prev, [tabId]: true }));
     setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
     setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
@@ -509,8 +537,13 @@ export default function OsScreen({
         current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
       );
       if (savedZoomedInLayoutRef.current) {
+        const zoomedInDefault = getDefaultTabItem(
+          defaultItem,
+          savedZoomedInSizeRef.current?.width ?? width,
+          savedZoomedInSizeRef.current?.height ?? containerHeight
+        );
         savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) =>
-          item.i === tabId ? { ...item, ...defaultItem } : item
+          item.i === tabId ? { ...item, ...zoomedInDefault } : item
         );
       }
     }
@@ -902,7 +935,7 @@ export default function OsScreen({
         onSelectTab={restoreTabFromDock}
         onOpenSocialTab={openSocialTab}
       />
-      <BootScreen />
+      <BootScreen onBootActiveChange={setIsBooting} />
       <img
         ref={cursorRef}
         src="/media/windowsXpCursor.png"

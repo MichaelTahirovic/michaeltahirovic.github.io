@@ -28,8 +28,22 @@ function getGradientMaskStyle(isVisible: boolean): CSSProperties {
 }
 
 /** Renders the CRT boot overlay: logo fades in centered, shifts up, tagline fades in, holds 1s, then fades out. */
-export default function BootScreen() {
+export default function BootScreen({
+  onBootActiveChange,
+}: {
+  onBootActiveChange?: (isBooting: boolean) => void;
+}) {
   const [stage, setStage] = useState<BootStage>("init");
+  const isBootActive = stage !== "fading-out" && stage !== "done";
+
+  useEffect(() => {
+    onBootActiveChange?.(isBootActive);
+    document.documentElement.classList.toggle("os-custom-cursor", isBootActive);
+
+    return () => {
+      document.documentElement.classList.remove("os-custom-cursor");
+    };
+  }, [isBootActive, onBootActiveChange]);
 
   useEffect(() => {
     const fadeLogoInTimer = window.setTimeout(() => {
@@ -78,7 +92,7 @@ export default function BootScreen() {
   return (
     <div
       aria-hidden={isFadingOut}
-      className={`absolute inset-0 z-[5000] flex items-center justify-center bg-[#050608] transition-opacity duration-700 ease-in-out ${
+      className={`absolute inset-0 z-[10000] flex items-center justify-center bg-[#050608] transition-opacity duration-700 ease-in-out ${
         isFadingOut ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >

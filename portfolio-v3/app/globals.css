@@ -149,6 +149,10 @@ body {
   font-family: Tahoma, Geneva, Verdana, sans-serif;
 }
 
+.os-font-eurostile {
+  font-family: "Eurostile", "Eurostile Extended", var(--font-eurostile-fallback), sans-serif;
+}
+
 .os-tab-maximized {
   transform: translate(0px, 0px) !important;
   top: 0 !important;

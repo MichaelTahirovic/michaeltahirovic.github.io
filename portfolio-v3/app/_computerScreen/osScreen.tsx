@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Tab from "./components/tab";
+import BootScreen from "./components/bootScreen";
 import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
 import ReactGridLayout, { getCompactor, setTransform, useContainerWidth, type Layout } from "react-grid-layout";
@@ -596,6 +597,7 @@ export default function OsScreen({
         dockItems={dockItems}
         onSelectTab={restoreTabFromDock}
       />
+      <BootScreen />
       <img
         ref={cursorRef}
         src="/media/windowsXpCursor.png"

@@ -192,7 +192,7 @@ export default function Home() {
                         transitionProperty: "transform, opacity, scale, top",
                         transitionDuration: "300ms, 300ms, 350ms, 350ms",
                         transitionTimingFunction: "ease-in-out",
-                        transitionDelay: isZoomedOut ? "0ms, 10ms, 0ms, 0ms" : "600ms, 800ms, 400ms, 400ms",
+                        transitionDelay: isZoomedOut ? "0ms, 10ms, 0ms, 0ms" : "600ms, 1000ms, 400ms, 400ms",
                       }}
                       className={`pointer-events-none select-none relative w-full h-full origin-[49%_42%] ${
                         isZoomedOut ? "scale-100 opacity-100 top-0" : "scale-[1.5] opacity-0 top-15"

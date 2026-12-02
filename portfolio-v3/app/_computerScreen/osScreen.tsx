@@ -2,13 +2,16 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Tab from "./components/tab";
-import Dock from "./dock";
+import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
 import ReactGridLayout, { getCompactor, setTransform, useContainerWidth, type Layout } from "react-grid-layout";
 import { gridBounds, minMaxSize, type LayoutConstraint, type LayoutItem } from "react-grid-layout/core";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import { Carousel } from "@/app/_computerScreen/components/carousel-base";
+import AboutMePage from "@/app/_computerScreen/tabs/aboutMe";
+import ProjectsPage from "@/app/_computerScreen/tabs/projects";
+import EmploymentPage from "@/app/_computerScreen/tabs/employment";
+import EducationPage from "@/app/_computerScreen/tabs/education";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
 const iconCompactor = getCompactor(null, false, true);
@@ -23,6 +26,7 @@ const APP_INIT_LAYOUT: Layout = [
   { i: "a", x: 0, y: 0, w: 1, h: 1, isResizable: false, isBounded: true },
   { i: "b", x: 0, y: 1, w: 1, h: 1, isResizable: false, isBounded: true },
   { i: "c", x: 0, y: 2, w: 1, h: 1, isResizable: false, isBounded: true },
+  { i: "d", x: 0, y: 3, w: 1, h: 1, isResizable: false, isBounded: true },
 ];
 
 const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Layout => {
@@ -51,10 +55,18 @@ const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Lay
   });
 };
 
+const TABS_META: Record<string, { title: string; icon: string }> = {
+  "tab-1": { title: "About Me", icon: "/media/folderIcon.png" },
+  "tab-2": { title: "Projects", icon: "/media/folderIcon.png" },
+  "tab-3": { title: "Employment", icon: "/media/folderIcon.png" },
+  "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
+};
+
 const TABS_INIT_LAYOUT: Layout = [
-  { i: "tab-1", x: 18, y: 2, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-1", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-2", x: 19, y: 3, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
   { i: "tab-3", x: 20, y: 4, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-4", x: 21, y: 5, w: 30, h: 16, minW: 12, minH: 8, isBounded: true },
 ];
 
 const toZoomedOutItem = (item: LayoutItem, containerWidth: number): LayoutItem => {
@@ -239,18 +251,43 @@ export default function OsScreen({
     });
   }, [isZoomedOut, iconCols, iconMaxRows]);
 
-  // Track visibility of each tab window
+  // Track visibility, minimized, and maximized states of each tab window
   const [openTabs, setOpenTabs] = useState<Record<string, boolean>>({
     'tab-1': false,
     'tab-2': false,
     'tab-3': false,
+    'tab-4': false,
   });
+  const [minimizedTabs, setMinimizedTabs] = useState<Record<string, boolean>>({
+    'tab-1': false,
+    'tab-2': false,
+    'tab-3': false,
+    'tab-4': false,
+  });
+  const [maximizedTabs, setMaximizedTabs] = useState<Record<string, boolean>>({
+    'tab-1': false,
+    'tab-2': false,
+    'tab-3': false,
+    'tab-4': false,
+  });
+  const [dockOrder, setDockOrder] = useState<string[]>([]);
+
+  const effectiveTabsLayout = useMemo<Layout>(
+    () =>
+      tabsLayout.map((item) => ({
+        ...item,
+        isDraggable: !maximizedTabs[item.i],
+        isResizable: !maximizedTabs[item.i],
+      })),
+    [tabsLayout, maximizedTabs]
+  );
 
   // Track z-index so the most recently clicked/opened tab jumps to the front
   const [activeZ, setActiveZ] = useState<Record<string, number>>({
     'tab-1': 2,
     'tab-2': 3,
     'tab-3': 4,
+    'tab-4': 5,
   });
 
   // Bring tab to front of all other tabs when clicked on
@@ -268,6 +305,10 @@ export default function OsScreen({
   const openAppFromIcon = (tabId: string) => {
     if (didDragIconRef.current) return;
     setOpenTabs((prev) => ({ ...prev, [tabId]: true }));
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    setDockOrder((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
+
     const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
     if (defaultItem) {
       const resetItem = isZoomedOut ? toZoomedOutItem(defaultItem, width) : defaultItem;
@@ -283,11 +324,54 @@ export default function OsScreen({
     bringToFront(tabId);
   };
 
+  const minimizeTab = (tabId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: true }));
+  };
+
+  const toggleMaximizeTab = (tabId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setMaximizedTabs((prev) => ({ ...prev, [tabId]: !prev[tabId] }));
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    bringToFront(tabId);
+  };
+
+  const restoreTabFromDock = (tabId: string) => {
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    bringToFront(tabId);
+  };
+
   // Close the tab window
   const closeTab = (tabId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setOpenTabs((prev) => ({ ...prev, [tabId]: false }));
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    setDockOrder((prev) => prev.filter((id) => id !== tabId));
   };
+
+  const dockItems = useMemo<DockTabItem[]>(() => {
+    const visibleTabs = dockOrder.filter((id) => openTabs[id] && !minimizedTabs[id]);
+    let focusedId: string | null = null;
+    let highestZ = -Infinity;
+    for (const id of visibleTabs) {
+      const z = activeZ[id] ?? 0;
+      if (z >= highestZ) {
+        highestZ = z;
+        focusedId = id;
+      }
+    }
+
+    return dockOrder
+      .filter((id) => openTabs[id] && TABS_META[id])
+      .map((id) => ({
+        id,
+        title: TABS_META[id].title,
+        icon: TABS_META[id].icon,
+        isMinimized: Boolean(minimizedTabs[id]),
+        isFocused: id === focusedId,
+      }));
+  }, [dockOrder, openTabs, minimizedTabs, activeZ]);
 
   return (
     <div
@@ -295,10 +379,10 @@ export default function OsScreen({
       onMouseMove={updateCursorPosition}
       onMouseEnter={updateCursorPosition}
       onMouseLeave={hideCursor}
-      className="os-custom-cursor relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none"
+      className="os-custom-cursor os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none"
     >
       <img src="/media/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
-      <div ref={containerRef} className="relative w-full mb-20 flex-1">
+      <div ref={containerRef} className="relative w-full mb-20 flex-1 overflow-hidden">
         {mounted && (
           <>
             {/* ================= LAYER 1: APP ICONS GRID ================= */}
@@ -343,6 +427,13 @@ export default function OsScreen({
                     appName="Employment"
                   />
                 </div> {/* "code=good" -Wyatt White */}
+                <div key="d">
+                  <AppIcon
+                    onAction={() => {openAppFromIcon("tab-4")}}
+                    source="/media/folderIcon.png"
+                    appName="Education"
+                  />
+                </div>
               </ReactGridLayout>
             </div>
 
@@ -350,8 +441,19 @@ export default function OsScreen({
             {/* pointer-events-none lets clicks on empty space pass through to the icons below */}
             <div className="absolute inset-0 z-10 pointer-events-none">
               <ReactGridLayout
-                layout={tabsLayout}
-                onLayoutChange={(newLayout) => setTabsLayout(newLayout)}
+                layout={effectiveTabsLayout}
+                autoSize={false}
+                className="h-full"
+                onLayoutChange={(newLayout) =>
+                  setTabsLayout((prev) =>
+                    newLayout.map((item) => {
+                      if (maximizedTabs[item.i]) {
+                        return prev.find((p) => p.i === item.i) ?? item;
+                      }
+                      return item;
+                    })
+                  )
+                }
                 width={width}
                 compactor={tabCompactor}
                 positionStrategy={positionStrategy}
@@ -366,17 +468,29 @@ export default function OsScreen({
                   key="tab-1"
                   style={{ zIndex: activeZ["tab-1"] ?? 2 }}
                   onMouseDown={() => bringToFront("tab-1")}
-                  className={openTabs["tab-1"] ? "pointer-events-auto" : "pointer-events-none"}
+                  className={`${
+                    openTabs["tab-1"] && !minimizedTabs["tab-1"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-1"] && !minimizedTabs["tab-1"] && maximizedTabs["tab-1"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
                 >
                   <Tab
                     tabName="tab-1"
                     title="About Me"
                     activeZ={activeZ}
                     openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-1"]}
+                    isMaximized={maximizedTabs["tab-1"]}
                     bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
                     closeTab={closeTab}
-                    >
-                    <AboutMePage/>
+                  >
+                    <AboutMePage />
                   </Tab>
                 </div>
 
@@ -385,45 +499,103 @@ export default function OsScreen({
                   key="tab-2"
                   style={{ zIndex: activeZ["tab-2"] ?? 2 }}
                   onMouseDown={() => bringToFront("tab-2")}
-                  className={openTabs["tab-2"] ? "pointer-events-auto" : "pointer-events-none"}
+                  className={`${
+                    openTabs["tab-2"] && !minimizedTabs["tab-2"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-2"] && !minimizedTabs["tab-2"] && maximizedTabs["tab-2"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
                 >
                   <Tab
                     tabName="tab-2"
                     title="Projects"
                     activeZ={activeZ}
                     openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-2"]}
+                    isMaximized={maximizedTabs["tab-2"]}
                     bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
                     closeTab={closeTab}
-                    >
-                      {/* Put folder content here */}
-                      <ProjectsPage />
-                    </Tab>
+                  >
+                    <ProjectsPage />
+                  </Tab>
                 </div>
 
                 {/* Tab 3 */}
-                  <div
+                <div
                   key="tab-3"
                   style={{ zIndex: activeZ["tab-3"] ?? 2 }}
                   onMouseDown={() => bringToFront("tab-3")}
-                  className={openTabs["tab-3"] ? "pointer-events-auto" : "pointer-events-none"}
+                  className={`${
+                    openTabs["tab-3"] && !minimizedTabs["tab-3"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-3"] && !minimizedTabs["tab-3"] && maximizedTabs["tab-3"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
                 >
                   <Tab
                     tabName="tab-3"
                     title="Employment"
                     activeZ={activeZ}
                     openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-3"]}
+                    isMaximized={maximizedTabs["tab-3"]}
                     bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
                     closeTab={closeTab}
-                    >
-                      {/* Put folder content here */}
-                    </Tab>
+                  >
+                    <EmploymentPage />
+                  </Tab>
+                </div>
+
+                {/* Tab 4 */}
+                <div
+                  key="tab-4"
+                  style={{ zIndex: activeZ["tab-4"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-4")}
+                  className={`${
+                    openTabs["tab-4"] && !minimizedTabs["tab-4"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-4"] && !minimizedTabs["tab-4"] && maximizedTabs["tab-4"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-4"
+                    title="Education"
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-4"]}
+                    isMaximized={maximizedTabs["tab-4"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <EducationPage />
+                  </Tab>
                 </div>
               </ReactGridLayout>
             </div>
           </>
         )}
       </div>
-      <Dock onMatrixEscape={onMatrixEscape} />
+      <Dock
+        onMatrixEscape={onMatrixEscape}
+        dockItems={dockItems}
+        onSelectTab={restoreTabFromDock}
+      />
       <img
         ref={cursorRef}
         src="/media/windowsXpCursor.png"
@@ -440,82 +612,6 @@ export default function OsScreen({
         style={{ opacity: 0, willChange: "transform" }}
         className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7 [image-rendering:pixelated]"
       />
-    </div>
-  );
-}
-
-// ================== TAB CONTENTS =====================
-// (Move to separate files later)
-
-// About Me Page
-function AboutMePage(){
-  return (
-    <div className="flex flex-row">
-      <img
-          src="/media/mike.jpeg"
-          alt="Mike"
-          className="max-h-full w-[50%] self-start rounded-lg shadow-sm object-contain"
-        />
-      <div className="flex flex-col p-4">
-        <h1 className="text-3xl text-black font-bold ">Wait... it's HIM</h1>
-        <h2 className="text-base text-black italic">That's right, it's Michael T.</h2>
-        <p className="text-sm text-black">Yup, you heard it here first folks. This is the website
-          of Michael Tahirovic. Sturdy Mike. Mikey T. The Man. You'll find
-          a bunch of cool things here that he's done, and a bunch more
-          that he's gonna do, plus the stuff that he does in the future but 
-          when it's done it won't be the future and it will be on here instead.
-          I hope you enjoy.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// About Me Page
-import { HiChevronDoubleLeft, HiChevronDoubleRight } from "react-icons/hi2";
-
-export const CarouselMd = () => {
-    return (
-        <Carousel.Root className="relative aspect-[1.6]">
-            <Carousel.PrevTrigger className="absolute top-1/2 left-0 z-10 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center bg-gray-400 p-2 text-fg-secondary outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                <HiChevronDoubleLeft />
-            </Carousel.PrevTrigger>
-            <Carousel.NextTrigger className="absolute top-1/2 right-0 z-10 flex w-6 h-9 -translate-y-1/2 cursor-pointer items-center justify-center bg-gray-400 p-2 text-fg-secondary outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                <HiChevronDoubleRight />
-            </Carousel.NextTrigger>
- 
-            <Carousel.Content className="gap-2">
-                <Carousel.Item className="overflow-hidden rounded-xl">
-                    <img alt="Image by Unsplash" src="https://www.untitledui.com/application/plants.webp" className="size-full object-cover" />
-                </Carousel.Item>
-                <Carousel.Item className="overflow-hidden rounded-xl">
-                    <img
-                        alt="Image by Unsplash"
-                        src="https://images.unsplash.com/photo-1484506097116-1bcba4fa7568?q=80&w=2970&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                        className="size-full object-cover"
-                    />
-                </Carousel.Item>
-                <Carousel.Item className="overflow-hidden rounded-xl">
-                    <img
-                        alt="Image by Unsplash"
-                        src="https://images.unsplash.com/photo-1471899236350-e3016bf1e69e?q=80&w=2971&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                        className="size-full object-cover"
-                    />
-                </Carousel.Item>
-            </Carousel.Content>
-        </Carousel.Root>
-    );
-};
-
-function ProjectsPage(){
-  return (
-    <div className="flex flex-row">
-      <div className="flex flex-col p-4">
-        <h1 className="text-3xl text-black font-bold ">PROJECTS by mike</h1>
-        <div className="max-w-150">
-          <CarouselMd />
-        </div>
-      </div>
     </div>
   );
 }

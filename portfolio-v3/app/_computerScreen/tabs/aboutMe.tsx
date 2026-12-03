@@ -39,9 +39,13 @@ const PROFILE = {
     "[Fun Fact #3]: Replace this with a random brag, pet's name, or something visitors wouldn't guess!",
   ],
   links: [
-    { label: "GITHUB!!", href: "https://github.com/MichaelTahirovic" },
-    { label: "LINKEDIN!!", href: "https://www.linkedin.com/in/michael-tahirovic/" },
-    { label: "EMAIL ME!!", href: "mailto:you@example.com" },
+    { label: "GITHUB!!", href: "https://github.com/MichaelTahirovic", socialTabId: "tab-github" },
+    {
+      label: "LINKEDIN!!",
+      href: "https://www.linkedin.com/in/michaeltahirovic/",
+      socialTabId: "tab-linkedin",
+    },
+    { label: "EMAIL ME!!", href: "mailto:you@example.com", socialTabId: undefined },
   ],
   visitorCount: "0001337",
 };
@@ -59,7 +63,11 @@ function formatCountdown(seconds: number) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export default function AboutMePage() {
+export default function AboutMePage({
+  onOpenSocialTab,
+}: {
+  onOpenSocialTab?: (tabId: string) => void;
+}) {
   const [secondsLeft, setSecondsLeft] = useState(299);
   const [factIndex, setFactIndex] = useState<number | null>(null);
   const [showFakeCloseAlert, setShowFakeCloseAlert] = useState(false);
@@ -289,6 +297,29 @@ export default function AboutMePage() {
         {/* Loud Link Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           {PROFILE.links.map((link, idx) => {
+            const buttonClass = `win98-bevel px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0px_#000] cursor-pointer ${
+              idx === 0
+                ? "bg-yellow-300 hover:bg-yellow-200 text-blue-900"
+                : idx === 1
+                ? "bg-cyan-300 hover:bg-cyan-200 text-black"
+                : "bg-red-500 hover:bg-red-400 text-yellow-200"
+            }`;
+
+            if (link.socialTabId && onOpenSocialTab) {
+              const tabId = link.socialTabId;
+              return (
+                <button
+                  key={link.label}
+                  type="button"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => onOpenSocialTab(tabId)}
+                  className={buttonClass}
+                >
+                  ★ {link.label}
+                </button>
+              );
+            }
+
             const isExternal = link.href.startsWith("http");
             return (
               <a
@@ -296,13 +327,7 @@ export default function AboutMePage() {
                 href={link.href}
                 target={isExternal ? "_blank" : undefined}
                 rel={isExternal ? "noopener noreferrer" : undefined}
-                className={`win98-bevel px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0px_#000] cursor-pointer ${
-                  idx === 0
-                    ? "bg-yellow-300 hover:bg-yellow-200 text-blue-900"
-                    : idx === 1
-                    ? "bg-cyan-300 hover:bg-cyan-200 text-black"
-                    : "bg-red-500 hover:bg-red-400 text-yellow-200"
-                }`}
+                className={buttonClass}
               >
                 ★ {link.label}
               </a>

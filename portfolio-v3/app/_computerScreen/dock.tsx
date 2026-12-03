@@ -4,32 +4,36 @@ import { useControls } from "react-zoom-pan-pinch";
 import { useEffect, useRef, useState } from "react";
 
 interface TraySocialLink {
+  id: string;
   label: string;
-  href: string;
   icon: string;
   isRoundBadge?: boolean;
 }
 
 const TRAY_SOCIAL_LINKS: TraySocialLink[] = [
   {
+    id: "tab-instagram",
     label: "Instagram",
-    href: "https://www.instagram.com/smoltoastyphotos",
     icon: "/media/instagramLogo.png",
   },
   {
+    id: "tab-linkedin",
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/michael-tahirovic/",
     icon: "/media/linkedinLogo.png",
   },
   {
+    id: "tab-github",
     label: "GitHub",
-    href: "https://github.com/MichaelTahirovic",
     icon: "/media/githubLogo.png",
     isRoundBadge: true,
   },
 ];
 
-function SystemTray() {
+function SystemTray({
+  onOpenSocialTab,
+}: {
+  onOpenSocialTab?: (tabId: string) => void;
+}) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -64,14 +68,13 @@ function SystemTray() {
     <div className="flex items-center gap-2.5 h-12 px-3 rounded-[4px] bg-[#1676d2]/85 border border-white/40 shadow-[inset_1px_1px_3px_rgba(0,0,0,0.3)] shrink-0">
       <div className="flex items-center gap-1" aria-label="Social links">
         {TRAY_SOCIAL_LINKS.map((link) => (
-          <a
-            key={link.label}
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={link.label}
-            aria-label={link.label}
+          <button
+            key={link.id}
+            type="button"
+            title={`Open ${link.label}`}
+            aria-label={`Open ${link.label}`}
             onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => onOpenSocialTab?.(link.id)}
             className="flex items-center justify-center w-7 h-7 rounded-[3px] bg-white/10 hover:bg-white/20 active:bg-black/15 transition-colors cursor-pointer"
           >
             <img
@@ -82,7 +85,7 @@ function SystemTray() {
                 link.isRoundBadge ? "rounded-full bg-white/95 p-[1px]" : ""
               }`}
             />
-          </a>
+          </button>
         ))}
       </div>
 
@@ -103,6 +106,7 @@ export interface DockTabItem {
   id: string;
   title: string;
   icon: string;
+  isRoundBadge?: boolean;
   isMinimized: boolean;
   isFocused: boolean;
 }
@@ -145,10 +149,12 @@ export default function Dock({
   onMatrixEscape,
   dockItems = [],
   onSelectTab,
+  onOpenSocialTab,
 }: {
   onMatrixEscape?: () => void;
   dockItems?: DockTabItem[];
   onSelectTab?: (tabId: string) => void;
+  onOpenSocialTab?: (tabId: string) => void;
 }) {
   return (
     <div className="absolute flex flex-row items-center gap-3 pl-4 pr-4 pt-2 pb-2 bottom-0 z-30 w-full h-20 bg-blue-400/80 border-t border-white/40">
@@ -177,7 +183,11 @@ export default function Dock({
             <img
               src={item.icon}
               alt=""
-              className="w-8 h-8 [image-rendering:pixelated] shrink-0 pointer-events-none select-none"
+              className={`w-8 h-8 object-contain shrink-0 pointer-events-none select-none ${
+                item.isRoundBadge
+                  ? "rounded-full bg-white/95 p-[2px]"
+                  : "[image-rendering:pixelated]"
+              }`}
             />
             <span className="truncate text-xs font-bold [text-shadow:1px_1px_1px_rgba(0,0,0,0.45)]">
               {item.title}
@@ -186,7 +196,7 @@ export default function Dock({
         ))}
       </div>
 
-      <SystemTray />
+      <SystemTray onOpenSocialTab={onOpenSocialTab} />
     </div>
   );
 }

@@ -5,6 +5,9 @@ import React from "react";
 interface TabProps {
   tabName: string;
   title?: string;
+  icon?: string;
+  isRoundIcon?: boolean;
+  noPadding?: boolean;
   activeZ: Record<string, number>;
   openTabs: Record<string, boolean>;
   isMinimized?: boolean;
@@ -19,6 +22,9 @@ interface TabProps {
 export default function Tab({
   tabName,
   title,
+  icon = "/media/folderIcon.png",
+  isRoundIcon = false,
+  noPadding = false,
   activeZ,
   openTabs,
   isMinimized = false,
@@ -53,9 +59,11 @@ export default function Tab({
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <img
-            src="/media/folderIcon.png"
+            src={icon}
             alt=""
-            className="w-4 h-4 [image-rendering:pixelated] shrink-0 pointer-events-none select-none"
+            className={`w-4 h-4 object-contain shrink-0 pointer-events-none select-none ${
+              isRoundIcon ? "rounded-full bg-white/95 p-[1px]" : "[image-rendering:pixelated]"
+            }`}
           />
           <span className="text-[13px] font-bold text-white truncate [text-shadow:1px_1px_1px_#00246b]">
             {title}
@@ -138,7 +146,13 @@ export default function Tab({
       </div>
 
       {/* Window Content */}
-      <div className="flex-1 p-3 overflow-auto bg-[#ece9d8] border-t border-white scrollbar-retro">
+      <div
+        className={
+          noPadding
+            ? "flex-1 flex flex-col min-h-0 overflow-hidden bg-[#ece9d8] border-t border-white"
+            : "flex-1 p-3 overflow-auto bg-[#ece9d8] border-t border-white scrollbar-retro"
+        }
+      >
         {children}
       </div>
     </div>

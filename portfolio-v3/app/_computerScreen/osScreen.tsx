@@ -13,6 +13,7 @@ import AboutMePage from "@/app/_computerScreen/tabs/aboutMe";
 import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import EmploymentPage from "@/app/_computerScreen/tabs/employment";
 import EducationPage from "@/app/_computerScreen/tabs/education";
+import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
 const iconCompactor = getCompactor(null, false, true);
@@ -20,15 +21,189 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const ICON_CELL_WIDTH = 100;
+const APP_IDS = ["a", "b", "c", "d"] as const;
 const FLUID_STEP = 20;
 
-const APP_INIT_LAYOUT: Layout = [
-  { i: "a", x: 0, y: 0, w: 1, h: 1, isResizable: false, isBounded: true },
-  { i: "b", x: 0, y: 1, w: 1, h: 1, isResizable: false, isBounded: true },
-  { i: "c", x: 0, y: 2, w: 1, h: 1, isResizable: false, isBounded: true },
-  { i: "d", x: 0, y: 3, w: 1, h: 1, isResizable: false, isBounded: true },
+interface IconTier {
+  cellWidth: number;
+  rowHeight: number;
+  margin: number;
+  iconSize: number;
+  fontSize: number;
+  padding: number;
+  gap: number;
+  minWidth: number;
+  minHeight: number;
+}
+
+interface IconGridMetrics {
+  cols: number;
+  maxRows: number;
+  cellWidth: number;
+  rowHeight: number;
+  margin: number;
+  iconSize: number;
+  fontSize: number;
+  padding: number;
+  gap: number;
+}
+
+const ICON_TIERS: readonly IconTier[] = [
+  // Normal (desktop)
+  {
+    cellWidth: 100,
+    rowHeight: 100,
+    margin: 10,
+    iconSize: 64,
+    fontSize: 14,
+    padding: 4,
+    gap: 2,
+    minWidth: 640,
+    minHeight: 450,
+  },
+  // Compact (small desktop / tablet / mobile portrait)
+  {
+    cellWidth: 84,
+    rowHeight: 84,
+    margin: 8,
+    iconSize: 48,
+    fontSize: 12,
+    padding: 3,
+    gap: 2,
+    minWidth: 340,
+    minHeight: 280,
+  },
+  // Small (short screen / zoomed-out small laptop)
+  {
+    cellWidth: 68,
+    rowHeight: 68,
+    margin: 6,
+    iconSize: 36,
+    fontSize: 11,
+    padding: 2,
+    gap: 1,
+    minWidth: 260,
+    minHeight: 170,
+  },
+  // Extra Small (very small screen / zoomed-out mobile)
+  {
+    cellWidth: 54,
+    rowHeight: 54,
+    margin: 4,
+    iconSize: 26,
+    fontSize: 9,
+    padding: 2,
+    gap: 1,
+    minWidth: 0,
+    minHeight: 0,
+  },
 ];
+
+const computeIconGridMetrics = (
+  containerWidth: number,
+  containerHeight: number,
+  appCount: number
+): IconGridMetrics => {
+  const defaultTier = ICON_TIERS[0];
+
+  if (containerWidth <= 0 || containerHeight <= 0) {
+    const safeWidth = Math.max(containerWidth, defaultTier.cellWidth + defaultTier.margin * 2);
+    const cols = Math.max(
+      1,
+      Math.floor((safeWidth - defaultTier.margin) / (defaultTier.cellWidth + defaultTier.margin))
+    );
+    return {
+      cols,
+      maxRows: Math.max(appCount, 6),
+      cellWidth: defaultTier.cellWidth,
+      rowHeight: defaultTier.rowHeight,
+      margin: defaultTier.margin,
+      iconSize: defaultTier.iconSize,
+      fontSize: defaultTier.fontSize,
+      padding: defaultTier.padding,
+      gap: defaultTier.gap,
+    };
+  }
+
+  for (const tier of ICON_TIERS) {
+    const cols = Math.floor((containerWidth - tier.margin) / (tier.cellWidth + tier.margin));
+    const maxRows = Math.floor((containerHeight - tier.margin) / (tier.rowHeight + tier.margin));
+
+    if (
+      containerWidth >= tier.minWidth &&
+      containerHeight >= tier.minHeight &&
+      cols >= 1 &&
+      maxRows >= 1 &&
+      cols * maxRows >= appCount
+    ) {
+      return {
+        cols,
+        maxRows,
+        cellWidth: tier.cellWidth,
+        rowHeight: tier.rowHeight,
+        margin: tier.margin,
+        iconSize: tier.iconSize,
+        fontSize: tier.fontSize,
+        padding: tier.padding,
+        gap: tier.gap,
+      };
+    }
+  }
+
+  // Dynamic fallback for ultra-small viewports where even the smallest preset can't fit all apps
+  for (let cellSize = 50; cellSize >= 28; cellSize -= 2) {
+    const margin = cellSize >= 44 ? 4 : 2;
+    const cols = Math.floor((containerWidth - margin) / (cellSize + margin));
+    const maxRows = Math.floor((containerHeight - margin) / (cellSize + margin));
+
+    if (cols >= 1 && maxRows >= 1 && cols * maxRows >= appCount) {
+      return {
+        cols,
+        maxRows,
+        cellWidth: cellSize,
+        rowHeight: cellSize,
+        margin,
+        iconSize: Math.max(14, Math.round(cellSize * 0.48)),
+        fontSize: Math.max(8, Math.round(cellSize * 0.16)),
+        padding: 1,
+        gap: 1,
+      };
+    }
+  }
+
+  const minCell = 28;
+  const minMargin = 2;
+  return {
+    cols: Math.max(1, Math.floor((containerWidth - minMargin) / (minCell + minMargin))),
+    maxRows: Math.max(1, Math.floor((containerHeight - minMargin) / (minCell + minMargin))),
+    cellWidth: minCell,
+    rowHeight: minCell,
+    margin: minMargin,
+    iconSize: 14,
+    fontSize: 8,
+    padding: 1,
+    gap: 1,
+  };
+};
+
+const buildDefaultAppLayout = (maxCols: number, maxRows: number): Layout => {
+  const cols = Math.max(1, maxCols);
+  const rows = Math.max(1, maxRows);
+
+  return APP_IDS.map((id, index) => {
+    const col = Math.floor(index / rows);
+    const row = index % rows;
+    return {
+      i: id,
+      x: Math.min(col, cols - 1),
+      y: row,
+      w: 1,
+      h: 1,
+      isResizable: false,
+      isBounded: true,
+    };
+  });
+};
 
 const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Layout => {
   const cols = Math.max(1, maxCols);
@@ -56,19 +231,39 @@ const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Lay
   });
 };
 
-const TABS_META: Record<string, { title: string; icon: string }> = {
+const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: boolean }> = {
   "tab-1": { title: "About Me", icon: "/media/folderIcon.png" },
   "tab-2": { title: "Projects", icon: "/media/folderIcon.png" },
   "tab-3": { title: "Employment", icon: "/media/folderIcon.png" },
   "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
+  "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
+  "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
+  "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
 };
+
+const SOCIAL_TABS: readonly { id: string; platform: SocialPlatform }[] = [
+  { id: "tab-instagram", platform: "instagram" },
+  { id: "tab-linkedin", platform: "linkedin" },
+  { id: "tab-github", platform: "github" },
+];
 
 const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-1", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-2", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-3", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
+  { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
+  { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
 ];
+
+const fitTabToViewport = (item: LayoutItem, cols: number): LayoutItem => {
+  const safeCols = Math.max(12, cols);
+  const minW = Math.min(item.minW ?? 12, safeCols);
+  const w = Math.min(safeCols, Math.max(minW, item.w));
+  const x = Math.min(Math.max(0, item.x), Math.max(0, safeCols - w));
+  return { ...item, x, w };
+};
 
 const toZoomedOutItem = (item: LayoutItem, containerWidth: number): LayoutItem => {
   const targetCols = Math.max(12, Math.floor((containerWidth * 0.53) / FLUID_STEP));
@@ -145,34 +340,41 @@ export default function OsScreen({
     }
   };
 
-  // Desktop icon grid sizing (~100px cells)
-  const iconCols = Math.max(1, Math.floor(width / ICON_CELL_WIDTH));
-
   // Fluid window/tab grid sizing (~20px small step for smooth, free placement)
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
 
-  // Layer 1: App icon layout
-  const [appLayout, setAppLayout] = useState<Layout>(APP_INIT_LAYOUT);
-  const savedZoomedInAppLayoutRef = useRef<Layout | null>(null);
+  // Layer 1: Track user-customized app icon layout (null = responsive default layout)
+  const [customAppLayout, setCustomAppLayout] = useState<Layout | null>(null);
 
-  // Limit height of container such that icons can't go behind dock
-  const [ containerHeight, setContainerHeight ] = useState(0);
+  // Measure desktop area height above the dock so icons stay within visible bounds
+  const [containerHeight, setContainerHeight] = useState(0);
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () =>
-      setContainerHeight(el.clientHeight);
+    const update = () => setContainerHeight(el.clientHeight);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
   }, [containerRef]);
-  const iconMaxRows = containerHeight > 0 ? Math.max(1, Math.floor((containerHeight - 10) / 110)) : 6;
 
+  // Responsive icon grid metrics (shrinks icon sizing & updates grid when screen is small)
+  const iconGrid = useMemo(
+    () => computeIconGridMetrics(width, containerHeight, APP_IDS.length),
+    [width, containerHeight]
+  );
+
+  // Derive active icon layout so all apps always fit within the current icon grid
+  const appLayout = useMemo<Layout>(() => {
+    if (!customAppLayout) {
+      return buildDefaultAppLayout(iconGrid.cols, iconGrid.maxRows);
+    }
+    return clampIconsToGrid(customAppLayout, iconGrid.cols, iconGrid.maxRows);
+  }, [customAppLayout, iconGrid.cols, iconGrid.maxRows]);
 
   const iconConstraints = useMemo<LayoutConstraint[]>(() => {
-    const maxX = Math.max(0, iconCols - 1);
-    const maxY = Math.max(0, iconMaxRows - 1);
+    const maxX = Math.max(0, iconGrid.cols - 1);
+    const maxY = Math.max(0, iconGrid.maxRows - 1);
 
     const keepIconsInScreen: LayoutConstraint = {
       name: "keepIconsInScreen",
@@ -185,7 +387,7 @@ export default function OsScreen({
     };
 
     return [gridBounds, minMaxSize, keepIconsInScreen];
-  }, [iconCols, iconMaxRows]);
+  }, [iconGrid.cols, iconGrid.maxRows]);
 
   const tabConstraints = useMemo<LayoutConstraint[]>(() => {
     // Each fluid row is rowHeight (20) + default vertical margin (10) = 30px; top margin is 10px.
@@ -222,35 +424,10 @@ export default function OsScreen({
         savedZoomedInLayoutRef.current = current;
         return current.map((item) => toZoomedOutItem(item, width));
       });
-      setAppLayout((current) => {
-        savedZoomedInAppLayoutRef.current = current;
-        const targetIconCols = Math.max(1, Math.floor((width * 0.53) / ICON_CELL_WIDTH));
-        const targetIconRows = Math.max(
-          1,
-          Math.floor(((containerHeight > 0 ? containerHeight * 0.68 : 400) - 10) / 110)
-        );
-        return clampIconsToGrid(current, targetIconCols, targetIconRows);
-      });
-    } else {
-      if (savedZoomedInLayoutRef.current) {
-        setTabsLayout(savedZoomedInLayoutRef.current);
-      }
-      if (savedZoomedInAppLayoutRef.current) {
-        setAppLayout(savedZoomedInAppLayoutRef.current);
-      }
+    } else if (savedZoomedInLayoutRef.current) {
+      setTabsLayout(savedZoomedInLayoutRef.current);
     }
-  }, [isZoomedOut, width, containerHeight]);
-
-  useEffect(() => {
-    if (!isZoomedOut) return;
-    setAppLayout((current) => {
-      const clamped = clampIconsToGrid(current, iconCols, iconMaxRows);
-      const changed = clamped.some(
-        (item, idx) => item.x !== current[idx]?.x || item.y !== current[idx]?.y
-      );
-      return changed ? clamped : current;
-    });
-  }, [isZoomedOut, iconCols, iconMaxRows]);
+  }, [isZoomedOut, width]);
 
   // Track visibility, minimized, and maximized states of each tab window
   const [openTabs, setOpenTabs] = useState<Record<string, boolean>>({
@@ -258,20 +435,30 @@ export default function OsScreen({
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-instagram': false,
+    'tab-linkedin': false,
+    'tab-github': false,
   });
   const [minimizedTabs, setMinimizedTabs] = useState<Record<string, boolean>>({
     'tab-1': false,
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-instagram': false,
+    'tab-linkedin': false,
+    'tab-github': false,
   });
   const [maximizedTabs, setMaximizedTabs] = useState<Record<string, boolean>>({
     'tab-1': false,
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-instagram': false,
+    'tab-linkedin': false,
+    'tab-github': false,
   });
   const [dockOrder, setDockOrder] = useState<string[]>([]);
+  const [isInteractingTab, setIsInteractingTab] = useState(false);
 
   const effectiveTabsLayout = useMemo<Layout>(
     () =>
@@ -289,10 +476,13 @@ export default function OsScreen({
     'tab-2': 3,
     'tab-3': 4,
     'tab-4': 5,
+    'tab-instagram': 6,
+    'tab-linkedin': 7,
+    'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(5);
+  const [topZ, setTopZ] = useState(8);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -312,7 +502,9 @@ export default function OsScreen({
 
     const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
     if (defaultItem) {
-      const resetItem = isZoomedOut ? toZoomedOutItem(defaultItem, width) : defaultItem;
+      const resetItem = isZoomedOut
+        ? toZoomedOutItem(defaultItem, width)
+        : fitTabToViewport(defaultItem, fluidCols);
       setTabsLayout((current) =>
         current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
       );
@@ -322,6 +514,34 @@ export default function OsScreen({
         );
       }
     }
+    bringToFront(tabId);
+  };
+
+  // Open an embedded social media tab (or focus/restore it if already open)
+  const openSocialTab = (tabId: string) => {
+    const alreadyOpen = Boolean(openTabs[tabId]);
+    setOpenTabs((prev) => ({ ...prev, [tabId]: true }));
+    setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
+    setDockOrder((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
+
+    if (!alreadyOpen) {
+      setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
+      const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
+      if (defaultItem) {
+        const resetItem = isZoomedOut
+          ? toZoomedOutItem(defaultItem, width)
+          : fitTabToViewport(defaultItem, fluidCols);
+        setTabsLayout((current) =>
+          current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
+        );
+        if (savedZoomedInLayoutRef.current) {
+          savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) =>
+            item.i === tabId ? { ...item, ...defaultItem } : item
+          );
+        }
+      }
+    }
+
     bringToFront(tabId);
   };
 
@@ -369,6 +589,7 @@ export default function OsScreen({
         id,
         title: TABS_META[id].title,
         icon: TABS_META[id].icon,
+        isRoundBadge: TABS_META[id].isRoundBadge,
         isMinimized: Boolean(minimizedTabs[id]),
         isFocused: id === focusedId,
       }));
@@ -390,16 +611,36 @@ export default function OsScreen({
             <div className="absolute inset-0 z-0">
               <ReactGridLayout
                 layout={appLayout}
-                onLayoutChange={(newLayout) => setAppLayout(newLayout)}
+                autoSize={false}
+                className="h-full"
                 width={width}
                 compactor={iconCompactor}
                 positionStrategy={positionStrategy}
                 constraints={iconConstraints}
-                gridConfig={{ cols: iconCols, rowHeight: 100, maxRows: iconMaxRows }}
+                gridConfig={{
+                  cols: iconGrid.cols,
+                  rowHeight: iconGrid.rowHeight,
+                  maxRows: iconGrid.maxRows,
+                  margin: [iconGrid.margin, iconGrid.margin],
+                  containerPadding: [iconGrid.margin, iconGrid.margin],
+                }}
                 onDrag={() => {
                   didDragIconRef.current = true;
                 }}
-                onDragStop={() => {
+                onDragStop={(newLayout, oldItem, newItem) => {
+                  const moved =
+                    oldItem != null &&
+                    newItem != null &&
+                    (oldItem.x !== newItem.x || oldItem.y !== newItem.y);
+                  if (moved) {
+                    setCustomAppLayout(
+                      newLayout.map((item) => ({
+                        ...item,
+                        isResizable: false,
+                        isBounded: true,
+                      }))
+                    );
+                  }
                   if (didDragIconRef.current) {
                     setTimeout(() => {
                       didDragIconRef.current = false;
@@ -407,32 +648,52 @@ export default function OsScreen({
                   }
                 }}
               >
-                <div key="a">
+                <div key="a" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-1")}
                     source="/media/folderIcon.png"
                     appName="About Me"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
                   />
                 </div>
-                <div key="b">
+                <div key="b" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-2")}
                     source="/media/folderIcon.png"
                     appName="Projects"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
                   />
                 </div>
-                <div key="c">
+                <div key="c" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-3")}}
                     source="/media/folderIcon.png"
                     appName="Employment"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
                   />
                 </div> {/* "code=good" -Wyatt White */}
-                <div key="d">
+                <div key="d" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-4")}}
                     source="/media/folderIcon.png"
                     appName="Education"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
                   />
                 </div>
               </ReactGridLayout>
@@ -461,8 +722,15 @@ export default function OsScreen({
                 constraints={tabConstraints}
                 gridConfig={{ cols: fluidCols, rowHeight: FLUID_STEP }}
                 onDragStart={(_layout, _oldItem, newItem) => {
+                  setIsInteractingTab(true);
                   if (newItem) bringToFront(newItem.i);
                 }}
+                onDragStop={() => setIsInteractingTab(false)}
+                onResizeStart={(_layout, _oldItem, newItem) => {
+                  setIsInteractingTab(true);
+                  if (newItem) bringToFront(newItem.i);
+                }}
+                onResizeStop={() => setIsInteractingTab(false)}
               >
                 {/* Tab 1 */}
                 <div
@@ -491,7 +759,7 @@ export default function OsScreen({
                     toggleMaximizeTab={toggleMaximizeTab}
                     closeTab={closeTab}
                   >
-                    <AboutMePage />
+                    <AboutMePage onOpenSocialTab={openSocialTab} />
                   </Tab>
                 </div>
 
@@ -587,6 +855,42 @@ export default function OsScreen({
                     <EducationPage />
                   </Tab>
                 </div>
+
+                {/* Embedded Social Media Tabs */}
+                {SOCIAL_TABS.map(({ id, platform }) => {
+                  const meta = TABS_META[id];
+                  const isVisible = Boolean(openTabs[id]) && !minimizedTabs[id];
+                  return (
+                    <div
+                      key={id}
+                      style={{ zIndex: activeZ[id] ?? 2 }}
+                      onMouseDown={() => bringToFront(id)}
+                      className={`${
+                        isVisible ? "pointer-events-auto" : "pointer-events-none"
+                      } ${isVisible && maximizedTabs[id] ? "os-tab-maximized" : ""}`}
+                    >
+                      <Tab
+                        tabName={id}
+                        title={meta.title}
+                        icon={meta.icon}
+                        isRoundIcon={meta.isRoundBadge}
+                        noPadding
+                        activeZ={activeZ}
+                        openTabs={openTabs}
+                        isMinimized={minimizedTabs[id]}
+                        isMaximized={maximizedTabs[id]}
+                        bringToFront={bringToFront}
+                        minimizeTab={minimizeTab}
+                        toggleMaximizeTab={toggleMaximizeTab}
+                        closeTab={closeTab}
+                      >
+                        {openTabs[id] ? (
+                          <SocialEmbed platform={platform} isInteracting={isInteractingTab} />
+                        ) : null}
+                      </Tab>
+                    </div>
+                  );
+                })}
               </ReactGridLayout>
             </div>
           </>
@@ -596,6 +900,7 @@ export default function OsScreen({
         onMatrixEscape={onMatrixEscape}
         dockItems={dockItems}
         onSelectTab={restoreTabFromDock}
+        onOpenSocialTab={openSocialTab}
       />
       <BootScreen />
       <img

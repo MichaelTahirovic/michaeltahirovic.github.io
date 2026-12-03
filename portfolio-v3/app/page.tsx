@@ -165,7 +165,7 @@ export default function Home() {
         }
         >  
           {/* page container (must have for zoom to work) */}
-          <div className="absolute flex flex-row justify-center w-[100vw] h-[100vh] bg-green-500">
+          <div className="absolute flex flex-row justify-center w-screen h-screen bg-green-500">
             <img src="media/blueWall.png" className="absolute z-0 w-full h-[60vh]"/>
             <div>
               {/* Desk */}
@@ -173,12 +173,12 @@ export default function Home() {
                 <img src="media/highResWood.png" className="w-full h-full"/>
               </div>
               <TransformComponent>
-                <div className={`flex flex-col items-center justify-center h-[100vh] w-[100vw] z-[100] transition-colors duration-300 ease-in-out ${isZoomedOut ? "delay-50 bg-gray-700/0" : "delay-600 bg-gray-700"}`}>
+                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-300 ease-in-out ${isZoomedOut ? "delay-50 bg-gray-700/0" : "delay-600 bg-gray-700"}`}>
                   {/* Computer screen container */}
-                  <div className={`relative transition-all duration-[350ms] ease-in-out ${isZoomedOut ? "delay-0 w-[min(110vw,140vh)] h-[min(87.5vw,110vh)] -translate-y-[8vh] z-2" : "delay-400 w-[100vw] h-[100vh] translate-y-0"}`}>
+                  <div className={`relative transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[min(110vw,140vh)] h-[min(87.5vw,110vh)] translate-y-[-8vh] z-2" : "delay-400 w-screen h-screen translate-y-0"}`}>
                     <div
                       style={{ filter: "url(#crt-curve)" }}
-                      className={`absolute overflow-hidden transition-all duration-[350ms] ease-in-out ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-400 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-[2rem]"}`}
+                      className={`absolute overflow-hidden transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-400 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
                     >
                       <OsScreen
                         onMatrixEscape={handleEscape}

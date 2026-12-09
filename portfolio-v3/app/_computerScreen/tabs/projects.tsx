@@ -10,7 +10,7 @@ interface ProjectPhoto {
 }
 
 interface ProjectAccent {
-  headerGradient: string;
+  headerColor: string;
   tabHighlight: string;
   titleColor: string;
   highlightClass: string;
@@ -53,7 +53,7 @@ const PROJECTS: ProjectItem[] = [
     ],
     stack: ["React", "Node.js", "Gemini API", "REST APIs", "Cursor"],
     accent: {
-      headerGradient: "linear-gradient(90deg, #2d1b69 0%, #5b21b6 60%, #7c3aed 100%)",
+      headerColor: "#5b21b6",
       tabHighlight: "shadow-[inset_0_3px_0_#7c3aed]",
       titleColor: "text-[#3b0764]",
       highlightClass: "bg-[#f3e8ff] border-[#a855f7] text-[#581c87]",
@@ -82,7 +82,7 @@ const PROJECTS: ProjectItem[] = [
     ],
     stack: ["Fedora", "Linux", "Docker", "Bash", "Jellyfin", "Tailscale VPN", "FileZilla"],
     accent: {
-      headerGradient: "linear-gradient(90deg, #064e3b 0%, #047857 60%, #0d9488 100%)",
+      headerColor: "#047857",
       tabHighlight: "shadow-[inset_0_3px_0_#059669]",
       titleColor: "text-[#064e3b]",
       highlightClass: "bg-[#d1fae5] border-[#34d399] text-[#065f46]",
@@ -111,7 +111,7 @@ const PROJECTS: ProjectItem[] = [
     ],
     stack: ["LAN", "DHCP", "Managed Switch", "Wireshark"],
     accent: {
-      headerGradient: "linear-gradient(90deg, #7c2d12 0%, #c2410c 60%, #ea580c 100%)",
+      headerColor: "#c2410c",
       tabHighlight: "shadow-[inset_0_3px_0_#ea580c]",
       titleColor: "text-[#7c2d12]",
       highlightClass: "bg-[#ffedd5] border-[#fb923c] text-[#9a3412]",
@@ -139,7 +139,7 @@ const PROJECTS: ProjectItem[] = [
     ],
     stack: ["GitHub Copilot", "TypeScript", "React"],
     accent: {
-      headerGradient: "linear-gradient(90deg, #14532d 0%, #15803d 60%, #65a30d 100%)",
+      headerColor: "#15803d",
       tabHighlight: "shadow-[inset_0_3px_0_#16a34a]",
       titleColor: "text-[#14532d]",
       highlightClass: "bg-[#ecfccb] border-[#84cc16] text-[#365314]",
@@ -188,7 +188,7 @@ export default function ProjectsPage() {
       {/* ================= COLORFUL XP EXPLORER HEADER BAR ================= */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[3px] text-white border border-black/35 transition-all"
-        style={{ background: accent.headerGradient }}
+        style={{ backgroundColor: accent.headerColor }}
       >
         <div className="min-w-0">
           <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_rgba(0,0,0,0.55)]">

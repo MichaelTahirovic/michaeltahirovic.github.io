@@ -10,7 +10,7 @@ interface SocialConfig {
   url: string;
   icon: string;
   isRoundBadge?: boolean;
-  accentGradient: string;
+  accentColor: string;
 }
 
 const SOCIAL_CONFIG: Record<SocialPlatform, SocialConfig> = {
@@ -19,14 +19,14 @@ const SOCIAL_CONFIG: Record<SocialPlatform, SocialConfig> = {
     handle: "@sturdyphotos",
     url: "https://www.instagram.com/sturdyphotos",
     icon: "/media/instagramLogo.png",
-    accentGradient: "linear-gradient(90deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%)",
+    accentColor: "#c13584",
   },
   linkedin: {
     label: "LinkedIn",
     handle: "in/michaeltahirovic",
     url: "https://www.linkedin.com/in/michaeltahirovic/",
     icon: "/media/linkedinLogo.png",
-    accentGradient: "linear-gradient(90deg, #004182 0%, #0a66c2 60%, #378fe9 100%)",
+    accentColor: "#0a66c2",
   },
   github: {
     label: "GitHub",
@@ -34,7 +34,7 @@ const SOCIAL_CONFIG: Record<SocialPlatform, SocialConfig> = {
     url: "https://github.com/MichaelTahirovic",
     icon: "/media/githubLogo.png",
     isRoundBadge: true,
-    accentGradient: "linear-gradient(90deg, #161b22 0%, #24292f 65%, #424a53 100%)",
+    accentColor: "#24292f",
   },
 };
 
@@ -174,7 +174,7 @@ function LinkedInEmbedView() {
           {/* Cover Banner */}
           <div
             className="h-20 @sm:h-24 w-full relative"
-            style={{ background: SOCIAL_CONFIG.linkedin.accentGradient }}
+            style={{ backgroundColor: SOCIAL_CONFIG.linkedin.accentColor }}
           >
             <img src={LINKEDIN_PROFILE.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
             <div className="absolute right-3 bottom-2 text-[10px] font-semibold text-white/85 bg-black/20 px-2 py-0.5 rounded-full">

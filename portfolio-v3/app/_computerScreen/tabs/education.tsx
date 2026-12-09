@@ -132,9 +132,7 @@ export default function EducationTab() {
       {/* ================= WLU PURPLE & GOLD XP HEADER ================= */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-[3px] text-white border border-[#240052]"
-        style={{
-          background: "linear-gradient(90deg, #330072 0%, #5b2c91 65%, #7c47b8 100%)",
-        }}
+        style={{ backgroundColor: "#330072" }}
       >
         <div>
           <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_#1a003d]">

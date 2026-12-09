@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef, Component } from "react";
+import { useState, useEffect, useRef } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import OsScreen from "./_computerScreen/osScreen";
+
+type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
 
 // Set page to load with just os screen
 function DefaultLoadPosition() {
@@ -144,20 +146,51 @@ export default function Home() {
   // Handler for escaping matrix
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
+  const [powerState, setPowerState] = useState<MonitorPowerState>("on");
+  const [bootCycle, setBootCycle] = useState(0);
   const zoomScaleTimerRef = useRef<number | null>(null);
+  const powerTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (zoomScaleTimerRef.current !== null) {
         window.clearTimeout(zoomScaleTimerRef.current);
       }
+      if (powerTimerRef.current !== null) {
+        window.clearTimeout(powerTimerRef.current);
+      }
     };
   }, []);
+
+  const handlePowerToggle = () => {
+    if (powerState === "turning-off" || powerState === "turning-on") return;
+
+    if (powerTimerRef.current !== null) {
+      window.clearTimeout(powerTimerRef.current);
+    }
+
+    if (powerState === "on") {
+      setPowerState("turning-off");
+      powerTimerRef.current = window.setTimeout(() => {
+        setPowerState("off");
+        powerTimerRef.current = null;
+      }, 660);
+    } else {
+      setBootCycle((prev) => prev + 1);
+      setPowerState("turning-on");
+      powerTimerRef.current = window.setTimeout(() => {
+        setPowerState("on");
+        powerTimerRef.current = null;
+      }, 560);
+    }
+  };
 
   const handleEscape = () => {
     console.log("Escaping matrix, zooming out.");
     setIsZoomedOut((prev) => !prev);
   };
+
+  const isMonitorOff = powerState === "off" || powerState === "turning-off";
 
   return (
     <>
@@ -182,8 +215,8 @@ export default function Home() {
         }}
         >  
           {/* page container (must have for zoom to work) */}
-          <div className="absolute flex flex-row justify-center w-screen h-screen bg-green-500">
-            <img src="media/blueWall.png" className="absolute z-0 w-full h-[60vh]"/>
+          <div className="absolute flex flex-row justify-center w-screen h-screen bg-blue-900">
+            <img src="media/blueWall.png" className="absolute z-0 w-full h-[60vh] opacity-5"/>
             <div>
               {/* Desk */}
               <div className="absolute bottom-0 w-full h-[40vh]">
@@ -198,14 +231,14 @@ export default function Home() {
                     alt=""
                     aria-hidden="true"
                     draggable={false}
-                    className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 w-[70%] h-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]"
+                    className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 rotate-1 w-[70%] h-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]"
                   />
                   <img
                     src="/media/mouse.png"
                     alt=""
                     aria-hidden="true"
                     draggable={false}
-                    className="absolute top-[calc(50%+min(18.5vw,24vh))] left-[80%] w-[13.75%] h-auto object-contain drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
+                    className="absolute top-[calc(50%+min(18.5vw,24vh))] left-[80%] -rotate-1 w-[13.75%] h-auto object-contain drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
                   />
                 </div>
               </div>
@@ -215,16 +248,47 @@ export default function Home() {
                   <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-300 w-screen h-screen translate-y-0"}`}>
                     <div
                       style={{ filter: "url(#crt-curve)" }}
-                      className={`absolute overflow-hidden transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                      className={`absolute bg-[#050608] overflow-hidden transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
                     >
-                      <OsScreen
-                        onMatrixEscape={handleEscape}
-                        zoomScale={zoomScale}
-                        isZoomedOut={isZoomedOut}
-                      />
+                      <div
+                        className={`w-full h-full origin-center ${
+                          powerState === "turning-off"
+                            ? "crt-screen-power-off pointer-events-none"
+                            : powerState === "off"
+                            ? "opacity-0 invisible pointer-events-none"
+                            : powerState === "turning-on"
+                            ? "crt-screen-power-on"
+                            : ""
+                        }`}
+                      >
+                        <OsScreen
+                          onMatrixEscape={handleEscape}
+                          zoomScale={zoomScale}
+                          isZoomedOut={isZoomedOut}
+                          bootCycle={bootCycle}
+                          isPoweredOff={isMonitorOff}
+                        />
+                      </div>
+
+                      {(powerState === "turning-off" || powerState === "turning-on") && (
+                        <div
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-0 z-[10001] origin-center bg-white shadow-[0_0_24px_8px_rgba(224,242,254,0.9)] ${
+                            powerState === "turning-off"
+                              ? "crt-flash-power-off"
+                              : "crt-flash-power-on"
+                          }`}
+                        />
+                      )}
+
+                      {powerState === "off" && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.06)_0%,rgba(5,6,8,0.85)_55%,#020305_100%)]"
+                        />
+                      )}
                     </div>
-                    <img
-                      src="/media/crtMonitor.png"
+                    <div
                       style={{
                         transitionProperty: "transform, opacity, scale, top",
                         transitionDuration: "1450ms, 950ms, 1450ms, 1450ms",
@@ -234,7 +298,31 @@ export default function Home() {
                       className={`pointer-events-none select-none will-change-transform relative w-full h-full origin-[49%_42%] ${
                         isZoomedOut ? "scale-100 opacity-100 top-0" : "scale-[1.5] opacity-0 top-15"
                       }`}
-                    />
+                    >
+                      <img
+                        src="/media/crtMonitor.png"
+                        alt="CRT Monitor"
+                        draggable={false}
+                        className="w-full h-full pointer-events-none select-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handlePowerToggle}
+                        disabled={!isZoomedOut}
+                        aria-label={
+                          powerState === "off" || powerState === "turning-off"
+                            ? "Turn monitor on"
+                            : "Turn monitor off"
+                        }
+                        aria-pressed={powerState === "on" || powerState === "turning-on"}
+                        className={`absolute left-[31.35%] top-[82.55%] -translate-x-1/2 -translate-y-1/2 w-[2.9%] aspect-square rounded-full flex items-center justify-center transition-all duration-150 ${
+                          isZoomedOut
+                            ? "pointer-events-auto cursor-pointer active:scale-95"
+                            : "pointer-events-none"
+                        }`}
+                      >
+                      </button>
+                    </div>
                   </div>
                 </div>
               </TransformComponent>

@@ -15,6 +15,7 @@ import AboutMePage from "@/app/_computerScreen/tabs/aboutMe";
 import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import EmploymentPage from "@/app/_computerScreen/tabs/employment";
 import EducationPage from "@/app/_computerScreen/tabs/education";
+import ConsolePage from "@/app/_computerScreen/tabs/console";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
@@ -23,7 +24,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f"] as const;
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
 const REFERENCE_COLS = 72;
@@ -243,6 +244,7 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-2": { title: "Projects", icon: "/media/folderIcon.png" },
   "tab-3": { title: "Employment", icon: "/media/folderIcon.png" },
   "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
+  "tab-5": { title: "Console", icon: "/media/consoleIcon.svg" },
   "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
@@ -259,6 +261,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-2", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-3", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
+  { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -345,10 +348,14 @@ export default function OsScreen({
   onMatrixEscape,
   zoomScale = 1,
   isZoomedOut = false,
+  bootCycle = 0,
+  isPoweredOff = false,
 }: {
   onMatrixEscape?: () => void;
   zoomScale?: number;
   isZoomedOut?: boolean;
+  bootCycle?: number;
+  isPoweredOff?: boolean;
 }) {
   const { width, containerRef, mounted } = useContainerWidth();
   const router = useRouter();
@@ -364,6 +371,11 @@ export default function OsScreen({
   const cursorRef = useRef<HTMLImageElement>(null);
   const pointerCursorRef = useRef<HTMLImageElement>(null);
   const [isBooting, setIsBooting] = useState(true);
+  useEffect(() => {
+    if (bootCycle > 0) {
+      setIsBooting(true);
+    }
+  }, [bootCycle]);
   const [tvSnowPhase, setTvSnowPhase] = useState<TvSnowPhase>("idle");
   const tvSnowTimersRef = useRef<number[]>([]);
 
@@ -384,7 +396,7 @@ export default function OsScreen({
   };
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isBooting) {
+    if (isBooting || isPoweredOff) {
       hideCursor();
       return;
     }
@@ -430,10 +442,10 @@ export default function OsScreen({
   };
 
   useEffect(() => {
-    if (isBooting) {
+    if (isBooting || isPoweredOff) {
       hideCursor();
     }
-  }, [isBooting]);
+  }, [isBooting, isPoweredOff]);
 
   // Fluid window/tab grid sizing (~20px small step for smooth, free placement)
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
@@ -532,6 +544,7 @@ export default function OsScreen({
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-5': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -541,6 +554,7 @@ export default function OsScreen({
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-5': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -550,6 +564,7 @@ export default function OsScreen({
     'tab-2': false,
     'tab-3': false,
     'tab-4': false,
+    'tab-5': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -573,13 +588,14 @@ export default function OsScreen({
     'tab-2': 3,
     'tab-3': 4,
     'tab-4': 5,
+    'tab-5': 9,
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(8);
+  const [topZ, setTopZ] = useState(9);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -722,7 +738,9 @@ export default function OsScreen({
       onMouseMove={updateCursorPosition}
       onMouseEnter={updateCursorPosition}
       onMouseLeave={hideCursor}
-      className="os-custom-cursor os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none"
+      className={`${
+        isPoweredOff ? "" : "os-custom-cursor "
+      }os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none`}
     >
       <img src="/media/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
       <div ref={containerRef} className="relative w-full mb-20 flex-1 overflow-hidden">
@@ -823,6 +841,18 @@ export default function OsScreen({
                     onAction={() => openRouteFromIcon("/professional")}
                     source="/media/michaelfacetmp.png"
                     appName="Professional"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
+                <div key="f" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-5")}
+                    source="/media/consoleIcon.svg"
+                    appName="Console"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
                     fontSize={iconGrid.fontSize}
@@ -990,6 +1020,46 @@ export default function OsScreen({
                   </Tab>
                 </div>
 
+                {/* Tab 5: Console */}
+                <div
+                  key="tab-5"
+                  style={{ zIndex: activeZ["tab-5"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-5")}
+                  className={`${
+                    openTabs["tab-5"] && !minimizedTabs["tab-5"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-5"] && !minimizedTabs["tab-5"] && maximizedTabs["tab-5"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-5"
+                    title="Console"
+                    icon="/media/consoleIcon.svg"
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-5"]}
+                    isMaximized={maximizedTabs["tab-5"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <ConsolePage
+                      isVisible={Boolean(openTabs["tab-5"]) && !minimizedTabs["tab-5"]}
+                      onOpenTab={openTabWindow}
+                      onOpenSocialTab={openSocialTab}
+                      onNavigate={(href) => router.push(href)}
+                      onFocusWindow={() => bringToFront("tab-5")}
+                      onClose={() => closeTab("tab-5")}
+                    />
+                  </Tab>
+                </div>
+
                 {/* Embedded Social Media Tabs */}
                 {SOCIAL_TABS.map(({ id, platform }) => {
                   const meta = TABS_META[id];
@@ -1037,7 +1107,13 @@ export default function OsScreen({
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
       />
-      <BootScreen onBootActiveChange={setIsBooting} />
+      {!isPoweredOff && (
+        <BootScreen
+          key={bootCycle}
+          onBootActiveChange={setIsBooting}
+          hideGlobalCursor={!isZoomedOut}
+        />
+      )}
       <img
         ref={cursorRef}
         src="/media/windowsXpCursor.png"

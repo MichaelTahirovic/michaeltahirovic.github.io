@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 interface StopAccent {
-  waypointGradient: string;
+  waypointColor: string;
   cardBorderTop: string;
   titleColor: string;
   metricClass: string;
@@ -33,107 +33,29 @@ interface RoadmapStop {
 // ============================================================================
 const ROADMAP_STOPS: RoadmapStop[] = [
   {
-    id: "amplifier",
-    year: "2024",
-    shortLabel: "Amplifier Capital",
-    period: "May 2024 – Aug 2024",
-    category: "Finance & Tech",
-    role: "Investment Analyst",
-    organization: "Amplifier Capital",
-    metric: "2× Investor Engagement • 2+ hrs/day Saved",
+    id: "monologix",
+    year: "2026",
+    shortLabel: "Monologix",
+    period: "Sep 2026 – Present",
+    category: "Co-op / Sales",
+    role: "Business Development Representative (BDR)",
+    organization: "Monologix",
+    metric: "~$85K Projected Rev • 40+ Demos Booked",
     highlights: [
-      "Built startup investment decks using Discounted Cash Flow (DCF) and comparable-company analysis, doubling investor engagement.",
-      "Saved 2+ hours per day by building a custom Python bot (BeautifulSoup & Pandas) to automate newsletter data scraping and aggregation.",
-      "Conducted valuations on two multi-million-dollar organizations using public financial records with 100% accuracy.",
+      "Generated ~$85,000 in projected revenue across 4+ closed accounts (Island Honey Wine Co., Shangri-La, Planet Bee, Riptide Watersports, plus Toronto Breeze Yachts onboarding) via outbound cold calling and email outreach.",
+      "Booked 40+ product demos (averaging 0.77 demos/day over the first 44 days, peaking at 4 demos/day, fastest booking in 1:16).",
+      "Built an AI email outreach skill, ran TAM market research across Canadian marinas/watersports/agri-tourism, led solo product demos, spotted website FAQ bugs for QA, and assisted the dev team with client onboarding.",
     ],
-    tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
+    tools: ["Salesforce CRM", "AI Email Skill", "TAM Research", "Product Demos", "Client Onboarding"],
     photo: "/media/pixel-background.png",
-    photoCaption: "Amplifier Capital — Valuations & Python Scraper",
+    photoCaption: "Monologix — B2B Demos & AI Outreach",
     accent: {
-      waypointGradient: "linear-gradient(180deg, #10b981 0%, #059669 60%, #047857 100%)",
-      cardBorderTop: "border-t-4 border-t-[#059669]",
-      titleColor: "text-[#065f46]",
-      metricClass: "bg-[#d1fae5] border-[#34d399] text-[#065f46]",
-      bulletColor: "text-[#059669]",
-      photoBorder: "border-2 border-[#10b981]",
-    },
-  },
-  {
-    id: "toronto",
-    year: "2025",
-    shortLabel: "City of Toronto",
-    period: "Jan 2025 – Apr 2025",
-    category: "Co-op",
-    role: "Technical Trainee",
-    organization: "City of Toronto — IT Strategic & Emergency Planning",
-    metric: "98% Faster Pipeline (30 min → 30 sec)",
-    highlights: [
-      "Accelerated an MS Access-to-JSON export pipeline by 98%, cutting runtime from 30 minutes to 30 seconds across a 3,000+ record database.",
-      "Engineered a Python and Excel VBA auditing tool for automated report validation and supported QA testing across ~60 test cases on a 70,000+ record system.",
-      "Delivered two IT presentations to 140+ staff (97% satisfaction rate) and improved budgeting for a $25M+ system via structured market analysis.",
-    ],
-    tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "City of Toronto — IT Strategic & Emergency Planning",
-    accent: {
-      waypointGradient: "linear-gradient(180deg, #3c8cf8 0%, #0055e5 60%, #0041b8 100%)",
-      cardBorderTop: "border-t-4 border-t-[#0055e5]",
-      titleColor: "text-[#0a246a]",
-      metricClass: "bg-[#dbeafe] border-[#60a5fa] text-[#1e3a8a]",
-      bulletColor: "text-[#0054e3]",
-      photoBorder: "border-2 border-[#3c8cf8]",
-    },
-  },
-  {
-    id: "unity-ed",
-    year: "2025–26",
-    shortLabel: "Unity ED",
-    period: "Feb 2025 – Mar 2026",
-    category: "Leadership",
-    role: "Co-Executive Enterprise Manager",
-    organization: "Unity ED, Enactus Laurier",
-    metric: "16-Person Team • 100+ Hrs Research",
-    highlights: [
-      "Restructured organizational delivery across a 16-person team, restarting educational game development via Agile sprints, PR code reviews, and issue templates.",
-      "Authored a 10-page Software Design Overview backed by 100+ hours of research and a tracker aligning technical and non-technical contributors.",
-      "Designed a custom software-development lifecycle modeled after IBM subsidiary practices while upholding PIPEDA data security.",
-    ],
-    tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "Unity ED — 16-Person Game Dev & SDLC",
-    accent: {
-      waypointGradient: "linear-gradient(180deg, #f59e0b 0%, #d97706 60%, #b45309 100%)",
-      cardBorderTop: "border-t-4 border-t-[#d97706]",
-      titleColor: "text-[#78350f]",
-      metricClass: "bg-[#fef3c7] border-[#fbbf24] text-[#78350f]",
-      bulletColor: "text-[#d97706]",
-      photoBorder: "border-2 border-[#f59e0b]",
-    },
-  },
-  {
-    id: "tti",
-    year: "2025",
-    shortLabel: "TTI / Milwaukee",
-    period: "Sep 2025 – Dec 2025",
-    category: "Co-op",
-    role: "Demand Planner",
-    organization: "TTI Canada / Milwaukee Tool",
-    metric: "4 hrs → 30 sec Automation • 300+ SKUs",
-    highlights: [
-      "Reduced warehouse data-gathering runtime from up to 4 hours to 30 seconds per warehouse by engineering an Excel VBA tool and Oracle/VBA SOP.",
-      "Forecasted demand across 300+ SKUs daily in Oracle and Power BI while processing thousands of product records with Sales and Marketing.",
-      "Troubleshot technical and Microsoft Office workflows for 10 peer co-op students to maintain operational throughput and accuracy.",
-    ],
-    tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "TTI Canada / Milwaukee Tool — Demand Planning",
-    accent: {
-      waypointGradient: "linear-gradient(180deg, #ef4444 0%, #dc2626 60%, #991b1b 100%)",
-      cardBorderTop: "border-t-4 border-t-[#dc2626]",
-      titleColor: "text-[#7f1d1d]",
-      metricClass: "bg-[#fee2e2] border-[#f87171] text-[#7f1d1d]",
-      bulletColor: "text-[#dc2626]",
-      photoBorder: "border-2 border-[#ef4444]",
+      waypointColor: "#0891b2",
+      cardBorderTop: "border-t-4 border-t-[#0891b2]",
+      titleColor: "text-[#155e75]",
+      metricClass: "bg-[#cffafe] border-[#22d3ee] text-[#155e75]",
+      bulletColor: "text-[#0891b2]",
+      photoBorder: "border-2 border-[#06b6d4]",
     },
   },
   {
@@ -154,7 +76,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     photo: "/media/pixel-background.png",
     photoCaption: "CaseHacks — 150-Attendee Event Operations",
     accent: {
-      waypointGradient: "linear-gradient(180deg, #8b5cf6 0%, #6d28d9 60%, #4c1d95 100%)",
+      waypointColor: "#6d28d9",
       cardBorderTop: "border-t-4 border-t-[#6d28d9]",
       titleColor: "text-[#4c1d95]",
       metricClass: "bg-[#ede9fe] border-[#a78bfa] text-[#4c1d95]",
@@ -163,29 +85,107 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     },
   },
   {
-    id: "monologix",
-    year: "2026",
-    shortLabel: "Monologix",
-    period: "Sep 2026 – Present",
-    category: "Co-op / Sales",
-    role: "Business Development Representative (BDR)",
-    organization: "Monologix",
-    metric: "~$85K Projected Rev • 40+ Demos Booked",
+    id: "tti",
+    year: "2025",
+    shortLabel: "TTI / Milwaukee",
+    period: "Sep 2025 – Dec 2025",
+    category: "Co-op",
+    role: "Demand Planner",
+    organization: "TTI Canada / Milwaukee Tool",
+    metric: "4 hrs → 30 sec Automation • 300+ SKUs",
     highlights: [
-      "Generated ~$85,000 in projected revenue across 4+ closed accounts (Island Honey Wine Co., Shangri-La, Planet Bee, Riptide Watersports, plus Toronto Breeze Yachts onboarding) via outbound cold calling and email outreach.",
-      "Booked 40+ product demos (averaging 0.77 demos/day over the first 44 days, peaking at 4 demos/day, fastest booking in 1:16).",
-      "Built an AI email outreach skill, ran TAM market research across Canadian marinas/watersports/agri-tourism, led solo product demos, spotted website FAQ bugs for QA, and assisted the dev team with client onboarding.",
+      "Reduced warehouse data-gathering runtime from up to 4 hours to 30 seconds per warehouse by engineering an Excel VBA tool and Oracle/VBA SOP.",
+      "Forecasted demand across 300+ SKUs daily in Oracle and Power BI while processing thousands of product records with Sales and Marketing.",
+      "Troubleshot technical and Microsoft Office workflows for 10 peer co-op students to maintain operational throughput and accuracy.",
     ],
-    tools: ["Salesforce CRM", "AI Email Skill", "TAM Research", "Product Demos", "Client Onboarding"],
+    tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
     photo: "/media/pixel-background.png",
-    photoCaption: "Monologix — B2B Demos & AI Outreach",
+    photoCaption: "TTI Canada / Milwaukee Tool — Demand Planning",
     accent: {
-      waypointGradient: "linear-gradient(180deg, #06b6d4 0%, #0891b2 60%, #0e7490 100%)",
-      cardBorderTop: "border-t-4 border-t-[#0891b2]",
-      titleColor: "text-[#155e75]",
-      metricClass: "bg-[#cffafe] border-[#22d3ee] text-[#155e75]",
-      bulletColor: "text-[#0891b2]",
-      photoBorder: "border-2 border-[#06b6d4]",
+      waypointColor: "#dc2626",
+      cardBorderTop: "border-t-4 border-t-[#dc2626]",
+      titleColor: "text-[#7f1d1d]",
+      metricClass: "bg-[#fee2e2] border-[#f87171] text-[#7f1d1d]",
+      bulletColor: "text-[#dc2626]",
+      photoBorder: "border-2 border-[#ef4444]",
+    },
+  },
+  {
+    id: "unity-ed",
+    year: "2025–26",
+    shortLabel: "Unity ED",
+    period: "Feb 2025 – Mar 2026",
+    category: "Leadership",
+    role: "Co-Executive Enterprise Manager",
+    organization: "Unity ED, Enactus Laurier",
+    metric: "16-Person Team • 100+ Hrs Research",
+    highlights: [
+      "Restructured organizational delivery across a 16-person team, restarting educational game development via Agile sprints, PR code reviews, and issue templates.",
+      "Authored a 10-page Software Design Overview backed by 100+ hours of research and a tracker aligning technical and non-technical contributors.",
+      "Designed a custom software-development lifecycle modeled after IBM subsidiary practices while upholding PIPEDA data security.",
+    ],
+    tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
+    photo: "/media/pixel-background.png",
+    photoCaption: "Unity ED — 16-Person Game Dev & SDLC",
+    accent: {
+      waypointColor: "#d97706",
+      cardBorderTop: "border-t-4 border-t-[#d97706]",
+      titleColor: "text-[#78350f]",
+      metricClass: "bg-[#fef3c7] border-[#fbbf24] text-[#78350f]",
+      bulletColor: "text-[#d97706]",
+      photoBorder: "border-2 border-[#f59e0b]",
+    },
+  },
+  {
+    id: "toronto",
+    year: "2025",
+    shortLabel: "City of Toronto",
+    period: "Jan 2025 – Apr 2025",
+    category: "Co-op",
+    role: "Technical Trainee",
+    organization: "City of Toronto — IT Strategic & Emergency Planning",
+    metric: "98% Faster Pipeline (30 min → 30 sec)",
+    highlights: [
+      "Accelerated an MS Access-to-JSON export pipeline by 98%, cutting runtime from 30 minutes to 30 seconds across a 3,000+ record database.",
+      "Engineered a Python and Excel VBA auditing tool for automated report validation and supported QA testing across ~60 test cases on a 70,000+ record system.",
+      "Delivered two IT presentations to 140+ staff (97% satisfaction rate) and improved budgeting for a $25M+ system via structured market analysis.",
+    ],
+    tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
+    photo: "/media/pixel-background.png",
+    photoCaption: "City of Toronto — IT Strategic & Emergency Planning",
+    accent: {
+      waypointColor: "#0055e5",
+      cardBorderTop: "border-t-4 border-t-[#0055e5]",
+      titleColor: "text-[#0a246a]",
+      metricClass: "bg-[#dbeafe] border-[#60a5fa] text-[#1e3a8a]",
+      bulletColor: "text-[#0054e3]",
+      photoBorder: "border-2 border-[#3c8cf8]",
+    },
+  },
+  {
+    id: "amplifier",
+    year: "2024",
+    shortLabel: "Amplifier Capital",
+    period: "May 2024 – Aug 2024",
+    category: "Finance & Tech",
+    role: "Investment Analyst",
+    organization: "Amplifier Capital",
+    metric: "2× Investor Engagement • 2+ hrs/day Saved",
+    highlights: [
+      "Built startup investment decks using Discounted Cash Flow (DCF) and comparable-company analysis, doubling investor engagement.",
+      "Saved 2+ hours per day by building a custom Python bot (BeautifulSoup & Pandas) to automate newsletter data scraping and aggregation.",
+      "Conducted valuations on two multi-million-dollar organizations using public financial records with 100% accuracy.",
+    ],
+    tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
+    photo: "/media/pixel-background.png",
+    photoCaption: "Amplifier Capital — Valuations & Python Scraper",
+    accent: {
+      waypointColor: "#059669",
+      cardBorderTop: "border-t-4 border-t-[#059669]",
+      titleColor: "text-[#065f46]",
+      metricClass: "bg-[#d1fae5] border-[#34d399] text-[#065f46]",
+      bulletColor: "text-[#059669]",
+      photoBorder: "border-2 border-[#10b981]",
     },
   },
 ];
@@ -211,10 +211,7 @@ export default function EmploymentPage() {
       {/* ================= XP ROADMAP HEADER ================= */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-[3px] text-white border border-[#003c74]"
-        style={{
-          background:
-            "linear-gradient(90deg, #065f46 0%, #0054e3 45%, #6d28d9 100%)",
-        }}
+        style={{ backgroundColor: "#0054e3" }}
       >
         <div>
           <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_rgba(0,0,0,0.55)]">
@@ -276,7 +273,7 @@ export default function EmploymentPage() {
                 <div className="flex flex-col items-center shrink-0 w-16 @sm:w-20">
                   <div
                     className="win98-bevel w-full py-1 px-1 text-center text-[11px] font-bold text-white rounded-[3px] border border-black/30 [text-shadow:1px_1px_1px_rgba(0,0,0,0.45)]"
-                    style={{ background: stop.accent.waypointGradient }}
+                    style={{ backgroundColor: stop.accent.waypointColor }}
                   >
                     {stop.year}
                   </div>

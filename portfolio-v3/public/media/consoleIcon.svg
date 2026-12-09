@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Window outer frame -->
+  <rect x="0" y="1" width="16" height="14" fill="#1e293b" />
+  <rect x="1" y="2" width="14" height="12" fill="#0c0c0c" />
+  <!-- XP blue title bar -->
+  <rect x="1" y="2" width="14" height="2" fill="#0055e5" />
+  <rect x="1" y="2" width="14" height="1" fill="#3c8cf8" />
+  <!-- Close dot in title bar -->
+  <rect x="13" y="2" width="1" height="1" fill="#ef4444" />
+  <!-- Bright terminal '>' chevron -->
+  <rect x="3" y="6" width="1" height="1" fill="#4ade80" />
+  <rect x="4" y="7" width="1" height="1" fill="#4ade80" />
+  <rect x="5" y="8" width="1" height="1" fill="#4ade80" />
+  <rect x="4" y="9" width="1" height="1" fill="#4ade80" />
+  <rect x="3" y="10" width="1" height="1" fill="#4ade80" />
+  <!-- Prompt '_' cursor -->
+  <rect x="7" y="10" width="4" height="1" fill="#4ade80" />
+</svg>

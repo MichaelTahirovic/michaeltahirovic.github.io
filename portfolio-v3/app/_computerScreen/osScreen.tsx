@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
 import Dock, { type DockTabItem } from "./dock";
@@ -21,8 +22,13 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e"] as const;
 const FLUID_STEP = 20;
+const ROW_PITCH = FLUID_STEP + 10;
+const REFERENCE_COLS = 72;
+const REFERENCE_HEIGHT_ROWS = 20;
+const DEFAULT_TAB_HEIGHT_RATIO = 0.78;
+const DEFAULT_TAB_TOP_RATIO = 0.06;
 
 interface IconTier {
   cellWidth: number;
@@ -257,15 +263,63 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
 ];
 
-const fitTabToViewport = (item: LayoutItem, cols: number): LayoutItem => {
-  const safeCols = Math.max(12, cols);
-  const minW = Math.min(item.minW ?? 12, safeCols);
-  const w = Math.min(safeCols, Math.max(minW, item.w));
-  const x = Math.min(Math.max(0, item.x), Math.max(0, safeCols - w));
-  return { ...item, x, w };
+const getDefaultTabItem = (
+  baseItem: LayoutItem,
+  availWidth: number,
+  availHeight: number
+): LayoutItem => {
+  const effectiveWidth = availWidth > 0 ? availWidth : 1440;
+  const cols = Math.max(12, Math.floor(effectiveWidth / FLUID_STEP));
+  const minW = Math.min(baseItem.minW ?? 12, cols);
+  const w = Math.min(
+    cols,
+    Math.max(minW, Math.round(cols * (baseItem.w / REFERENCE_COLS)))
+  );
+  const x = Math.min(
+    Math.max(0, Math.round(cols * (baseItem.x / REFERENCE_COLS))),
+    Math.max(0, cols - w)
+  );
+
+  if (availHeight <= 0) {
+    return {
+      ...baseItem,
+      x,
+      w,
+      minW,
+    };
+  }
+
+  const maxTotalRows = Math.max(1, Math.floor((availHeight - 10) / ROW_PITCH));
+  const topRatio = DEFAULT_TAB_TOP_RATIO * Math.max(1, baseItem.y);
+  const y = Math.min(
+    Math.max(0, Math.round((availHeight * topRatio - 10) / ROW_PITCH)),
+    Math.max(0, maxTotalRows - 1)
+  );
+  const maxFittingH = Math.max(1, maxTotalRows - y);
+  const effectiveMinH = Math.min(baseItem.minH ?? 8, maxFittingH);
+  const heightRatio =
+    (baseItem.h / REFERENCE_HEIGHT_ROWS) * DEFAULT_TAB_HEIGHT_RATIO;
+  const h = Math.min(
+    maxFittingH,
+    Math.max(effectiveMinH, Math.round((availHeight * heightRatio + 10) / ROW_PITCH))
+  );
+
+  return {
+    ...baseItem,
+    x,
+    y,
+    w,
+    h,
+    minW,
+    minH: effectiveMinH,
+  };
 };
 
-const toZoomedOutItem = (item: LayoutItem, containerWidth: number): LayoutItem => {
+const toZoomedOutItem = (
+  item: LayoutItem,
+  containerWidth: number,
+  containerHeight: number
+): LayoutItem => {
   const targetCols = Math.max(12, Math.floor((containerWidth * 0.53) / FLUID_STEP));
   const targetHeight = containerHeight > 0 ? containerHeight * 0.68 : 400;
   const maxTotalRows = Math.max(1, Math.floor((targetHeight - 10) / ROW_PITCH));
@@ -296,6 +350,7 @@ export default function OsScreen({
   isZoomedOut?: boolean;
 }) {
   const { width, containerRef, mounted } = useContainerWidth();
+  const router = useRouter();
   const positionStrategy = useMemo(
     () => ({
       type: "transform" as const,
@@ -450,7 +505,7 @@ export default function OsScreen({
     } else if (savedZoomedInLayoutRef.current) {
       setTabsLayout(savedZoomedInLayoutRef.current);
     }
-  }, [isZoomedOut, width]);
+  }, [isZoomedOut, width, containerHeight]);
 
   // Track visibility, minimized, and maximized states of each tab window
   const [openTabs, setOpenTabs] = useState<Record<string, boolean>>({
@@ -518,6 +573,26 @@ export default function OsScreen({
   const didDragIconRef = useRef(false);
   const didAutoOpenAboutRef = useRef(false);
 
+  const resetTabBounds = (tabId: string) => {
+    const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
+    if (!defaultItem) return;
+
+    const resetItem = getDefaultTabItem(defaultItem, width, containerHeight);
+    setTabsLayout((current) =>
+      current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
+    );
+    if (savedZoomedInLayoutRef.current) {
+      const zoomedInDefault = getDefaultTabItem(
+        defaultItem,
+        savedZoomedInSizeRef.current?.width ?? width,
+        savedZoomedInSizeRef.current?.height ?? containerHeight
+      );
+      savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) =>
+        item.i === tabId ? { ...item, ...zoomedInDefault } : item
+      );
+    }
+  };
+
   const openTabWindow = (tabId: string) => {
     if (tabId === "tab-1") {
       didAutoOpenAboutRef.current = true;
@@ -528,27 +603,34 @@ export default function OsScreen({
     setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
     setDockOrder((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
 
-    const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
-    if (defaultItem) {
-      const resetItem = isZoomedOut
-        ? toZoomedOutItem(defaultItem, width)
-        : fitTabToViewport(defaultItem, fluidCols);
-      setTabsLayout((current) =>
-        current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
-      );
-      if (savedZoomedInLayoutRef.current) {
-        const zoomedInDefault = getDefaultTabItem(
-          defaultItem,
-          savedZoomedInSizeRef.current?.width ?? width,
-          savedZoomedInSizeRef.current?.height ?? containerHeight
-        );
-        savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) =>
-          item.i === tabId ? { ...item, ...zoomedInDefault } : item
-        );
-      }
-    }
+    resetTabBounds(tabId);
     bringToFront(tabId);
   };
+
+  const openAppFromIcon = (tabId: string) => {
+    if (didDragIconRef.current) return;
+    openTabWindow(tabId);
+  };
+
+  const openRouteFromIcon = (href: string) => {
+    if (didDragIconRef.current) return;
+    router.push(href);
+  };
+
+  const openTabWindowRef = useRef(openTabWindow);
+  openTabWindowRef.current = openTabWindow;
+
+  useEffect(() => {
+    if (isBooting || didAutoOpenAboutRef.current) return;
+
+    // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me
+    const timer = window.setTimeout(() => {
+      didAutoOpenAboutRef.current = true;
+      openTabWindowRef.current("tab-1");
+    }, 950);
+
+    return () => window.clearTimeout(timer);
+  }, [isBooting]);
 
   // Open an embedded social media tab (or focus/restore it if already open)
   const openSocialTab = (tabId: string) => {
@@ -559,20 +641,7 @@ export default function OsScreen({
 
     if (!alreadyOpen) {
       setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
-      const defaultItem = TABS_INIT_LAYOUT.find((item) => item.i === tabId);
-      if (defaultItem) {
-        const resetItem = isZoomedOut
-          ? toZoomedOutItem(defaultItem, width)
-          : fitTabToViewport(defaultItem, fluidCols);
-        setTabsLayout((current) =>
-          current.map((item) => (item.i === tabId ? { ...item, ...resetItem } : item))
-        );
-        if (savedZoomedInLayoutRef.current) {
-          savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) =>
-            item.i === tabId ? { ...item, ...defaultItem } : item
-          );
-        }
-      }
+      resetTabBounds(tabId);
     }
 
     bringToFront(tabId);
@@ -722,6 +791,19 @@ export default function OsScreen({
                     onAction={() => {openAppFromIcon("tab-4")}}
                     source="/media/folderIcon.png"
                     appName="Education"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
+                {/* Temporary icon asset (/media/michaelfacetmp.png); swap for a custom Y2K pixel icon when ready */}
+                <div key="e" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openRouteFromIcon("/professional")}
+                    source="/media/michaelfacetmp.png"
+                    appName="Professional"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
                     fontSize={iconGrid.fontSize}
@@ -952,6 +1034,14 @@ export default function OsScreen({
         style={{ opacity: 0, willChange: "transform" }}
         className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7 [image-rendering:pixelated]"
       />
+      <div
+        aria-hidden="true"
+        data-zoomed-out={isZoomedOut ? "true" : "false"}
+        className="os-crt-overlay pointer-events-none select-none absolute inset-0 z-[9999] overflow-hidden"
+      >
+        <div className="os-crt-scanlines absolute inset-0" />
+        <div className="os-crt-vignette absolute inset-0" />
+      </div>
     </div>
   );
 }

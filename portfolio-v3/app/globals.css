@@ -188,3 +188,33 @@ body {
   width: 100% !important;
   height: 100% !important;
 }
+
+.os-crt-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.22) 2px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+  opacity: 0.28;
+  transition: opacity 350ms ease-in-out;
+}
+
+.os-crt-overlay[data-zoomed-out="true"] .os-crt-scanlines {
+  opacity: 0.85;
+}
+
+.os-crt-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    rgba(0, 0, 0, 0.34) 100%
+  );
+  opacity: 0.22;
+  transition: opacity 350ms ease-in-out;
+}
+
+.os-crt-overlay[data-zoomed-out="true"] .os-crt-vignette {
+  opacity: 0.85;
+}

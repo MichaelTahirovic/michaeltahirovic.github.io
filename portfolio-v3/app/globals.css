@@ -218,3 +218,18 @@ body {
 .os-crt-overlay[data-zoomed-out="true"] .os-crt-vignette {
   opacity: 0.85;
 }
+
+.prof-page,
+.prof-page p,
+.prof-page li,
+.prof-body {
+  font-family: var(--font-neuton), Georgia, serif;
+}
+
+.prof-page h1,
+.prof-page h2,
+.prof-page h3,
+.prof-page h4,
+.prof-heading {
+  font-family: var(--font-libre-baskerville), Georgia, serif;
+}

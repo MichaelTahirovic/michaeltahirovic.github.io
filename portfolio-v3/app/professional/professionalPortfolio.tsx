@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HiArrowLeft, HiArrowUpRight, HiChevronLeft, HiChevronRight } from "react-icons/hi2";
 
@@ -428,10 +428,20 @@ const TOOLKIT_GROUPS = [
   },
 ];
 
+const NAV_SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "education", label: "Education" },
+  { id: "contact", label: "Toolkit" },
+] as const;
+
+type NavSectionId = (typeof NAV_SECTIONS)[number]["id"];
+
 function SectionIndex({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-center gap-3 mb-6">
-      <span className="os-font-eurostile text-[11px] tracking-[0.18em] uppercase px-2.5 py-1 bg-[#141820] text-[#f4f2ea] border border-[#141820]">
+      <span className="os-font-eurostile text-[11px] tracking-[0.18em] uppercase px-2.5 py-1 bg-[#141820] text-[#f4f2ea]">
         {index}
       </span>
       <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#141820]">{title}</h2>
@@ -446,6 +456,126 @@ export default function ProfessionalPortfolio() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0].id);
   const [photoIndex, setPhotoIndex] = useState<number>(0);
   const [activeCourseKey, setActiveCourseKey] = useState<CourseCategoryKey>("cs");
+  const [activeSection, setActiveSection] = useState<NavSectionId>("overview");
+  const navRef = useRef<HTMLElement>(null);
+  const navLinkRefs = useRef<Partial<Record<NavSectionId, HTMLAnchorElement | null>>>({});
+  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, ready: false });
+  const isProgrammaticScrollRef = useRef(false);
+  const scrollEndTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const clearScrollTimer = () => {
+      if (scrollEndTimerRef.current !== null) {
+        window.clearTimeout(scrollEndTimerRef.current);
+        scrollEndTimerRef.current = null;
+      }
+    };
+
+    const updateActiveSection = () => {
+      rafId = 0;
+      if (isProgrammaticScrollRef.current) return;
+
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+
+      if (nearBottom) {
+        setActiveSection("contact");
+        return;
+      }
+
+      let current: NavSectionId = NAV_SECTIONS[0].id;
+      for (const section of NAV_SECTIONS) {
+        const el = document.getElementById(section.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 120) {
+          current = section.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    const handleScroll = () => {
+      if (isProgrammaticScrollRef.current) {
+        clearScrollTimer();
+        scrollEndTimerRef.current = window.setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+          scrollEndTimerRef.current = null;
+        }, 140);
+        return;
+      }
+      scheduleUpdate();
+    };
+
+    const handleScrollEnd = () => {
+      clearScrollTimer();
+      isProgrammaticScrollRef.current = false;
+    };
+
+    const handleManualInterrupt = () => {
+      if (!isProgrammaticScrollRef.current) return;
+      clearScrollTimer();
+      isProgrammaticScrollRef.current = false;
+      scheduleUpdate();
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener("scrollend", handleScrollEnd);
+    window.addEventListener("wheel", handleManualInterrupt, { passive: true });
+    window.addEventListener("touchstart", handleManualInterrupt, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      clearScrollTimer();
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("scrollend", handleScrollEnd);
+      window.removeEventListener("wheel", handleManualInterrupt);
+      window.removeEventListener("touchstart", handleManualInterrupt);
+    };
+  }, []);
+
+  useEffect(() => {
+    const measureIndicator = () => {
+      const link = navLinkRefs.current[activeSection];
+      if (!link) return;
+      setIndicatorStyle({
+        left: link.offsetLeft,
+        width: link.offsetWidth,
+        ready: true,
+      });
+    };
+
+    measureIndicator();
+
+    const navEl = navRef.current;
+    const observer =
+      navEl && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measureIndicator)
+        : null;
+    if (navEl && observer) {
+      observer.observe(navEl);
+    }
+
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measureIndicator();
+    });
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+    };
+  }, [activeSection]);
 
   const visibleExperience =
     selectedCategory === "All"
@@ -474,7 +604,7 @@ export default function ProfessionalPortfolio() {
 
   return (
     <div
-      className="min-h-screen bg-[#f4f2ea] text-[#141820] font-sans selection:bg-[#0f4ec8] selection:text-white"
+      className="min-h-screen bg-[#f4f2ea] text-[#141820] selection:bg-[#0f4ec8] selection:text-white"
       style={{
         backgroundImage:
           "radial-gradient(rgba(20, 24, 32, 0.08) 1px, transparent 1px)",
@@ -490,7 +620,7 @@ export default function ProfessionalPortfolio() {
       />
 
       {/* ================= STICKY EDITORIAL / Y2K TOP BAR ================= */}
-      <header className="sticky top-0 z-40 bg-[#f4f2ea]/95 backdrop-blur-sm border-b border-[#b9b3a3]">
+      <header className="sticky top-0 z-40 bg-[#f4f2ea]/95 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
@@ -499,32 +629,64 @@ export default function ProfessionalPortfolio() {
               className="h-6 w-auto shrink-0 select-none"
             />
             <div className="h-5 w-px bg-[#b9b3a3] hidden sm:block" aria-hidden="true" />
-            <span className="font-bold text-sm sm:text-base tracking-tight truncate">
+            <span className="prof-heading font-bold text-sm sm:text-base tracking-tight truncate">
               {PROFILE.name}
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-5 text-xs font-mono uppercase tracking-wider text-[#3b4252]">
-            <a href="#overview" className="hover:text-[#0f4ec8] transition-colors">
-              Overview
-            </a>
-            <a href="#experience" className="hover:text-[#0f4ec8] transition-colors">
-              Experience
-            </a>
-            <a href="#projects" className="hover:text-[#0f4ec8] transition-colors">
-              Projects
-            </a>
-            <a href="#education" className="hover:text-[#0f4ec8] transition-colors">
-              Education
-            </a>
-            <a href="#contact" className="hover:text-[#0f4ec8] transition-colors">
-              Toolkit
-            </a>
+          <nav
+            ref={navRef}
+            className="relative hidden md:flex items-center gap-5 h-full text-xs font-mono uppercase tracking-wider text-[#3b4252]"
+          >
+            {NAV_SECTIONS.map((section) => {
+              const isActive = activeSection === section.id;
+              return (
+                <a
+                  key={section.id}
+                  ref={(el) => {
+                    navLinkRefs.current[section.id] = el;
+                  }}
+                  href={`#${section.id}`}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={(e) => {
+                    const target = document.getElementById(section.id);
+                    if (!target) return;
+                    e.preventDefault();
+                    if (scrollEndTimerRef.current !== null) {
+                      window.clearTimeout(scrollEndTimerRef.current);
+                    }
+                    isProgrammaticScrollRef.current = true;
+                    scrollEndTimerRef.current = window.setTimeout(() => {
+                      isProgrammaticScrollRef.current = false;
+                      scrollEndTimerRef.current = null;
+                    }, 900);
+                    setActiveSection(section.id);
+                    target.scrollIntoView({ behavior: "smooth" });
+                    window.history.replaceState(null, "", `#${section.id}`);
+                  }}
+                  className={`inline-flex items-center h-full font-medium transition-colors ${
+                    isActive ? "text-[#0f4ec8]" : "hover:text-[#0f4ec8]"
+                  }`}
+                >
+                  {section.label}
+                </a>
+              );
+            })}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-0 left-0 h-[2px] bg-[#0f4ec8] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                indicatorStyle.ready ? "opacity-100" : "opacity-0"
+              }`}
+              style={{
+                width: `${indicatorStyle.width}px`,
+                transform: `translate3d(${indicatorStyle.left}px, 0, 0)`,
+              }}
+            />
           </nav>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#e8e4d8] hover:bg-white text-[#141820] border border-[#141820] shadow-[2px_2px_0_#141820] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_#141820] transition-all shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#e8e4d8] hover:bg-white text-[#141820] transition-colors shrink-0"
           >
             <HiArrowLeft className="w-3.5 h-3.5" />
             <span>MTOS Desktop</span>
@@ -535,13 +697,13 @@ export default function ProfessionalPortfolio() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-16">
         {/* ================= 00 // HERO DOSSIER ================= */}
         <section id="overview" className="scroll-mt-20">
-          <div className="bg-white border border-[#141820] shadow-[4px_4px_0_#141820]">
+          <div className="bg-white">
             {/* Mini Y2K system status strip */}
-            <div className="bg-[#e8e4d8] border-b border-[#141820] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="bg-[#e8e4d8] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
               <span className="text-[#141820] font-semibold">
                 PORTFOLIO_DOSSIER // {PROFILE.university.toUpperCase()}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#e6f0ff] text-[#0f4ec8] border border-[#0f4ec8]/40 font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#e6f0ff] text-[#0f4ec8] font-semibold">
                 <span className="w-1.5 h-1.5 bg-[#0f4ec8] inline-block" aria-hidden="true" />
                 {PROFILE.availability}
               </span>
@@ -557,7 +719,7 @@ export default function ProfessionalPortfolio() {
                   <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.12] text-[#141820]">
                     Engineering practical systems, automation pipelines, and commercial growth.
                   </h1>
-                  <p className="text-sm sm:text-base leading-relaxed text-[#363d4a] max-w-2xl">
+                  <p className="text-base sm:text-[17px] leading-relaxed text-[#363d4a] max-w-2xl">
                     {PROFILE.summary}
                   </p>
                 </div>
@@ -570,7 +732,7 @@ export default function ProfessionalPortfolio() {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-[#0f4ec8] hover:text-white text-[#141820] border border-[#141820] shadow-[2px_2px_0_#141820] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-[#0f4ec8] hover:text-white text-[#141820] transition-colors"
                     >
                       <span>{social.label}</span>
                       <span className="opacity-70">{social.handle}</span>
@@ -584,7 +746,7 @@ export default function ProfessionalPortfolio() {
                   {PROFILE.keyMetrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="bg-[#f9f8f3] border border-[#b9b3a3] p-3 flex flex-col justify-between gap-1"
+                      className="bg-[#f9f8f3] p-3 flex flex-col justify-between gap-1"
                     >
                       <span className="font-mono text-lg sm:text-xl font-bold text-[#0f4ec8] tracking-tight">
                         {metric.value}
@@ -592,7 +754,7 @@ export default function ProfessionalPortfolio() {
                       <span className="text-xs font-bold text-[#141820] leading-snug">
                         {metric.label}
                       </span>
-                      <span className="text-[11px] text-[#525b6c] leading-snug">
+                      <span className="prof-body text-[13px] text-[#525b6c] leading-snug">
                         {metric.context}
                       </span>
                     </div>
@@ -602,19 +764,19 @@ export default function ProfessionalPortfolio() {
 
               {/* Right: Formal Portrait Frame */}
               <div className="lg:col-span-4 flex flex-col items-center lg:items-end">
-                <div className="w-full max-w-xs bg-[#e8e4d8] border border-[#141820] p-2 shadow-[3px_3px_0_#141820]">
+                <div className="w-full max-w-xs bg-[#e8e4d8] p-2">
                   <div className="flex items-center justify-between px-1.5 pb-1.5 text-[10px] font-mono text-[#3b4252]">
                     <span>IMG_01 // HEADSHOT.JPG</span>
                     <span>TORONTO, ON</span>
                   </div>
-                  <div className="border border-[#141820] bg-white overflow-hidden aspect-[4/5]">
+                  <div className="bg-white overflow-hidden aspect-[4/5]">
                     <img
                       src={PROFILE.headshot}
                       alt={PROFILE.name}
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="mt-2 bg-white border border-[#b9b3a3] px-2.5 py-1.5 flex items-center justify-between text-[11px] font-mono">
+                  <div className="mt-2 bg-white px-2.5 py-1.5 flex items-center justify-between text-[11px] font-mono">
                     <span className="font-semibold text-[#141820]">{PROFILE.name}</span>
                     <span className="text-[#0f4ec8]">BBA / BSc CS</span>
                   </div>
@@ -626,9 +788,9 @@ export default function ProfessionalPortfolio() {
           {/* CUSTOM IMAGE SUGGESTION #1: Replace this slim Y2K pixel horizon strip with a custom 1600x360 pixel-art Toronto skyline or retro dual-monitor desk illustration (/media/pixel-toronto-skyline.png) */}
           <div
             id="editorial-banner"
-            className="mt-5 border border-[#141820] bg-white p-1.5 shadow-[3px_3px_0_#141820]"
+            className="mt-5 bg-white p-1.5"
           >
-            <div className="relative h-20 sm:h-24 w-full overflow-hidden border border-[#b9b3a3] bg-[#141820]">
+            <div className="relative h-20 sm:h-24 w-full overflow-hidden bg-[#141820]">
               <img
                 src="/media/pixel-background.png"
                 alt="Editorial pixel header placeholder"
@@ -639,11 +801,11 @@ export default function ProfessionalPortfolio() {
                   <span className="font-mono text-[10px] uppercase tracking-widest text-[#30C8FF]">
                     EDITORIAL VISUAL SLOT // /media/pixel-background.png
                   </span>
-                  <p className="text-xs sm:text-sm font-medium text-[#f4f2ea]">
+                  <p className="text-sm sm:text-base font-medium text-[#f4f2ea]">
                     Bridging low-level engineering, quantitative analysis, and real-world product delivery.
                   </p>
                 </div>
-                <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-1 border border-[#f4f2ea]/40 text-[#f4f2ea] bg-black/35">
+                <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-1 text-[#f4f2ea] bg-black/35">
                   2022 – 2027
                 </span>
               </div>
@@ -656,7 +818,7 @@ export default function ProfessionalPortfolio() {
           <SectionIndex index="01 // EXPERIENCE" title="Employment History (2024 – 2026)" />
 
           {/* Category Filter Strip */}
-          <div className="flex flex-wrap items-center gap-1.5 mb-6 bg-white border border-[#141820] p-2 shadow-[2px_2px_0_#141820]">
+          <div className="flex flex-wrap items-center gap-1.5 mb-6 bg-white p-2">
             <span className="text-[11px] font-mono uppercase text-[#525b6c] px-2">Filter:</span>
             {EXPERIENCE_FILTERS.map((category) => {
               const isActive = selectedCategory === category;
@@ -665,10 +827,10 @@ export default function ProfessionalPortfolio() {
                   key={category}
                   type="button"
                   onClick={() => setSelectedCategory(category)}
-                  className={`px-3 py-1 text-xs font-mono border transition-colors cursor-pointer ${
+                  className={`px-3 py-1 text-xs font-mono transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#141820] text-white border-[#141820] font-semibold"
-                      : "bg-[#f4f2ea] hover:bg-[#e8e4d8] text-[#141820] border-[#b9b3a3]"
+                      ? "bg-[#141820] text-white font-semibold"
+                      : "bg-[#f4f2ea] hover:bg-[#e8e4d8] text-[#141820]"
                   }`}
                 >
                   {category}
@@ -681,27 +843,23 @@ export default function ProfessionalPortfolio() {
             {visibleExperience.map((stop) => (
               <article
                 key={stop.id}
-                className="bg-white border border-[#141820] shadow-[3px_3px_0_#141820]"
-                style={{ borderLeftWidth: "5px", borderLeftColor: stop.accentHex }}
+                className="bg-white"
               >
                 <div className="p-5 sm:p-6 space-y-4">
                   {/* Top Header */}
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2ddd0] pb-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold uppercase px-2 py-0.5 bg-[#f4f2ea] border border-[#b9b3a3] text-[#141820]">
+                        <span className="font-mono text-[11px] font-bold uppercase px-2 py-0.5 bg-[#f4f2ea] text-[#141820]">
                           {stop.category}
                         </span>
                         <span className="font-mono text-xs text-[#525b6c]">{stop.period}</span>
                       </div>
                       <h3 className="text-lg font-bold text-[#141820]">{stop.role}</h3>
-                      <p className="text-sm font-medium text-[#3b4252]">{stop.organization}</p>
+                      <p className="text-[15px] font-medium text-[#3b4252]">{stop.organization}</p>
                     </div>
 
-                    <div
-                      className="font-mono text-xs font-semibold px-3 py-1.5 border bg-[#f9f8f3] text-[#141820]"
-                      style={{ borderColor: stop.accentHex }}
-                    >
+                    <div className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#f4f2ea] text-[#141820]">
                       {stop.metric}
                     </div>
                   </div>
@@ -712,7 +870,7 @@ export default function ProfessionalPortfolio() {
                       {stop.highlights.map((bullet, idx) => (
                         <li
                           key={idx}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#252b36]"
+                          className="flex items-start gap-2.5 text-base leading-relaxed text-[#252b36]"
                         >
                           <span
                             className="w-1.5 h-1.5 mt-2 shrink-0 inline-block"
@@ -724,15 +882,15 @@ export default function ProfessionalPortfolio() {
                       ))}
                     </ul>
 
-                    <div className="md:col-span-4 bg-[#f4f2ea] border border-[#b9b3a3] p-1.5">
-                      <div className="aspect-[16/10] w-full overflow-hidden border border-[#141820] bg-[#141820]">
+                    <div className="md:col-span-4 bg-[#f4f2ea] p-1.5">
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-[#141820]">
                         <img
                           src={stop.photo}
                           alt={stop.photoCaption}
                           className="w-full h-full object-cover [image-rendering:pixelated]"
                         />
                       </div>
-                      <p className="mt-1.5 px-1 text-[11px] font-mono text-[#434c5e] leading-tight">
+                      <p className="mt-1.5 px-1 text-xs text-[#434c5e] leading-tight">
                         {stop.photoCaption}
                       </p>
                     </div>
@@ -743,7 +901,7 @@ export default function ProfessionalPortfolio() {
                     {stop.tools.map((tool) => (
                       <span
                         key={tool}
-                        className="px-2.5 py-0.5 text-[11px] font-mono bg-[#f4f2ea] border border-[#cfc9b8] text-[#252b36]"
+                        className="px-2.5 py-0.5 text-[11px] font-mono bg-[#f4f2ea] text-[#252b36]"
                       >
                         {tool}
                       </span>
@@ -768,16 +926,11 @@ export default function ProfessionalPortfolio() {
                   key={project.id}
                   type="button"
                   onClick={() => handleSelectProject(project.id)}
-                  className={`text-left p-3.5 border transition-all cursor-pointer ${
+                  className={`text-left p-3.5 transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-white border-[#141820] shadow-[3px_3px_0_#141820]"
-                      : "bg-[#ebe7dc] hover:bg-white border-[#b9b3a3] text-[#3b4252]"
+                      ? "bg-white text-[#141820]"
+                      : "bg-[#e8e4d8] hover:bg-white text-[#3b4252]"
                   }`}
-                  style={
-                    isSelected
-                      ? { borderTopWidth: "4px", borderTopColor: project.accentHex }
-                      : undefined
-                  }
                 >
                   <div className="flex items-center justify-between gap-2 text-[10px] font-mono mb-1">
                     <span className="font-bold text-[#525b6c]">{project.code}</span>
@@ -795,8 +948,8 @@ export default function ProfessionalPortfolio() {
           </div>
 
           {/* Active Project Detail Sheet */}
-          <div className="bg-white border border-[#141820] shadow-[4px_4px_0_#141820] p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2ddd0] pb-4 mb-5">
+          <div className="bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 mb-5">
               <div className="space-y-1">
                 <span
                   className="inline-block font-mono text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 text-white"
@@ -807,9 +960,9 @@ export default function ProfessionalPortfolio() {
                 <h3 className="text-xl sm:text-2xl font-bold text-[#141820]">
                   {activeProject.title}
                 </h3>
-                <p className="text-sm text-[#434c5e] font-medium">{activeProject.subtitle}</p>
+                <p className="text-[15px] text-[#434c5e] font-medium">{activeProject.subtitle}</p>
               </div>
-              <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#f4f2ea] border border-[#141820]">
+              <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#f4f2ea]">
                 {activeProject.highlight}
               </span>
             </div>
@@ -817,14 +970,14 @@ export default function ProfessionalPortfolio() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left: Multi-Photo Frame & Thumbnail Controls */}
               <div className="lg:col-span-7 space-y-2.5">
-                <div className="bg-[#e8e4d8] border border-[#141820] p-2">
-                  <div className="relative aspect-[16/10] w-full border border-[#141820] bg-[#141820] overflow-hidden">
+                <div className="bg-[#e8e4d8] p-2">
+                  <div className="relative aspect-[16/10] w-full bg-[#141820] overflow-hidden">
                     <img
                       src={activePhoto.src}
                       alt={`${activeProject.title} — ${activePhoto.caption}`}
                       className="w-full h-full object-cover [image-rendering:pixelated]"
                     />
-                    <span className="absolute top-2.5 left-2.5 bg-[#141820]/85 text-[#f4f2ea] font-mono text-[11px] px-2 py-0.5 border border-white/25">
+                    <span className="absolute top-2.5 left-2.5 bg-[#141820]/85 text-[#f4f2ea] font-mono text-[11px] px-2 py-0.5">
                       FRAME {photoIndex + 1} / {activeProject.photos.length}
                     </span>
 
@@ -833,7 +986,7 @@ export default function ProfessionalPortfolio() {
                         type="button"
                         onClick={handlePrevPhoto}
                         aria-label="Previous project screenshot"
-                        className="w-8 h-8 flex items-center justify-center bg-[#f4f2ea] hover:bg-white text-[#141820] border border-[#141820] shadow-[2px_2px_0_#141820] cursor-pointer"
+                        className="w-8 h-8 flex items-center justify-center bg-[#f4f2ea] hover:bg-white text-[#141820] cursor-pointer"
                       >
                         <HiChevronLeft className="w-4 h-4" />
                       </button>
@@ -841,16 +994,20 @@ export default function ProfessionalPortfolio() {
                         type="button"
                         onClick={handleNextPhoto}
                         aria-label="Next project screenshot"
-                        className="w-8 h-8 flex items-center justify-center bg-[#f4f2ea] hover:bg-white text-[#141820] border border-[#141820] shadow-[2px_2px_0_#141820] cursor-pointer"
+                        className="w-8 h-8 flex items-center justify-center bg-[#f4f2ea] hover:bg-white text-[#141820] cursor-pointer"
                       >
                         <HiChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="mt-2 bg-white border border-[#b9b3a3] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-mono">
-                    <span className="truncate text-[#141820]">{activePhoto.caption}</span>
-                    <span className="shrink-0 text-[#525b6c]">/media/pixel-background.png</span>
+                  <div className="mt-2 bg-white px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span className="prof-body text-sm truncate text-[#141820]">
+                      {activePhoto.caption}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs text-[#525b6c]">
+                      /media/pixel-background.png
+                    </span>
                   </div>
                 </div>
 
@@ -863,10 +1020,8 @@ export default function ProfessionalPortfolio() {
                         key={`${activeProject.id}-thumb-${idx}`}
                         type="button"
                         onClick={() => setPhotoIndex(idx)}
-                        className={`relative shrink-0 w-24 aspect-[16/10] border overflow-hidden cursor-pointer transition-opacity ${
-                          isCurrent
-                            ? "border-[#141820] ring-2 ring-[#0f4ec8] opacity-100"
-                            : "border-[#b9b3a3] opacity-65 hover:opacity-100"
+                        className={`relative shrink-0 w-24 aspect-[16/10] overflow-hidden cursor-pointer transition-opacity ${
+                          isCurrent ? "opacity-100" : "opacity-50 hover:opacity-85"
                         }`}
                       >
                         <img
@@ -885,13 +1040,13 @@ export default function ProfessionalPortfolio() {
 
               {/* Right: Summary, Architecture Notes & Stack */}
               <div className="lg:col-span-5 space-y-4">
-                <p className="text-sm leading-relaxed text-[#252b36]">{activeProject.summary}</p>
+                <p className="text-base sm:text-[17px] leading-relaxed text-[#252b36]">{activeProject.summary}</p>
 
-                <ul className="space-y-2.5 border-t border-[#e2ddd0] pt-3">
+                <ul className="space-y-2.5 pt-3">
                   {activeProject.details.map((detail, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-[#252b36]"
+                      className="flex items-start gap-2.5 text-base leading-relaxed text-[#252b36]"
                     >
                       <span
                         className="w-1.5 h-1.5 mt-2 shrink-0 inline-block"
@@ -903,7 +1058,7 @@ export default function ProfessionalPortfolio() {
                   ))}
                 </ul>
 
-                <div className="bg-[#f4f2ea] border border-[#b9b3a3] p-3.5 space-y-2">
+                <div className="bg-[#f4f2ea] p-3.5 space-y-2">
                   <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3b4252]">
                     Technology Stack
                   </div>
@@ -911,7 +1066,7 @@ export default function ProfessionalPortfolio() {
                     {activeProject.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="px-2.5 py-0.5 text-[11px] font-mono bg-white border border-[#cfc9b8] text-[#141820]"
+                        className="px-2.5 py-0.5 text-[11px] font-mono bg-white text-[#141820]"
                       >
                         {tech}
                       </span>
@@ -928,33 +1083,33 @@ export default function ProfessionalPortfolio() {
           <SectionIndex index="03 // EDUCATION" title={EDUCATION.institution} />
 
           {/* Degree Overview Card */}
-          <div className="bg-white border border-[#141820] border-t-4 border-t-[#3b1c7a] p-5 sm:p-6 shadow-[3px_3px_0_#141820] space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2ddd0] pb-3.5">
+          <div className="bg-white p-5 sm:p-6 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
               <div>
                 <div className="font-mono text-xs text-[#3b1c7a] font-semibold uppercase tracking-wider">
                   Class of 2027 • {EDUCATION.years}
                 </div>
                 <h3 className="text-xl font-bold text-[#141820] mt-0.5">{EDUCATION.degree}</h3>
-                <p className="text-sm text-[#434c5e]">
+                <p className="text-[15px] text-[#434c5e]">
                   {EDUCATION.institution} — {EDUCATION.location}
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#fef8e2] border border-[#d4a115] text-[#5e4200]">
+              <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#fef8e2] text-[#5e4200]">
                 {EDUCATION.availability}
               </span>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#252b36]">{EDUCATION.summary}</p>
+            <p className="text-base sm:text-[17px] leading-relaxed text-[#252b36]">{EDUCATION.summary}</p>
           </div>
 
           {/* Honors + Campus Leadership */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-5 bg-white border border-[#141820] p-5 shadow-[3px_3px_0_#141820] space-y-3">
-              <div className="flex items-center justify-between border-b border-[#e2ddd0] pb-2">
-                <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#3b1c7a]">
+            <div className="lg:col-span-5 bg-white p-5 space-y-3">
+              <div className="flex items-center justify-between pb-2">
+                <h4 className="text-sm font-bold tracking-tight text-[#3b1c7a]">
                   Honors &amp; Certifications
                 </h4>
-                <span className="font-mono text-[10px] text-[#7a5200] bg-[#fef8e2] border border-[#d4a115] px-1.5 py-0.5">
+                <span className="font-mono text-[10px] text-[#7a5200] bg-[#fef8e2] px-1.5 py-0.5">
                   VERIFIED
                 </span>
               </div>
@@ -962,27 +1117,27 @@ export default function ProfessionalPortfolio() {
                 {EDUCATION.honors.map((honor) => (
                   <div
                     key={honor.title}
-                    className="bg-[#f9f8f3] border border-[#cfc9b8] border-l-4 border-l-[#d4a115] p-3"
+                    className="bg-[#f9f8f3] p-3"
                   >
-                    <div className="text-sm font-bold text-[#141820]">{honor.title}</div>
-                    <div className="text-xs font-mono text-[#525b6c] mt-0.5">{honor.issuer}</div>
+                    <div className="text-[15px] font-bold text-[#141820]">{honor.title}</div>
+                    <div className="prof-body text-sm text-[#525b6c] mt-0.5">{honor.issuer}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="lg:col-span-7 bg-white border border-[#141820] p-5 shadow-[3px_3px_0_#141820] space-y-3.5">
-              <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#3b1c7a] border-b border-[#e2ddd0] pb-2">
+            <div className="lg:col-span-7 bg-white p-5 space-y-3.5">
+              <h4 className="text-sm font-bold tracking-tight text-[#3b1c7a] pb-2">
                 Campus Leadership &amp; Involvement
               </h4>
               <ul className="space-y-2">
                 {EDUCATION.leadershipActivities.map((act) => (
                   <li
                     key={act.name}
-                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm border-b border-[#f0ece1] pb-2"
+                    className="flex flex-wrap items-baseline justify-between gap-2 text-[15px] pb-2"
                   >
                     <span className="font-bold text-[#141820]">{act.name}</span>
-                    <span className="font-mono text-xs text-[#434c5e]">{act.role}</span>
+                    <span className="prof-body text-[15px] text-[#434c5e]">{act.role}</span>
                   </li>
                 ))}
               </ul>
@@ -990,7 +1145,7 @@ export default function ProfessionalPortfolio() {
                 {EDUCATION.otherActivities.map((club) => (
                   <span
                     key={club}
-                    className="px-2.5 py-0.5 text-[11px] font-mono bg-[#f4f2ea] border border-[#cfc9b8] text-[#252b36]"
+                    className="px-2.5 py-0.5 text-[11px] font-mono bg-[#f4f2ea] text-[#252b36]"
                   >
                     {club}
                   </span>
@@ -1000,9 +1155,9 @@ export default function ProfessionalPortfolio() {
           </div>
 
           {/* Tabbed Relevant Coursework */}
-          <div className="bg-white border border-[#141820] p-5 shadow-[3px_3px_0_#141820] space-y-4">
+          <div className="bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#141820]">
+              <h4 className="text-sm font-bold tracking-tight text-[#141820]">
                 Relevant Coursework Directory (48 Courses)
               </h4>
               <div className="flex flex-wrap gap-1.5">
@@ -1013,10 +1168,10 @@ export default function ProfessionalPortfolio() {
                       key={group.key}
                       type="button"
                       onClick={() => setActiveCourseKey(group.key)}
-                      className={`px-3 py-1 text-xs font-mono border transition-colors cursor-pointer ${
+                      className={`px-3 py-1 text-xs font-mono transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-[#3b1c7a] text-white border-[#3b1c7a] font-semibold"
-                          : "bg-[#f4f2ea] hover:bg-[#e8e4d8] text-[#141820] border-[#b9b3a3]"
+                          ? "bg-[#3b1c7a] text-white font-semibold"
+                          : "bg-[#f4f2ea] hover:bg-[#e8e4d8] text-[#141820]"
                       }`}
                     >
                       {group.label}
@@ -1026,11 +1181,11 @@ export default function ProfessionalPortfolio() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 bg-[#f9f8f3] border border-[#cfc9b8] p-3.5">
+            <div className="flex flex-wrap gap-2 bg-[#f9f8f3] p-3.5">
               {activeCourseGroup.courses.map((course) => (
                 <span
                   key={course}
-                  className="px-2.5 py-1 text-xs font-mono bg-white border border-[#cfc9b8] text-[#141820]"
+                  className="px-2.5 py-1 text-xs font-mono bg-white text-[#141820]"
                 >
                   {course}
                 </span>
@@ -1048,11 +1203,11 @@ export default function ProfessionalPortfolio() {
             {TOOLKIT_GROUPS.map((group) => (
               <div
                 key={group.title}
-                className="bg-white border border-[#141820] p-4 shadow-[2px_2px_0_#141820] space-y-3"
+                className="bg-white p-4 space-y-3"
               >
-                <div className="flex items-center gap-2 border-b border-[#e2ddd0] pb-2">
+                <div className="flex items-center gap-2 pb-2">
                   <span className="w-2.5 h-2.5 bg-[#0f4ec8] inline-block shrink-0" aria-hidden="true" />
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#141820]">
+                  <h4 className="text-sm font-bold tracking-tight text-[#141820]">
                     {group.title}
                   </h4>
                 </div>
@@ -1060,7 +1215,7 @@ export default function ProfessionalPortfolio() {
                   {group.items.map((item) => (
                     <span
                       key={item}
-                      className="px-2 py-0.5 text-[11px] font-mono bg-[#f4f2ea] border border-[#cfc9b8] text-[#252b36]"
+                      className="px-2 py-0.5 text-[11px] font-mono bg-[#f4f2ea] text-[#252b36]"
                     >
                       {item}
                     </span>
@@ -1072,12 +1227,12 @@ export default function ProfessionalPortfolio() {
 
           {/* Formal Footer / Direct Return Strip */}
           {/* CUSTOM IMAGE SUGGESTION #3: Add a custom pixel monogram seal (/media/mt-pixel-seal.svg) beside the copyright/tagline below */}
-          <footer className="bg-[#141820] text-[#f4f2ea] border border-[#141820] p-6 shadow-[4px_4px_0_#0f4ec8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <footer className="bg-[#141820] text-[#f4f2ea] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="os-font-eurostile text-[11px] tracking-[0.16em] uppercase text-[#30C8FF]">
                 {PROFILE.name} • {PROFILE.university}
               </div>
-              <p className="text-sm text-[#d6d9e0]">
+              <p className="text-[15px] text-[#d6d9e0]">
                 {PROFILE.availability}. Explore the interactive CRT workstation or connect directly.
               </p>
             </div>
@@ -1089,7 +1244,7 @@ export default function ProfessionalPortfolio() {
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-mono bg-[#232936] hover:bg-[#0f4ec8] text-white border border-[#4a5366] transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-mono bg-[#232936] hover:bg-[#0f4ec8] text-white transition-colors"
                 >
                   <span>{social.label}</span>
                   <HiArrowUpRight className="w-3 h-3" />
@@ -1097,7 +1252,7 @@ export default function ProfessionalPortfolio() {
               ))}
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-white text-[#141820] border border-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-white text-[#141820] transition-colors"
               >
                 <HiArrowLeft className="w-3.5 h-3.5" />
                 <span>MTOS Desktop</span>

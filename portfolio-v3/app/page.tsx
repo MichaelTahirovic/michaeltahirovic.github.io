@@ -17,8 +17,11 @@ function DefaultLoadPosition() {
 }
 
 // Generates a radial barrel-distortion displacement map for the SVG CRT filter
-function CrtSvgFilter({ scale = 40 }: { scale?: number }) {
+function CrtSvgFilter({ isZoomedOut }: { isZoomedOut: boolean }) {
   const [mapUrl, setMapUrl] = useState<string>("");
+  const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
+  const crtScaleRef = useRef(20);
+  const didMountRef = useRef(false);
 
   useEffect(() => {
     const size = 256;
@@ -53,6 +56,39 @@ function CrtSvgFilter({ scale = 40 }: { scale?: number }) {
     setMapUrl(canvas.toDataURL("image/png"));
   }, []);
 
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+
+    const target = isZoomedOut ? 60 : 20;
+    const start = crtScaleRef.current;
+    const delay = isZoomedOut ? 0 : 300;
+    const duration = 1400;
+    let rafId = 0;
+
+    const timeoutId = window.setTimeout(() => {
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const next = start + (target - start) * eased;
+        crtScaleRef.current = next;
+        displacementRef.current?.setAttribute("scale", next.toFixed(2));
+        if (t < 1) {
+          rafId = window.requestAnimationFrame(step);
+        }
+      };
+      rafId = window.requestAnimationFrame(step);
+    }, delay);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [isZoomedOut]);
+
   if (!mapUrl) return null;
 
   return (
@@ -76,9 +112,10 @@ function CrtSvgFilter({ scale = 40 }: { scale?: number }) {
             height="100%"
           />
           <feDisplacementMap
+            ref={displacementRef}
             in="SourceGraphic"
             in2="crtMap"
-            scale={scale}
+            scale={20}
             xChannelSelector="R"
             yChannelSelector="G"
           />
@@ -107,42 +144,15 @@ export default function Home() {
   // Handler for escaping matrix
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
-  const [crtScale, setCrtScale] = useState(20);
-  const crtScaleRef = useRef(20);
-  const didMountCrtRef = useRef(false);
+  const zoomScaleTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!didMountCrtRef.current) {
-      didMountCrtRef.current = true;
-      return;
-    }
-
-    const target = isZoomedOut ? 60 : 20;
-    const start = crtScaleRef.current;
-    const delay = isZoomedOut ? 0 : 400;
-    const duration = 350;
-    let rafId = 0;
-
-    const timeoutId = window.setTimeout(() => {
-      const startTime = performance.now();
-      const step = (now: number) => {
-        const t = Math.min(1, (now - startTime) / duration);
-        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const next = start + (target - start) * eased;
-        crtScaleRef.current = next;
-        setCrtScale(next);
-        if (t < 1) {
-          rafId = window.requestAnimationFrame(step);
-        }
-      };
-      rafId = window.requestAnimationFrame(step);
-    }, delay);
-
     return () => {
-      window.clearTimeout(timeoutId);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (zoomScaleTimerRef.current !== null) {
+        window.clearTimeout(zoomScaleTimerRef.current);
+      }
     };
-  }, [isZoomedOut]);
+  }, []);
 
   const handleEscape = () => {
     console.log("Escaping matrix, zooming out.");
@@ -151,7 +161,7 @@ export default function Home() {
 
   return (
     <>
-      <CrtSvgFilter scale={crtScale} />
+      <CrtSvgFilter isZoomedOut={isZoomedOut} />
       <TransformWrapper
         initialScale={1}
         minScale={0.5}
@@ -160,9 +170,16 @@ export default function Home() {
         pinch={{ disabled: true }}
         panning={{ disabled: true }}
         doubleClick={{ disabled: true }}
-        onTransform={(_ref, state) =>
-          setZoomScale((prev) => (Math.abs(prev - state.scale) < 0.001 ? prev : state.scale))
-        }
+        onTransform={(_ref, state) => {
+          const nextScale = state.scale;
+          if (zoomScaleTimerRef.current !== null) {
+            window.clearTimeout(zoomScaleTimerRef.current);
+          }
+          zoomScaleTimerRef.current = window.setTimeout(() => {
+            setZoomScale((prev) => (Math.abs(prev - nextScale) < 0.001 ? prev : nextScale));
+            zoomScaleTimerRef.current = null;
+          }, 120);
+        }}
         >  
           {/* page container (must have for zoom to work) */}
           <div className="absolute flex flex-row justify-center w-screen h-screen bg-green-500">
@@ -193,12 +210,12 @@ export default function Home() {
                 </div>
               </div>
               <TransformComponent>
-                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-300 ease-in-out ${isZoomedOut ? "delay-50 bg-gray-700/0" : "delay-600 bg-gray-700"}`}>
+                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-[1100ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-100 bg-gray-700/0" : "delay-500 bg-gray-700"}`}>
                   {/* Computer screen container */}
-                  <div className={`relative transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-400 w-screen h-screen translate-y-0"}`}>
+                  <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-300 w-screen h-screen translate-y-0"}`}>
                     <div
                       style={{ filter: "url(#crt-curve)" }}
-                      className={`absolute overflow-hidden transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-400 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                      className={`absolute overflow-hidden transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
                     >
                       <OsScreen
                         onMatrixEscape={handleEscape}
@@ -210,11 +227,11 @@ export default function Home() {
                       src="/media/crtMonitor.png"
                       style={{
                         transitionProperty: "transform, opacity, scale, top",
-                        transitionDuration: "300ms, 300ms, 350ms, 350ms",
-                        transitionTimingFunction: "ease-in-out",
-                        transitionDelay: isZoomedOut ? "0ms, 10ms, 0ms, 0ms" : "600ms, 1000ms, 400ms, 400ms",
+                        transitionDuration: "1450ms, 950ms, 1450ms, 1450ms",
+                        transitionTimingFunction: "cubic-bezier(0.45, 0, 0.25, 1)",
+                        transitionDelay: isZoomedOut ? "0ms, 150ms, 0ms, 0ms" : "400ms, 800ms, 300ms, 300ms",
                       }}
-                      className={`pointer-events-none select-none relative w-full h-full origin-[49%_42%] ${
+                      className={`pointer-events-none select-none will-change-transform relative w-full h-full origin-[49%_42%] ${
                         isZoomedOut ? "scale-100 opacity-100 top-0" : "scale-[1.5] opacity-0 top-15"
                       }`}
                     />

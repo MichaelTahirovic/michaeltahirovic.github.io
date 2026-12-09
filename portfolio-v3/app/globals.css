@@ -198,7 +198,7 @@ body {
     rgba(0, 0, 0, 0.22) 4px
   );
   opacity: 0.28;
-  transition: opacity 350ms ease-in-out;
+  transition: opacity 900ms ease-in-out;
 }
 
 .os-crt-overlay[data-zoomed-out="true"] .os-crt-scanlines {
@@ -212,7 +212,7 @@ body {
     rgba(0, 0, 0, 0.34) 100%
   );
   opacity: 0.22;
-  transition: opacity 350ms ease-in-out;
+  transition: opacity 900ms ease-in-out;
 }
 
 .os-crt-overlay[data-zoomed-out="true"] .os-crt-vignette {

@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
+import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
 import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
 import ReactGridLayout, { getCompactor, setTransform, useContainerWidth, type Layout } from "react-grid-layout";
@@ -363,6 +364,24 @@ export default function OsScreen({
   const cursorRef = useRef<HTMLImageElement>(null);
   const pointerCursorRef = useRef<HTMLImageElement>(null);
   const [isBooting, setIsBooting] = useState(true);
+  const [tvSnowPhase, setTvSnowPhase] = useState<TvSnowPhase>("idle");
+  const tvSnowTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      tvSnowTimersRef.current = [];
+    };
+  }, []);
+
+  const triggerZoomOutSnow = () => {
+    tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    setTvSnowPhase("in");
+    tvSnowTimersRef.current = [
+      window.setTimeout(() => setTvSnowPhase("out"), 1450),
+      window.setTimeout(() => setTvSnowPhase("idle"), 2150),
+    ];
+  };
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isBooting) {
@@ -1016,6 +1035,7 @@ export default function OsScreen({
         dockItems={dockItems}
         onSelectTab={restoreTabFromDock}
         onOpenSocialTab={openSocialTab}
+        onZoomOutStart={triggerZoomOutSnow}
       />
       <BootScreen onBootActiveChange={setIsBooting} />
       <img
@@ -1034,6 +1054,7 @@ export default function OsScreen({
         style={{ opacity: 0, willChange: "transform" }}
         className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7 [image-rendering:pixelated]"
       />
+      <TvSnow phase={tvSnowPhase} />
       <div
         aria-hidden="true"
         data-zoomed-out={isZoomedOut ? "true" : "false"}

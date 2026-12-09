@@ -111,7 +111,13 @@ export interface DockTabItem {
   isFocused: boolean;
 }
 
-function HomeButton({ escapeMatrix }: { escapeMatrix?: () => void }) {
+function HomeButton({
+  escapeMatrix,
+  onZoomOutStart,
+}: {
+  escapeMatrix?: () => void;
+  onZoomOutStart?: () => void;
+}) {
   const { zoomOut, zoomIn, resetTransform } = useControls();
   const [zoomedOut, setZoomedOut] = useState(false);
   const isTransitioningRef = useRef(false);
@@ -125,15 +131,15 @@ function HomeButton({ escapeMatrix }: { escapeMatrix?: () => void }) {
         setZoomedOut(nextZoomedOut);
 
         if (nextZoomedOut) {
-          zoomIn(0.5, 500, "easeInCubic");
-          await new Promise((resolve) => setTimeout(resolve, 500));
+          onZoomOutStart?.();
+          await new Promise((resolve) => setTimeout(resolve, 450));
           escapeMatrix?.();
-          zoomOut(1, 550, "easeInOutQuad");
-          await new Promise((resolve) => setTimeout(resolve, 550));
+          zoomOut(1, 1650, "easeInOutCubic");
+          await new Promise((resolve) => setTimeout(resolve, 1650));
         } else {
           escapeMatrix?.();
-          resetTransform(1200, "easeInOutQuad");
-          await new Promise((resolve) => setTimeout(resolve, 1200));
+          resetTransform(1400, "easeInOutCubic");
+          await new Promise((resolve) => setTimeout(resolve, 1400));
         }
 
         isTransitioningRef.current = false;
@@ -150,15 +156,17 @@ export default function Dock({
   dockItems = [],
   onSelectTab,
   onOpenSocialTab,
+  onZoomOutStart,
 }: {
   onMatrixEscape?: () => void;
   dockItems?: DockTabItem[];
   onSelectTab?: (tabId: string) => void;
   onOpenSocialTab?: (tabId: string) => void;
+  onZoomOutStart?: () => void;
 }) {
   return (
     <div className="absolute flex flex-row items-center gap-3 pl-4 pr-4 pt-2 pb-2 bottom-0 z-30 w-full h-20 bg-blue-400/80 border-t border-white/40">
-      <HomeButton escapeMatrix={onMatrixEscape} />
+      <HomeButton escapeMatrix={onMatrixEscape} onZoomOutStart={onZoomOutStart} />
 
       {dockItems.length > 0 && (
         <div className="h-12 w-[1px] bg-white/35 shrink-0" aria-hidden="true" />

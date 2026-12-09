@@ -6,6 +6,9 @@ import OsScreen from "./_computerScreen/osScreen";
 
 type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
 
+const ROOM_AMBIENT_SRC = "/soundEffects/freesound_community-refrigerator-hum-58719.mp3";
+const ROOM_AMBIENT_VOLUME = 0.10;
+
 // Set page to load with just os screen
 function DefaultLoadPosition() {
   useEffect(() => {
@@ -150,17 +153,123 @@ export default function Home() {
   const [bootCycle, setBootCycle] = useState(0);
   const zoomScaleTimerRef = useRef<number | null>(null);
   const powerTimerRef = useRef<number | null>(null);
+  const isZoomedOutRef = useRef(isZoomedOut);
+  const roomAmbientRef = useRef<{
+    ctx: AudioContext;
+    gain: GainNode;
+    source: AudioBufferSourceNode | null;
+    loading: boolean;
+  } | null>(null);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
+    isZoomedOutRef.current = isZoomedOut;
+  }, [isZoomedOut]);
+
+  useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (zoomScaleTimerRef.current !== null) {
         window.clearTimeout(zoomScaleTimerRef.current);
       }
       if (powerTimerRef.current !== null) {
         window.clearTimeout(powerTimerRef.current);
       }
+      const ambient = roomAmbientRef.current;
+      roomAmbientRef.current = null;
+      if (ambient) {
+        try {
+          ambient.source?.stop();
+        } catch {
+          // Ignore if already stopped
+        }
+        void ambient.ctx.close().catch(() => {});
+      }
     };
   }, []);
+
+  useEffect(() => {
+    const rampAmbientGain = (
+      ctx: AudioContext,
+      gain: GainNode,
+      target: number,
+      durationSec: number
+    ) => {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(target, now + durationSec);
+    };
+
+    if (!isZoomedOut) {
+      const state = roomAmbientRef.current;
+      if (state) {
+        rampAmbientGain(state.ctx, state.gain, 0, 0.7);
+      }
+      return;
+    }
+
+    let state = roomAmbientRef.current;
+    if (!state) {
+      const win = window as typeof globalThis & {
+        webkitAudioContext?: typeof AudioContext;
+      };
+      const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+
+      state = { ctx, gain, source: null, loading: false };
+      roomAmbientRef.current = state;
+    }
+
+    if (state.ctx.state === "suspended") {
+      void state.ctx.resume().catch(() => {});
+    }
+
+    if (state.source) {
+      rampAmbientGain(state.ctx, state.gain, ROOM_AMBIENT_VOLUME, 0.8);
+      return;
+    }
+
+    if (state.loading) return;
+
+    state.loading = true;
+    const activeState = state;
+
+    void (async () => {
+      try {
+        const res = await fetch(ROOM_AMBIENT_SRC);
+        const buf = await res.arrayBuffer();
+        const decoded = await activeState.ctx.decodeAudioData(buf);
+        if (unmountedRef.current || roomAmbientRef.current !== activeState) {
+          return;
+        }
+        const source = activeState.ctx.createBufferSource();
+        source.buffer = decoded;
+        source.loop = true;
+        source.connect(activeState.gain);
+        source.start(0);
+        activeState.source = source;
+        activeState.loading = false;
+
+        if (isZoomedOutRef.current) {
+          rampAmbientGain(
+            activeState.ctx,
+            activeState.gain,
+            ROOM_AMBIENT_VOLUME,
+            0.8
+          );
+        }
+      } catch {
+        activeState.loading = false;
+      }
+    })();
+  }, [isZoomedOut]);
 
   const handlePowerToggle = () => {
     if (powerState === "turning-off" || powerState === "turning-on") return;

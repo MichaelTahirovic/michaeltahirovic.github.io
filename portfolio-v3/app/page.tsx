@@ -172,10 +172,30 @@ export default function Home() {
               <div className="absolute bottom-0 w-full h-[40vh]">
                 <img src="media/highResWood.png" className="w-full h-full"/>
               </div>
+              <div
+                className={`pointer-events-none select-none absolute inset-0 transition-opacity duration-300 ease-in-out`}
+              >
+                <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
+                  <img
+                    src="/media/keyboard.png"
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 w-[70%] h-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]"
+                  />
+                  <img
+                    src="/media/mouse.png"
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="absolute top-[calc(50%+min(18.5vw,24vh))] left-[80%] w-[13.75%] h-auto object-contain drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
+                  />
+                </div>
+              </div>
               <TransformComponent>
                 <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-300 ease-in-out ${isZoomedOut ? "delay-50 bg-gray-700/0" : "delay-600 bg-gray-700"}`}>
                   {/* Computer screen container */}
-                  <div className={`relative transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[min(110vw,140vh)] h-[min(87.5vw,110vh)] translate-y-[-8vh] z-2" : "delay-400 w-screen h-screen translate-y-0"}`}>
+                  <div className={`relative transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-400 w-screen h-screen translate-y-0"}`}>
                     <div
                       style={{ filter: "url(#crt-curve)" }}
                       className={`absolute overflow-hidden transition-all duration-350 ease-in-out ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-400 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}

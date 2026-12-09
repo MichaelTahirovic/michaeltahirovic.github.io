@@ -7,11 +7,88 @@ export type TvSnowPhase = "idle" | "in" | "out";
 const SNOW_WIDTH = 240;
 const SNOW_HEIGHT = 180;
 const FRAME_INTERVAL_MS = 1000 / 30;
+const STATIC_SFX_SRC = "/soundEffects/alex_jauk-static-noise-194184.mp3";
+const STATIC_TARGET_VOLUME = 0.2;
+const FADE_IN_MS = 400;
+const FADE_OUT_MS = 650;
 
 /** Full-screen analog CRT TV snow overlay animated during zoom-out transitions. */
 export default function TvSnow({ phase }: { phase: TvSnowPhase }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const volumeRafRef = useRef<number>(0);
   const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => {
+      if (volumeRafRef.current) {
+        window.cancelAnimationFrame(volumeRafRef.current);
+      }
+      audio?.pause();
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (volumeRafRef.current) {
+      window.cancelAnimationFrame(volumeRafRef.current);
+      volumeRafRef.current = 0;
+    }
+
+    const fadeVolume = (
+      from: number,
+      to: number,
+      durationMs: number,
+      onDone?: () => void
+    ) => {
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const nextVol = from + (to - from) * t;
+        audio.volume = Math.min(1, Math.max(0, nextVol));
+        if (t < 1) {
+          volumeRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          volumeRafRef.current = 0;
+          onDone?.();
+        }
+      };
+      volumeRafRef.current = window.requestAnimationFrame(step);
+    };
+
+    if (phase === "in") {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore if metadata not yet loaded
+      }
+      audio.volume = 0;
+      void audio.play().catch(() => {});
+      fadeVolume(0, STATIC_TARGET_VOLUME, FADE_IN_MS);
+    } else if (phase === "out") {
+      fadeVolume(audio.volume, 0, FADE_OUT_MS, () => {
+        audio.pause();
+      });
+    } else {
+      audio.pause();
+      audio.volume = 0;
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore if metadata not yet loaded
+      }
+    }
+
+    return () => {
+      if (volumeRafRef.current) {
+        window.cancelAnimationFrame(volumeRafRef.current);
+        volumeRafRef.current = 0;
+      }
+    };
+  }, [phase]);
 
   useEffect(() => {
     if (phase === "in") {
@@ -76,23 +153,24 @@ export default function TvSnow({ phase }: { phase: TvSnowPhase }) {
     };
   }, [phase]);
 
-  if (phase === "idle") {
-    return null;
-  }
-
   return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none select-none absolute inset-0 z-[9999] bg-black transition-opacity ease-in-out ${
-        phase === "out" ? "duration-[650ms]" : "duration-[400ms]"
-      } ${visible ? "opacity-100" : "opacity-0"}`}
-    >
-      <canvas
-        ref={canvasRef}
-        width={SNOW_WIDTH}
-        height={SNOW_HEIGHT}
-        className="w-full h-full [image-rendering:pixelated]"
-      />
-    </div>
+    <>
+      <audio ref={audioRef} src={STATIC_SFX_SRC} preload="auto" loop />
+      {phase !== "idle" && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none select-none absolute inset-0 z-[9999] bg-black transition-opacity ease-in-out ${
+            phase === "out" ? "duration-[650ms]" : "duration-[400ms]"
+          } ${visible ? "opacity-100" : "opacity-0"}`}
+        >
+          <canvas
+            ref={canvasRef}
+            width={SNOW_WIDTH}
+            height={SNOW_HEIGHT}
+            className="w-full h-full [image-rendering:pixelated]"
+          />
+        </div>
+      )}
+    </>
   );
 }

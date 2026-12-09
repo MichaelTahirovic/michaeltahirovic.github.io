@@ -18,6 +18,7 @@ import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
 import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
+import { stopRetroSpeakerImmediately } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
 const iconCompactor = getCompactor(null, false, true);
@@ -360,12 +361,14 @@ export default function OsScreen({
   isZoomedOut = false,
   bootCycle = 0,
   isPoweredOff = false,
+  onBeforeNavigate,
 }: {
   onMatrixEscape?: () => void;
   zoomScale?: number;
   isZoomedOut?: boolean;
   bootCycle?: number;
   isPoweredOff?: boolean;
+  onBeforeNavigate?: () => void;
 }) {
   const { width, containerRef, mounted } = useContainerWidth();
   const router = useRouter();
@@ -661,9 +664,22 @@ export default function OsScreen({
     openTabWindow(tabId);
   };
 
+  const navigateToRoute = (href: string) => {
+    stopRetroSpeakerImmediately();
+    onBeforeNavigate?.();
+    document.querySelectorAll("audio").forEach((el) => {
+      try {
+        el.pause();
+      } catch {
+        // Ignore pause error
+      }
+    });
+    router.push(href);
+  };
+
   const openRouteFromIcon = (href: string) => {
     if (didDragIconRef.current) return;
-    router.push(href);
+    navigateToRoute(href);
   };
 
   const openTabWindowRef = useRef(openTabWindow);
@@ -1126,7 +1142,7 @@ export default function OsScreen({
                       isVisible={Boolean(openTabs["tab-5"]) && !minimizedTabs["tab-5"]}
                       onOpenTab={openTabWindow}
                       onOpenSocialTab={openSocialTab}
-                      onNavigate={(href) => router.push(href)}
+                      onNavigate={navigateToRoute}
                       onFocusWindow={() => bringToFront("tab-5")}
                       onClose={() => closeTab("tab-5")}
                     />

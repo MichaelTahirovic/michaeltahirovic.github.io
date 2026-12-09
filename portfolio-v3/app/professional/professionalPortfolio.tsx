@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HiArrowLeft, HiArrowUpRight, HiChevronLeft, HiChevronRight } from "react-icons/hi2";
+import { stopRetroSpeakerImmediately } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
 /* ============================================================================
  * CUSTOM IMAGE SUGGESTIONS (BEYOND PROJECT / EDUCATION / JOB PHOTOS)
@@ -462,6 +463,17 @@ export default function ProfessionalPortfolio() {
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, ready: false });
   const isProgrammaticScrollRef = useRef(false);
   const scrollEndTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    stopRetroSpeakerImmediately();
+    document.querySelectorAll("audio").forEach((el) => {
+      try {
+        el.pause();
+      } catch {
+        // Ignore pause error
+      }
+    });
+  }, []);
 
   useEffect(() => {
     let rafId = 0;

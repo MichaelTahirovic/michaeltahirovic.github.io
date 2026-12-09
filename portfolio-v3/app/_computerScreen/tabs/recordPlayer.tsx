@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   attachAudioToRetroSpeaker,
+  detachAudioFromRetroSpeaker,
   resumeRetroSpeakerContext,
   setRetroSpeakerState,
+  stopRetroSpeakerImmediately,
 } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
 export interface Track {
@@ -247,8 +249,14 @@ export default function RecordPlayerPage({
   }, []);
 
   useEffect(() => {
+    const audio = audioRef.current;
+    const scratchAudio = scratchAudioRef.current;
     return () => {
-      setRetroSpeakerState({ enabled: false, audioActive: false });
+      audio?.pause();
+      scratchAudio?.pause();
+      if (audio) detachAudioFromRetroSpeaker(audio);
+      if (scratchAudio) detachAudioFromRetroSpeaker(scratchAudio);
+      stopRetroSpeakerImmediately();
       clearSwapTimers();
       stopScratchAudio();
     };

@@ -18,6 +18,7 @@ const WET_LEVEL = 0.62;
 let graph: RetroSpeakerGraph | null = null;
 let lastEnabled = false;
 const connectedSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
+const attachedElements = new Set<HTMLAudioElement>();
 
 const getAudioContextConstructor = (): typeof AudioContext | null => {
   if (typeof window === "undefined") return null;
@@ -192,6 +193,8 @@ export const attachAudioToRetroSpeaker = (audioEl: HTMLAudioElement): void => {
   const g = ensureGraph();
   if (!g) return;
 
+  attachedElements.add(audioEl);
+
   if (!connectedSources.has(audioEl)) {
     try {
       const source = g.ctx.createMediaElementSource(audioEl);
@@ -203,6 +206,36 @@ export const attachAudioToRetroSpeaker = (audioEl: HTMLAudioElement): void => {
   }
 
   resumeRetroSpeakerContext();
+};
+
+export const detachAudioFromRetroSpeaker = (audioEl: HTMLAudioElement): void => {
+  attachedElements.delete(audioEl);
+};
+
+export const stopRetroSpeakerImmediately = (): void => {
+  lastEnabled = false;
+
+  attachedElements.forEach((el) => {
+    try {
+      el.pause();
+    } catch {
+      // Ignore pause errors on detached elements
+    }
+  });
+
+  if (!graph) return;
+
+  const now = graph.ctx.currentTime;
+  graph.dryGain.gain.cancelScheduledValues(now);
+  graph.dryGain.gain.setValueAtTime(1, now);
+  graph.wetGain.gain.cancelScheduledValues(now);
+  graph.wetGain.gain.setValueAtTime(0, now);
+  graph.hissGain.gain.cancelScheduledValues(now);
+  graph.hissGain.gain.setValueAtTime(0, now);
+
+  if (graph.ctx.state === "running") {
+    void graph.ctx.suspend().catch(() => {});
+  }
 };
 
 export const setRetroSpeakerState = ({

@@ -166,6 +166,19 @@ export default function Home() {
     isZoomedOutRef.current = isZoomedOut;
   }, [isZoomedOut]);
 
+  const stopRoomAmbient = () => {
+    const ambient = roomAmbientRef.current;
+    roomAmbientRef.current = null;
+    if (ambient) {
+      try {
+        ambient.source?.stop();
+      } catch {
+        // Ignore if already stopped
+      }
+      void ambient.ctx.close().catch(() => {});
+    }
+  };
+
   useEffect(() => {
     unmountedRef.current = false;
     return () => {
@@ -176,16 +189,7 @@ export default function Home() {
       if (powerTimerRef.current !== null) {
         window.clearTimeout(powerTimerRef.current);
       }
-      const ambient = roomAmbientRef.current;
-      roomAmbientRef.current = null;
-      if (ambient) {
-        try {
-          ambient.source?.stop();
-        } catch {
-          // Ignore if already stopped
-        }
-        void ambient.ctx.close().catch(() => {});
-      }
+      stopRoomAmbient();
     };
   }, []);
 
@@ -376,6 +380,7 @@ export default function Home() {
                           isZoomedOut={isZoomedOut}
                           bootCycle={bootCycle}
                           isPoweredOff={isMonitorOff}
+                          onBeforeNavigate={stopRoomAmbient}
                         />
                       </div>
 

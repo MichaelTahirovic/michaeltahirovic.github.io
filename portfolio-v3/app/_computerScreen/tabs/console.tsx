@@ -90,6 +90,13 @@ const APPS: readonly AppEntry[] = [
     action: { type: "tab", tabId: "tab-6" },
   },
   {
+    name: "Notes",
+    aliases: ["notes", "note", "notepad", "note of the day", "tab-7"],
+    kind: "Desktop App",
+    description: "Note of the day",
+    action: { type: "tab", tabId: "tab-7" },
+  },
+  {
     name: "Instagram",
     aliases: ["instagram", "ig", "tab-instagram"],
     kind: "Tray App",

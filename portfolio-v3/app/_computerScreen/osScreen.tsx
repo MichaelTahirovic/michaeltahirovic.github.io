@@ -17,6 +17,7 @@ import EmploymentPage from "@/app/_computerScreen/tabs/employment";
 import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
 import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
+import NotesPage from "@/app/_computerScreen/tabs/notes";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 import {
   playRetroUiSound,
@@ -30,7 +31,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f", "g"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
 const REFERENCE_COLS = 72;
@@ -253,6 +254,7 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
   "tab-5": { title: "Console", icon: "/media/consoleIcon.svg" },
   "tab-6": { title: "Record Player", icon: "/media/recordPlayerIcon.svg" },
+  "tab-7": { title: "Notes", icon: "/media/notesIcon.svg" },
   "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
@@ -275,6 +277,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-6", x: 52, y: 0, w: 20, h: RECORD_PLAYER_COLLAPSED_H, minW: 15, minH: RECORD_PLAYER_COLLAPSED_H, isBounded: true },
+  { i: "tab-7", x: 24, y: 3, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -288,10 +291,13 @@ const getDefaultTabItem = (
   const effectiveWidth = availWidth > 0 ? availWidth : 1440;
   const cols = Math.max(12, Math.floor(effectiveWidth / FLUID_STEP));
   const minW = Math.min(baseItem.minW ?? 12, cols);
-  const w = Math.min(
-    cols,
-    Math.max(minW, Math.round(cols * (baseItem.w / REFERENCE_COLS)))
-  );
+  const w =
+    baseItem.i === "tab-7"
+      ? Math.min(cols, Math.max(minW, baseItem.w))
+      : Math.min(
+          cols,
+          Math.max(minW, Math.round(cols * (baseItem.w / REFERENCE_COLS)))
+        );
   const isTopRight = baseItem.i === "tab-6";
   const x = isTopRight
     ? Math.max(0, cols - w)
@@ -321,7 +327,8 @@ const getDefaultTabItem = (
   const effectiveMinH = Math.min(baseItem.minH ?? 8, maxFittingH);
   const heightRatio =
     (baseItem.h / REFERENCE_HEIGHT_ROWS) * DEFAULT_TAB_HEIGHT_RATIO;
-  const h = isTopRight
+  const isFixedCompactH = isTopRight || baseItem.i === "tab-7";
+  const h = isFixedCompactH
     ? Math.min(maxFittingH, baseItem.h)
     : Math.min(
         maxFittingH,
@@ -598,6 +605,7 @@ export default function OsScreen({
     'tab-4': false,
     'tab-5': false,
     'tab-6': false,
+    'tab-7': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -609,6 +617,7 @@ export default function OsScreen({
     'tab-4': false,
     'tab-5': false,
     'tab-6': false,
+    'tab-7': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -620,6 +629,7 @@ export default function OsScreen({
     'tab-4': false,
     'tab-5': false,
     'tab-6': false,
+    'tab-7': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -645,13 +655,14 @@ export default function OsScreen({
     'tab-4': 5,
     'tab-5': 9,
     'tab-6': 10,
+    'tab-7': 11,
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(10);
+  const [topZ, setTopZ] = useState(11);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -1059,6 +1070,18 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
+                <div key="h" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-7")}
+                    source="/media/notesIcon.svg"
+                    appName="Notes"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
               </ReactGridLayout>
             </div>
 
@@ -1298,6 +1321,39 @@ export default function OsScreen({
                       onFocusWindow={() => bringToFront("tab-6")}
                       onControlsCollapsedChange={handleRecordPlayerControlsCollapseChange}
                     />
+                  </Tab>
+                </div>
+
+                {/* Tab 7: Notes */}
+                <div
+                  key="tab-7"
+                  style={{ zIndex: activeZ["tab-7"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-7")}
+                  className={`${
+                    openTabs["tab-7"] && !minimizedTabs["tab-7"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-7"] && !minimizedTabs["tab-7"] && maximizedTabs["tab-7"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-7"
+                    title="Notes"
+                    icon="/media/notesIcon.svg"
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-7"]}
+                    isMaximized={maximizedTabs["tab-7"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <NotesPage isOpen={Boolean(openTabs["tab-7"])} />
                   </Tab>
                 </div>
 

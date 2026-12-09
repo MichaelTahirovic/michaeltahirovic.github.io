@@ -18,6 +18,10 @@ import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
 import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
+import FileExplorer, {
+  RECYCLE_BIN_DIRECTORY,
+  type FileExplorerNavCommand,
+} from "@/app/_computerScreen/tabs/fileExplorer";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 import {
   playRetroUiSound,
@@ -31,7 +35,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i"] as const;
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
 const REFERENCE_COLS = 72;
@@ -255,6 +259,7 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-5": { title: "Console", icon: "/media/consoleIcon.svg" },
   "tab-6": { title: "Record Player", icon: "/media/recordPlayerIcon.svg" },
   "tab-7": { title: "Notes", icon: "/media/notesIcon.svg" },
+  "tab-8": { title: "Recycle Bin", icon: "/media/recycleBinIcon.svg" },
   "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
@@ -278,6 +283,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-6", x: 52, y: 0, w: 20, h: RECORD_PLAYER_COLLAPSED_H, minW: 15, minH: RECORD_PLAYER_COLLAPSED_H, isBounded: true },
   { i: "tab-7", x: 1, y: 6, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
+  { i: "tab-8", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -606,6 +612,7 @@ export default function OsScreen({
     'tab-5': false,
     'tab-6': false,
     'tab-7': false,
+    'tab-8': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -618,6 +625,7 @@ export default function OsScreen({
     'tab-5': false,
     'tab-6': false,
     'tab-7': false,
+    'tab-8': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -630,6 +638,7 @@ export default function OsScreen({
     'tab-5': false,
     'tab-6': false,
     'tab-7': false,
+    'tab-8': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -656,13 +665,14 @@ export default function OsScreen({
     'tab-5': 9,
     'tab-6': 10,
     'tab-7': 11,
+    'tab-8': 12,
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(11);
+  const [topZ, setTopZ] = useState(12);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -749,6 +759,39 @@ export default function OsScreen({
   }, [isBooting]);
 
   // Open an embedded social media tab (or focus/restore it if already open)
+  const [fileExplorerNavs, setFileExplorerNavs] = useState<
+    Record<string, FileExplorerNavCommand | null>
+  >({});
+  const navNonceRef = useRef(1);
+
+  const syncFileExplorerFromConsole = (tabId: string, pathIds: string[]) => {
+    if (!openTabs[tabId]) return;
+    setFileExplorerNavs((prev) => ({
+      ...prev,
+      [tabId]: {
+        pathIds,
+        previewFileId: null,
+        nonce: navNonceRef.current++,
+      },
+    }));
+  };
+
+  const openFileExplorerFromConsole = (
+    tabId: string,
+    pathIds: string[],
+    previewFileId?: string | null
+  ) => {
+    openTabWindow(tabId);
+    setFileExplorerNavs((prev) => ({
+      ...prev,
+      [tabId]: {
+        pathIds,
+        previewFileId: previewFileId ?? null,
+        nonce: navNonceRef.current++,
+      },
+    }));
+  };
+
   const openSocialTab = (tabId: string) => {
     const alreadyOpen = Boolean(openTabs[tabId]);
     setOpenTabs((prev) => ({ ...prev, [tabId]: true }));
@@ -1082,6 +1125,18 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
+                <div key="i" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-8")}
+                    source="/media/recycleBinIcon.svg"
+                    appName="Recycle Bin"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
               </ReactGridLayout>
             </div>
 
@@ -1275,6 +1330,8 @@ export default function OsScreen({
                       isVisible={Boolean(openTabs["tab-5"]) && !minimizedTabs["tab-5"]}
                       onOpenTab={openTabWindow}
                       onOpenSocialTab={openSocialTab}
+                      onSyncFileExplorer={syncFileExplorerFromConsole}
+                      onOpenFileExplorer={openFileExplorerFromConsole}
                       onNavigate={navigateToRoute}
                       onFocusWindow={() => bringToFront("tab-5")}
                       onClose={() => closeTab("tab-5")}
@@ -1354,6 +1411,45 @@ export default function OsScreen({
                     closeTab={closeTab}
                   >
                     <NotesPage isOpen={Boolean(openTabs["tab-7"])} />
+                  </Tab>
+                </div>
+
+                {/* Tab 8: Recycle Bin */}
+                <div
+                  key="tab-8"
+                  style={{ zIndex: activeZ["tab-8"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-8")}
+                  className={`${
+                    openTabs["tab-8"] && !minimizedTabs["tab-8"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-8"] && !minimizedTabs["tab-8"] && maximizedTabs["tab-8"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-8"
+                    title="Recycle Bin"
+                    icon="/media/recycleBinIcon.svg"
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-8"]}
+                    isMaximized={maximizedTabs["tab-8"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <FileExplorer
+                      root={RECYCLE_BIN_DIRECTORY}
+                      isOpen={Boolean(openTabs["tab-8"])}
+                      externalNav={fileExplorerNavs["tab-8"] ?? null}
+                      onOpenTab={openTabWindow}
+                      onNavigate={navigateToRoute}
+                    />
                   </Tab>
                 </div>
 

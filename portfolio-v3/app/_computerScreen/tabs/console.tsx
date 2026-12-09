@@ -1,11 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  RECYCLE_BIN_DIRECTORY,
+  type FileExplorerDirectory,
+  type FileExplorerEntry,
+} from "@/app/_computerScreen/tabs/fileExplorer";
 
 interface ConsoleProps {
   isVisible: boolean;
   onOpenTab: (tabId: string) => void;
   onOpenSocialTab: (tabId: string) => void;
+  onSyncFileExplorer?: (tabId: string, pathIds: string[]) => void;
+  onOpenFileExplorer?: (
+    tabId: string,
+    pathIds: string[],
+    previewFileId?: string | null
+  ) => void;
   onNavigate: (href: string) => void;
   onFocusWindow: () => void;
   onClose: () => void;
@@ -31,7 +42,21 @@ interface AppEntry {
     | { type: "self" };
 }
 
-const PROMPT_PREFIX = "C:\\MTOS\\Desktop>";
+const DESKTOP_PATH = "C:\\MTOS\\Desktop";
+
+interface DesktopDirectoryRoot {
+  tabId: string;
+  aliases: string[];
+  directory: FileExplorerDirectory;
+}
+
+const DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
+  {
+    tabId: "tab-8",
+    aliases: ["recycle bin", "recycle", "trash", "bin", "tab-8"],
+    directory: RECYCLE_BIN_DIRECTORY,
+  },
+];
 
 const INITIAL_LINES: Omit<TerminalLine, "id">[] = [
   { kind: "system", text: "MTOS Command Prompt [Version 1.0.2003]" },
@@ -97,6 +122,13 @@ const APPS: readonly AppEntry[] = [
     action: { type: "tab", tabId: "tab-7" },
   },
   {
+    name: "Recycle Bin",
+    aliases: ["recycle bin", "recycle", "trash", "bin", "tab-8"],
+    kind: "Desktop App",
+    description: "Deleted files & folders",
+    action: { type: "tab", tabId: "tab-8" },
+  },
+  {
     name: "Instagram",
     aliases: ["instagram", "ig", "tab-instagram"],
     kind: "Tray App",
@@ -123,6 +155,7 @@ const COMMAND_NAMES = [
   "help",
   "ls",
   "dir",
+  "cd",
   "echo",
   "clear",
   "cls",
@@ -138,6 +171,29 @@ const COMMAND_NAMES = [
 
 const normalizeToken = (value: string) =>
   value.trim().toLowerCase().replace(/^['"]|['"]$/g, "").replace(/\.exe$/i, "");
+
+const findDesktopDirectory = (segment: string): DesktopDirectoryRoot | undefined => {
+  const normalized = normalizeToken(segment);
+  if (!normalized) return undefined;
+  return DESKTOP_DIRECTORIES.find(
+    (entry) =>
+      entry.directory.name.toLowerCase() === normalized ||
+      entry.directory.id.toLowerCase() === normalized ||
+      entry.aliases.includes(normalized)
+  );
+};
+
+const findChildEntry = (
+  dir: FileExplorerDirectory,
+  segment: string
+): FileExplorerEntry | undefined => {
+  const normalized = normalizeToken(segment);
+  if (!normalized) return undefined;
+  return dir.items.find(
+    (item) =>
+      item.name.toLowerCase() === normalized || item.id.toLowerCase() === normalized
+  );
+};
 
 const findAppByName = (query: string): AppEntry | undefined => {
   const normalized = normalizeToken(query);
@@ -161,6 +217,8 @@ export default function ConsolePage({
   isVisible,
   onOpenTab,
   onOpenSocialTab,
+  onSyncFileExplorer,
+  onOpenFileExplorer,
   onNavigate,
   onFocusWindow,
   onClose,
@@ -169,12 +227,24 @@ export default function ConsolePage({
   const [lines, setLines] = useState<TerminalLine[]>(() =>
     INITIAL_LINES.map((line, index) => ({ ...line, id: index + 1 }))
   );
+  const [dirStack, setDirStack] = useState<FileExplorerDirectory[]>([]);
   const [input, setInput] = useState("");
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
 
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const currentDir = dirStack[dirStack.length - 1] ?? null;
+  const activeRootEntry =
+    dirStack.length > 0
+      ? DESKTOP_DIRECTORIES.find((d) => d.directory.id === dirStack[0].id) ?? null
+      : null;
+  const currentPath =
+    dirStack.length === 0
+      ? DESKTOP_PATH
+      : `${DESKTOP_PATH}\\${dirStack.map((d) => d.name).join("\\")}`;
+  const promptPrefix = `${currentPath}>`;
 
   useEffect(() => {
     if (isVisible) {
@@ -209,11 +279,45 @@ export default function ConsolePage({
     return [{ kind: "info", text: "Console is already running in this window." }];
   };
 
+  const openDirectoryEntry = (
+    entry: FileExplorerEntry,
+    rootEntry: DesktopDirectoryRoot,
+    subPathIds: string[]
+  ): Omit<TerminalLine, "id">[] => {
+    if (entry.kind === "file") {
+      if (onOpenFileExplorer) {
+        onOpenFileExplorer(rootEntry.tabId, subPathIds, entry.id);
+      } else {
+        onOpenTab(rootEntry.tabId);
+      }
+      return [{ kind: "success", text: `Opening ${entry.name}...` }];
+    }
+
+    if (entry.kind === "directory") {
+      const targetSubPath = [...subPathIds, entry.id];
+      if (onOpenFileExplorer) {
+        onOpenFileExplorer(rootEntry.tabId, targetSubPath, null);
+      } else {
+        onOpenTab(rootEntry.tabId);
+      }
+      return [{ kind: "success", text: `Opening folder ${entry.name}...` }];
+    }
+
+    if (entry.onOpen) {
+      entry.onOpen();
+    } else if (entry.tabId) {
+      onOpenTab(entry.tabId);
+    } else if (entry.href) {
+      onNavigate(entry.href);
+    }
+    return [{ kind: "success", text: `Launching ${entry.name}...` }];
+  };
+
   const executeCommand = (rawInput: string) => {
     const trimmed = rawInput.trim();
     const echoEntry: Omit<TerminalLine, "id"> = {
       kind: "command",
-      text: `${PROMPT_PREFIX} ${rawInput}`,
+      text: `${promptPrefix} ${rawInput}`,
     };
 
     if (!trimmed) {
@@ -244,9 +348,10 @@ export default function ConsolePage({
         echoEntry,
         { kind: "info", text: "Available commands:" },
         { kind: "output", text: "  help              Show this command list" },
-        { kind: "output", text: "  ls / dir          List all apps on MTOS Screen" },
+        { kind: "output", text: "  ls / dir          List items in current directory" },
+        { kind: "output", text: "  cd <dir>          Navigate folders (e.g. 'cd Recycle Bin', 'cd ..')" },
         { kind: "output", text: "  echo <text>       Print text to the console" },
-        { kind: "output", text: "  open <app>        Open an app by name (or type its name directly)" },
+        { kind: "output", text: "  open <target>     Open an app, folder, or file (e.g. 'open .')" },
         { kind: "output", text: "  clear / cls       Clear terminal output" },
         { kind: "output", text: "  whoami            Display current user session" },
         { kind: "output", text: "  pwd               Print working directory" },
@@ -254,17 +359,39 @@ export default function ConsolePage({
         { kind: "output", text: "  neofetch / ver    Display MTOS system specs" },
         { kind: "output", text: "  exit              Close Console window" },
         { kind: "output", text: "" },
-        { kind: "info", text: "Tip: Type any app name directly (e.g. 'projects' or 'about me') to open it." },
+        { kind: "info", text: "Tip: Type 'cd Recycle Bin' to explore files, or type any app/file name directly." },
       ]);
       return;
     }
 
     if (verb === "ls" || verb === "dir") {
+      if (currentDir) {
+        appendLines([
+          echoEntry,
+          { kind: "info", text: `Directory of ${currentPath}:` },
+          ...(currentDir.items.length === 0
+            ? [{ kind: "output" as const, text: "  (empty directory)" }]
+            : currentDir.items.map((item) => {
+                const badge =
+                  item.kind === "directory"
+                    ? "<DIR> "
+                    : item.kind === "file"
+                    ? "<FILE>"
+                    : "<APP> ";
+                return {
+                  kind: "output" as const,
+                  text: `  ${badge}  ${item.name}`,
+                };
+              })),
+        ]);
+        return;
+      }
+
       const desktopApps = APPS.filter((a) => a.kind !== "Tray App");
       const trayApps = APPS.filter((a) => a.kind === "Tray App");
       appendLines([
         echoEntry,
-        { kind: "info", text: "Desktop Apps (C:\\MTOS\\Desktop):" },
+        { kind: "info", text: `Desktop Apps (${DESKTOP_PATH}):` },
         ...desktopApps.map((app) => ({
           kind: "output" as const,
           text: `  ${app.name.padEnd(14, " ")} [${app.kind}]  ${app.description}`,
@@ -279,6 +406,111 @@ export default function ConsolePage({
       return;
     }
 
+    if (verb === "cd") {
+      const cleaned = rest.replace(/^['"]|['"]$/g, "").trim();
+      if (
+        !cleaned ||
+        cleaned === "~" ||
+        cleaned === "/" ||
+        cleaned === "\\" ||
+        cleaned.toLowerCase() === "desktop"
+      ) {
+        setDirStack([]);
+        appendLines([echoEntry]);
+        return;
+      }
+
+      let nextStack: FileExplorerDirectory[] = [...dirStack];
+      let pathRemainder = cleaned;
+
+      if (/^c:\\mtos\\desktop(?:[\\/]|$)/i.test(pathRemainder)) {
+        nextStack = [];
+        pathRemainder = pathRemainder.replace(/^c:\\mtos\\desktop[\\/]*/i, "");
+      } else if (pathRemainder.startsWith("/") || pathRemainder.startsWith("\\")) {
+        nextStack = [];
+        pathRemainder = pathRemainder.replace(/^[\\/]+/, "");
+      }
+
+      const segments = pathRemainder.split(/[\\/]+/).filter(Boolean);
+      for (const seg of segments) {
+        if (seg === ".") continue;
+        if (seg === "..") {
+          if (nextStack.length > 0) {
+            nextStack.pop();
+          }
+          continue;
+        }
+
+        const top = nextStack[nextStack.length - 1];
+        if (!top) {
+          const rootMatch = findDesktopDirectory(seg);
+          if (rootMatch) {
+            nextStack.push(rootMatch.directory);
+            continue;
+          }
+          const matchedApp = findAppByName(seg);
+          if (matchedApp) {
+            appendLines([
+              echoEntry,
+              {
+                kind: "error",
+                text: `'${matchedApp.name}' is an app, not a directory. Type 'open ${matchedApp.name.toLowerCase()}' to launch it.`,
+              },
+            ]);
+            return;
+          }
+          appendLines([
+            echoEntry,
+            {
+              kind: "error",
+              text: `The system cannot find the path '${cleaned}'. Type 'ls' to see available apps and folders.`,
+            },
+          ]);
+          return;
+        }
+
+        const child = findChildEntry(top, seg);
+        if (!child) {
+          appendLines([
+            echoEntry,
+            {
+              kind: "error",
+              text: `Directory '${seg}' not found in ${top.name}. Type 'ls' to list contents.`,
+            },
+          ]);
+          return;
+        }
+
+        if (child.kind !== "directory") {
+          appendLines([
+            echoEntry,
+            {
+              kind: "error",
+              text: `'${child.name}' is a ${child.kind}, not a directory. Use 'open ${child.name}' instead.`,
+            },
+          ]);
+          return;
+        }
+
+        nextStack.push(child);
+      }
+
+      setDirStack(nextStack);
+      if (nextStack.length > 0) {
+        const nextRoot = DESKTOP_DIRECTORIES.find(
+          (d) => d.directory.id === nextStack[0].id
+        );
+        if (nextRoot) {
+          onSyncFileExplorer?.(
+            nextRoot.tabId,
+            nextStack.slice(1).map((d) => d.id)
+          );
+        }
+      }
+      appendLines([echoEntry]);
+      return;
+    }
+
     if (verb === "echo") {
       appendLines([echoEntry, { kind: "output", text: rest }]);
       return;
@@ -290,7 +522,7 @@ export default function ConsolePage({
     }
 
     if (verb === "pwd") {
-      appendLines([echoEntry, { kind: "output", text: "C:\\MTOS\\Desktop" }]);
+      appendLines([echoEntry, { kind: "output", text: currentPath }]);
       return;
     }
 
@@ -315,20 +547,51 @@ export default function ConsolePage({
       if (!rest) {
         appendLines([
           echoEntry,
-          { kind: "error", text: `Usage: ${verb} <app name>. Run 'ls' to see available apps.` },
+          { kind: "error", text: `Usage: ${verb} <target>. Run 'ls' to see items.` },
         ]);
         return;
       }
+
+      if (rest === "." && currentDir && activeRootEntry) {
+        const subPathIds = dirStack.slice(1).map((d) => d.id);
+        if (onOpenFileExplorer) {
+          onOpenFileExplorer(activeRootEntry.tabId, subPathIds, null);
+        } else {
+          onOpenTab(activeRootEntry.tabId);
+        }
+        appendLines([echoEntry, { kind: "success", text: `Opening ${currentDir.name}...` }]);
+        return;
+      }
+
+      if (currentDir && activeRootEntry) {
+        const child = findChildEntry(currentDir, rest);
+        if (child) {
+          const subPathIds = dirStack.slice(1).map((d) => d.id);
+          appendLines([echoEntry, ...openDirectoryEntry(child, activeRootEntry, subPathIds)]);
+          return;
+        }
+      }
+
       const matched = findAppByName(rest);
       if (matched) {
         appendLines([echoEntry, ...launchApp(matched)]);
       } else {
         appendLines([
           echoEntry,
-          { kind: "error", text: `App '${rest}' not found. Type 'ls' to list available apps.` },
+          { kind: "error", text: `'${rest}' not found. Type 'ls' to list available items.` },
         ]);
       }
       return;
+    }
+
+    // Check current directory item match first when inside a FileExplorer folder
+    if (currentDir && activeRootEntry) {
+      const child = findChildEntry(currentDir, trimmed);
+      if (child) {
+        const subPathIds = dirStack.slice(1).map((d) => d.id);
+        appendLines([echoEntry, ...openDirectoryEntry(child, activeRootEntry, subPathIds)]);
+        return;
+      }
     }
 
     // Direct app name invocation (e.g. "about me", "projects", "github")
@@ -342,24 +605,48 @@ export default function ConsolePage({
       echoEntry,
       {
         kind: "error",
-        text: `'${trimmed}' is not recognized as a command or app. Type 'help' for commands or 'ls' for apps.`,
+        text: `'${trimmed}' is not recognized as a command or item. Type 'help' for commands or 'ls' to list contents.`,
       },
     ]);
   };
 
   const handleAutocomplete = () => {
-    const trimmed = input.trim().toLowerCase();
+    const raw = input;
+    const trimmed = raw.trim().toLowerCase();
     if (!trimmed) return;
 
-    const candidates = [
-      ...COMMAND_NAMES,
-      ...APPS.map((a) => a.name.toLowerCase()),
-    ];
+    // Complete folder targets for "cd <partial>"
+    if (trimmed.startsWith("cd ")) {
+      const partial = raw.slice(raw.toLowerCase().indexOf("cd ") + 3).trimStart().toLowerCase();
+      const dirOptions = currentDir
+        ? [
+            "..",
+            ...currentDir.items
+              .filter((item) => item.kind === "directory")
+              .map((item) => item.name),
+          ]
+        : DESKTOP_DIRECTORIES.map((entry) => entry.directory.name);
+      const dirMatch = dirOptions.find((name) =>
+        name.toLowerCase().startsWith(partial)
+      );
+      if (dirMatch) {
+        setInput(`cd ${dirMatch}`);
+      }
+      return;
+    }
 
-    // If user typed "open <partial>", complete only app names
+    // If user typed "open <partial>" or "start <partial>", complete directory items then apps
     if (trimmed.startsWith("open ") || trimmed.startsWith("start ")) {
-      const [prefix, ...queryParts] = trimmed.split(/\s+/);
-      const partial = queryParts.join(" ");
+      const firstWs = raw.search(/\s/);
+      const prefix = raw.slice(0, firstWs).toLowerCase();
+      const partial = raw.slice(firstWs + 1).trimStart().toLowerCase();
+      const childMatch = currentDir?.items.find((item) =>
+        item.name.toLowerCase().startsWith(partial)
+      );
+      if (childMatch) {
+        setInput(`${prefix} ${childMatch.name}`);
+        return;
+      }
       const appMatch = APPS.find((app) =>
         app.name.toLowerCase().startsWith(partial)
       );
@@ -369,7 +656,15 @@ export default function ConsolePage({
       return;
     }
 
-    const match = candidates.find((candidate) => candidate.startsWith(trimmed));
+    const candidates = [
+      ...COMMAND_NAMES,
+      ...(currentDir ? currentDir.items.map((item) => item.name) : []),
+      ...APPS.map((a) => a.name.toLowerCase()),
+    ];
+
+    const match = candidates.find((candidate) =>
+      candidate.toLowerCase().startsWith(trimmed)
+    );
     if (match) {
       setInput(match);
     }
@@ -433,7 +728,7 @@ export default function ConsolePage({
 
       <div className="flex items-center gap-1.5 mt-1 shrink-0">
         <span className="text-[#4ade80] font-bold shrink-0 select-none">
-          {PROMPT_PREFIX}
+          {promptPrefix}
         </span>
         <input
           ref={inputRef}

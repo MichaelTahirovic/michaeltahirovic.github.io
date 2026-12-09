@@ -415,7 +415,7 @@ export default function Home() {
                 </div>
               </div>
               <TransformComponent>
-                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-[1100ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-100 bg-gray-700/0" : "delay-500 bg-gray-700"}`}>
+                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-400 ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 bg-gray-700/0" : "delay-900 bg-gray-700"}`}>
                   {/* Computer screen container */}
                   <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-300 w-screen h-screen translate-y-0"}`}>
                     <div

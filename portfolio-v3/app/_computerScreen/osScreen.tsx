@@ -18,7 +18,11 @@ import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
 import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
-import { stopRetroSpeakerImmediately } from "@/app/_computerScreen/utils/retroSpeakerAudio";
+import {
+  playRetroUiSound,
+  preloadRetroUiSound,
+  stopRetroSpeakerImmediately,
+} from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
 const iconCompactor = getCompactor(null, false, true);
@@ -33,6 +37,7 @@ const REFERENCE_COLS = 72;
 const REFERENCE_HEIGHT_ROWS = 20;
 const DEFAULT_TAB_HEIGHT_RATIO = 0.78;
 const DEFAULT_TAB_TOP_RATIO = 0.06;
+const COMPUTER_CLICK_SFX_SRC = "/soundEffects/finntastico-old-computer-click-152513.mp3";
 
 interface IconTier {
   cellWidth: number;
@@ -890,9 +895,33 @@ export default function OsScreen({
       }));
   }, [dockOrder, openTabs, minimizedTabs, activeZ]);
 
+  useEffect(() => {
+    preloadRetroUiSound(COMPUTER_CLICK_SFX_SRC);
+  }, []);
+
+  const handleScreenClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isBooting || isPoweredOff || didDragIconRef.current) return;
+
+    const target = e.target as HTMLElement | null;
+    const buttonEl = target?.closest(
+      'button, [role="button"], input[type="button"], input[type="submit"]'
+    );
+    if (!buttonEl) return;
+
+    if (
+      (buttonEl as HTMLButtonElement).disabled ||
+      buttonEl.getAttribute("aria-disabled") === "true"
+    ) {
+      return;
+    }
+
+    playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.45);
+  };
+
   return (
     <div
       ref={screenRef}
+      onClickCapture={handleScreenClickCapture}
       onMouseMove={updateCursorPosition}
       onMouseEnter={updateCursorPosition}
       onMouseLeave={hideCursor}

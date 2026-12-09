@@ -19,6 +19,9 @@ let graph: RetroSpeakerGraph | null = null;
 let lastEnabled = false;
 const connectedSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const attachedElements = new Set<HTMLAudioElement>();
+const rawSfxBuffers = new Map<string, Promise<ArrayBuffer | null>>();
+const decodedSfxBuffers = new Map<string, AudioBuffer>();
+const decodingSfxPromises = new Map<string, Promise<AudioBuffer | null>>();
 
 const getAudioContextConstructor = (): typeof AudioContext | null => {
   if (typeof window === "undefined") return null;
@@ -77,7 +80,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
 
   // Path 1: Clean direct stereo path
   const dryGain = ctx.createGain();
-  dryGain.gain.value = 1;
+  dryGain.gain.value = lastEnabled ? 0 : 1;
   inputBus.connect(dryGain);
   dryGain.connect(ctx.destination);
 
@@ -113,7 +116,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   lowpassPost.Q.value = 0.7;
 
   const wetGain = ctx.createGain();
-  wetGain.gain.value = 0;
+  wetGain.gain.value = lastEnabled ? WET_LEVEL : 0;
 
   // Center-forward spatial panner sitting directly in front of the listener on the desk
   const forwardPanner = ctx.createPanner();
@@ -276,4 +279,79 @@ export const setRetroSpeakerState = ({
 
   // Only audioActive changed: leave any active zoom-in/out crossfade untouched
   rampParam(graph.hissGain.gain, hissTarget, now, HISS_TOGGLE_RAMP_SECONDS, 0);
+};
+
+const fetchRawSfxBuffer = (src: string): Promise<ArrayBuffer | null> => {
+  const existing = rawSfxBuffers.get(src);
+  if (existing) return existing;
+
+  const promise =
+    typeof window === "undefined"
+      ? Promise.resolve(null)
+      : fetch(src)
+          .then((res) => (res.ok ? res.arrayBuffer() : null))
+          .catch(() => null);
+
+  rawSfxBuffers.set(src, promise);
+  return promise;
+};
+
+export const preloadRetroUiSound = (src: string): void => {
+  void fetchRawSfxBuffer(src);
+};
+
+const triggerUiSoundBuffer = (
+  g: RetroSpeakerGraph,
+  buffer: AudioBuffer,
+  volume: number
+) => {
+  if (g.ctx.state === "suspended") {
+    void g.ctx.resume().catch(() => {});
+  }
+  const source = g.ctx.createBufferSource();
+  source.buffer = buffer;
+
+  const gain = g.ctx.createGain();
+  gain.gain.value = Math.min(1, Math.max(0, volume));
+
+  source.connect(gain);
+  gain.connect(g.inputBus);
+  source.start(0);
+};
+
+export const playRetroUiSound = (src: string, volume = 0.45): void => {
+  const g = ensureGraph();
+  if (!g) return;
+
+  resumeRetroSpeakerContext();
+
+  const cached = decodedSfxBuffers.get(src);
+  if (cached) {
+    triggerUiSoundBuffer(g, cached, volume);
+    return;
+  }
+
+  let decoding = decodingSfxPromises.get(src);
+  if (!decoding) {
+    decoding = (async () => {
+      try {
+        const raw = await fetchRawSfxBuffer(src);
+        if (!raw) return null;
+        const decoded = await g.ctx.decodeAudioData(raw.slice(0));
+        decodedSfxBuffers.set(src, decoded);
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        decodingSfxPromises.delete(src);
+      }
+    })();
+    decodingSfxPromises.set(src, decoding);
+  }
+
+  void decoding.then((decoded) => {
+    if (decoded) {
+      triggerUiSoundBuffer(g, decoded, volume);
+    }
+  });
 };

@@ -1353,6 +1353,7 @@ export default function OsScreen({
           key={bootCycle}
           onBootActiveChange={setIsBooting}
           hideGlobalCursor={!isZoomedOut}
+          isZoomedOut={isZoomedOut}
         />
       )}
       <img

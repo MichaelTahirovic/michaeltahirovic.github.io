@@ -8,6 +8,8 @@ type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
 
 const ROOM_AMBIENT_SRC = "/soundEffects/freesound_community-refrigerator-hum-58719.mp3";
 const ROOM_AMBIENT_VOLUME = 0.10;
+const TV_OFF_SFX_SRC = "/soundEffects/freesound_community-tv-off-39915.mp3";
+const TV_OFF_SFX_VOLUME = 0.65;
 
 // Set page to load with just os screen
 function DefaultLoadPosition() {
@@ -159,12 +161,48 @@ export default function Home() {
     gain: GainNode;
     source: AudioBufferSourceNode | null;
     loading: boolean;
+    tvOffBuffer: AudioBuffer | null;
   } | null>(null);
+  const tvOffRawPromiseRef = useRef<Promise<ArrayBuffer | null> | null>(null);
   const unmountedRef = useRef(false);
 
   useEffect(() => {
     isZoomedOutRef.current = isZoomedOut;
   }, [isZoomedOut]);
+
+  const fetchTvOffRaw = () => {
+    if (!tvOffRawPromiseRef.current) {
+      tvOffRawPromiseRef.current = fetch(TV_OFF_SFX_SRC)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .catch(() => null);
+    }
+    return tvOffRawPromiseRef.current;
+  };
+
+  const ensureRoomAudioState = () => {
+    let state = roomAmbientRef.current;
+    if (!state) {
+      const win = window as typeof globalThis & {
+        webkitAudioContext?: typeof AudioContext;
+      };
+      const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
+      if (!AudioCtx) return null;
+
+      const ctx = new AudioCtx();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+
+      state = { ctx, gain, source: null, loading: false, tvOffBuffer: null };
+      roomAmbientRef.current = state;
+    }
+
+    if (state.ctx.state === "suspended") {
+      void state.ctx.resume().catch(() => {});
+    }
+
+    return state;
+  };
 
   const stopRoomAmbient = () => {
     const ambient = roomAmbientRef.current;
@@ -181,6 +219,7 @@ export default function Home() {
 
   useEffect(() => {
     unmountedRef.current = false;
+    void fetchTvOffRaw();
     return () => {
       unmountedRef.current = true;
       if (zoomScaleTimerRef.current !== null) {
@@ -214,26 +253,8 @@ export default function Home() {
       return;
     }
 
-    let state = roomAmbientRef.current;
-    if (!state) {
-      const win = window as typeof globalThis & {
-        webkitAudioContext?: typeof AudioContext;
-      };
-      const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const ctx = new AudioCtx();
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
-
-      state = { ctx, gain, source: null, loading: false };
-      roomAmbientRef.current = state;
-    }
-
-    if (state.ctx.state === "suspended") {
-      void state.ctx.resume().catch(() => {});
-    }
+    const state = ensureRoomAudioState();
+    if (!state) return;
 
     if (state.source) {
       rampAmbientGain(state.ctx, state.gain, ROOM_AMBIENT_VOLUME, 0.8);
@@ -275,8 +296,46 @@ export default function Home() {
     })();
   }, [isZoomedOut]);
 
+  const playPowerButtonSfx = () => {
+    const state = ensureRoomAudioState();
+    if (!state) return;
+
+    const trigger = (ctx: AudioContext, buffer: AudioBuffer) => {
+      if (unmountedRef.current || roomAmbientRef.current !== state) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const gain = ctx.createGain();
+      gain.gain.value = TV_OFF_SFX_VOLUME;
+
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0);
+    };
+
+    if (state.tvOffBuffer) {
+      trigger(state.ctx, state.tvOffBuffer);
+      return;
+    }
+
+    void (async () => {
+      try {
+        const raw = await fetchTvOffRaw();
+        if (!raw || unmountedRef.current || roomAmbientRef.current !== state) return;
+        const decoded = await state.ctx.decodeAudioData(raw.slice(0));
+        if (unmountedRef.current || roomAmbientRef.current !== state) return;
+        state.tvOffBuffer = decoded;
+        trigger(state.ctx, decoded);
+      } catch {
+        // Ignore decode/playback errors
+      }
+    })();
+  };
+
   const handlePowerToggle = () => {
     if (powerState === "turning-off" || powerState === "turning-on") return;
+
+    playPowerButtonSfx();
 
     if (powerTimerRef.current !== null) {
       window.clearTimeout(powerTimerRef.current);

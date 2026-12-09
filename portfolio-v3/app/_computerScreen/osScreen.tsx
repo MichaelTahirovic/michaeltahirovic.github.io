@@ -277,7 +277,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-6", x: 52, y: 0, w: 20, h: RECORD_PLAYER_COLLAPSED_H, minW: 15, minH: RECORD_PLAYER_COLLAPSED_H, isBounded: true },
-  { i: "tab-7", x: 24, y: 3, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
+  { i: "tab-7", x: 1, y: 6, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },

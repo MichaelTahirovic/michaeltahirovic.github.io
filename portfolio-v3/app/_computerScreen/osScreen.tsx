@@ -16,6 +16,7 @@ import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import EmploymentPage from "@/app/_computerScreen/tabs/employment";
 import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
+import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 
 // 1. Icon Grid Compactor: strict layout, no overlap, snaps back on collision
@@ -24,7 +25,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g"] as const;
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
 const REFERENCE_COLS = 72;
@@ -245,6 +246,7 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-3": { title: "Employment", icon: "/media/folderIcon.png" },
   "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
   "tab-5": { title: "Console", icon: "/media/consoleIcon.svg" },
+  "tab-6": { title: "Record Player", icon: "/media/recordPlayerIcon.svg" },
   "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
@@ -262,6 +264,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-3", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
+  { i: "tab-6", x: 52, y: 0, w: 20, h: 7, minW: 15, minH: 7, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -279,10 +282,13 @@ const getDefaultTabItem = (
     cols,
     Math.max(minW, Math.round(cols * (baseItem.w / REFERENCE_COLS)))
   );
-  const x = Math.min(
-    Math.max(0, Math.round(cols * (baseItem.x / REFERENCE_COLS))),
-    Math.max(0, cols - w)
-  );
+  const isTopRight = baseItem.i === "tab-6";
+  const x = isTopRight
+    ? Math.max(0, cols - w)
+    : Math.min(
+        Math.max(0, Math.round(cols * (baseItem.x / REFERENCE_COLS))),
+        Math.max(0, cols - w)
+      );
 
   if (availHeight <= 0) {
     return {
@@ -295,18 +301,22 @@ const getDefaultTabItem = (
 
   const maxTotalRows = Math.max(1, Math.floor((availHeight - 10) / ROW_PITCH));
   const topRatio = DEFAULT_TAB_TOP_RATIO * Math.max(1, baseItem.y);
-  const y = Math.min(
-    Math.max(0, Math.round((availHeight * topRatio - 10) / ROW_PITCH)),
-    Math.max(0, maxTotalRows - 1)
-  );
+  const y = isTopRight
+    ? 0
+    : Math.min(
+        Math.max(0, Math.round((availHeight * topRatio - 10) / ROW_PITCH)),
+        Math.max(0, maxTotalRows - 1)
+      );
   const maxFittingH = Math.max(1, maxTotalRows - y);
   const effectiveMinH = Math.min(baseItem.minH ?? 8, maxFittingH);
   const heightRatio =
     (baseItem.h / REFERENCE_HEIGHT_ROWS) * DEFAULT_TAB_HEIGHT_RATIO;
-  const h = Math.min(
-    maxFittingH,
-    Math.max(effectiveMinH, Math.round((availHeight * heightRatio + 10) / ROW_PITCH))
-  );
+  const h = isTopRight
+    ? Math.min(maxFittingH, baseItem.h)
+    : Math.min(
+        maxFittingH,
+        Math.max(effectiveMinH, Math.round((availHeight * heightRatio + 10) / ROW_PITCH))
+      );
 
   return {
     ...baseItem,
@@ -545,6 +555,7 @@ export default function OsScreen({
     'tab-3': false,
     'tab-4': false,
     'tab-5': false,
+    'tab-6': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -555,6 +566,7 @@ export default function OsScreen({
     'tab-3': false,
     'tab-4': false,
     'tab-5': false,
+    'tab-6': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -565,6 +577,7 @@ export default function OsScreen({
     'tab-3': false,
     'tab-4': false,
     'tab-5': false,
+    'tab-6': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -589,13 +602,14 @@ export default function OsScreen({
     'tab-3': 4,
     'tab-4': 5,
     'tab-5': 9,
+    'tab-6': 10,
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(9);
+  const [topZ, setTopZ] = useState(10);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -658,10 +672,11 @@ export default function OsScreen({
   useEffect(() => {
     if (isBooting || didAutoOpenAboutRef.current) return;
 
-    // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me
+    // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me & Record Player
     const timer = window.setTimeout(() => {
       didAutoOpenAboutRef.current = true;
       openTabWindowRef.current("tab-1");
+      openTabWindowRef.current("tab-6");
     }, 950);
 
     return () => window.clearTimeout(timer);
@@ -702,10 +717,56 @@ export default function OsScreen({
   // Close the tab window
   const closeTab = (tabId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    if (tabId === "tab-6") {
+      recordPlayerExpandedHeightRef.current = null;
+    }
     setOpenTabs((prev) => ({ ...prev, [tabId]: false }));
     setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
     setMaximizedTabs((prev) => ({ ...prev, [tabId]: false }));
     setDockOrder((prev) => prev.filter((id) => id !== tabId));
+  };
+
+  const recordPlayerExpandedHeightRef = useRef<number | null>(null);
+
+  const handleRecordPlayerControlsCollapseChange = (collapsed: boolean) => {
+    if (maximizedTabs["tab-6"]) return;
+
+    const maxRowsForHeight = (availH: number, y: number) =>
+      availH > 0 ? Math.max(7, Math.floor((availH - 10) / ROW_PITCH) - y) : 24;
+
+    setTabsLayout((current) =>
+      current.map((item) => {
+        if (item.i !== "tab-6") return item;
+        if (collapsed) {
+          if (item.h > 7) {
+            recordPlayerExpandedHeightRef.current = item.h;
+          }
+          return { ...item, h: 7 };
+        }
+        const maxFit = maxRowsForHeight(containerHeight, item.y);
+        const restoredH = Math.min(
+          maxFit,
+          Math.max(8, recordPlayerExpandedHeightRef.current ?? 11)
+        );
+        return { ...item, h: restoredH };
+      })
+    );
+
+    if (savedZoomedInLayoutRef.current) {
+      const savedSize = savedZoomedInSizeRef.current;
+      savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) => {
+        if (item.i !== "tab-6") return item;
+        if (collapsed) {
+          return { ...item, h: 7 };
+        }
+        const maxFit = maxRowsForHeight(savedSize?.height ?? containerHeight, item.y);
+        const restoredH = Math.min(
+          maxFit,
+          Math.max(8, recordPlayerExpandedHeightRef.current ?? 11)
+        );
+        return { ...item, h: restoredH };
+      });
+    }
   };
 
   const dockItems = useMemo<DockTabItem[]>(() => {
@@ -853,6 +914,18 @@ export default function OsScreen({
                     onAction={() => openAppFromIcon("tab-5")}
                     source="/media/consoleIcon.svg"
                     appName="Console"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
+                <div key="g" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-6")}
+                    source="/media/recordPlayerIcon.svg"
+                    appName="Record Player"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
                     fontSize={iconGrid.fontSize}
@@ -1056,6 +1129,48 @@ export default function OsScreen({
                       onNavigate={(href) => router.push(href)}
                       onFocusWindow={() => bringToFront("tab-5")}
                       onClose={() => closeTab("tab-5")}
+                    />
+                  </Tab>
+                </div>
+
+                {/* Tab 6: Record Player */}
+                <div
+                  key="tab-6"
+                  style={{ zIndex: activeZ["tab-6"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-6")}
+                  className={`${
+                    openTabs["tab-6"] && !minimizedTabs["tab-6"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-6"] && !minimizedTabs["tab-6"] && maximizedTabs["tab-6"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-6"
+                    title="Record Player"
+                    icon="/media/recordPlayerIcon.svg"
+                    noPadding
+                    allowOverflow
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-6"]}
+                    isMaximized={maximizedTabs["tab-6"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <RecordPlayerPage
+                      isOpen={Boolean(openTabs["tab-6"])}
+                      isPoweredOff={isPoweredOff}
+                      isBooting={isBooting}
+                      isZoomedOut={isZoomedOut}
+                      isMaximized={Boolean(maximizedTabs["tab-6"])}
+                      onFocusWindow={() => bringToFront("tab-6")}
+                      onControlsCollapsedChange={handleRecordPlayerControlsCollapseChange}
                     />
                   </Tab>
                 </div>

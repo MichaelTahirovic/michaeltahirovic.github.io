@@ -8,6 +8,7 @@ interface TabProps {
   icon?: string;
   isRoundIcon?: boolean;
   noPadding?: boolean;
+  allowOverflow?: boolean;
   activeZ: Record<string, number>;
   openTabs: Record<string, boolean>;
   isMinimized?: boolean;
@@ -25,6 +26,7 @@ export default function Tab({
   icon = "/media/folderIcon.png",
   isRoundIcon = false,
   noPadding = false,
+  allowOverflow = false,
   activeZ,
   openTabs,
   isMinimized = false,
@@ -41,7 +43,9 @@ export default function Tab({
     <div
       style={{ zIndex: activeZ[tabName] ?? 2 }}
       onMouseDown={() => bringToFront(tabName)}
-      className={`pointer-events-auto h-full flex-col bg-[#0054e3] p-[3px] pt-0 border border-[#003c74] shadow-[2px_4px_14px_rgba(0,0,0,0.45)] overflow-hidden ${
+      className={`relative pointer-events-auto h-full flex-col bg-[#0054e3] p-[3px] pt-0 border border-[#003c74] shadow-[2px_4px_14px_rgba(0,0,0,0.45)] ${
+        allowOverflow ? "overflow-visible" : "overflow-hidden"
+      } ${
         isMaximized ? "rounded-none" : "rounded-t-[8px] rounded-b-[2px]"
       } ${isVisible ? "flex" : "hidden"}`}
     >
@@ -149,7 +153,9 @@ export default function Tab({
       <div
         className={
           noPadding
-            ? "flex-1 flex flex-col min-h-0 overflow-hidden bg-[#ece9d8] border-t border-white"
+            ? `relative flex-1 flex flex-col min-h-0 ${
+                allowOverflow ? "overflow-visible" : "overflow-hidden"
+              } bg-[#ece9d8] border-t border-white`
             : "flex-1 p-3 overflow-auto bg-[#ece9d8] border-t border-white scrollbar-retro"
         }
       >

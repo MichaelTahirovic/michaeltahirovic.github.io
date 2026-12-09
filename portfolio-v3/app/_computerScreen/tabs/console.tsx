@@ -83,6 +83,13 @@ const APPS: readonly AppEntry[] = [
     action: { type: "self" },
   },
   {
+    name: "Record Player",
+    aliases: ["record player", "recordplayer", "record", "music", "player", "turntable", "tab-6"],
+    kind: "Desktop App",
+    description: "Ambient vinyl turntable & music playlist shuffler",
+    action: { type: "tab", tabId: "tab-6" },
+  },
+  {
     name: "Instagram",
     aliases: ["instagram", "ig", "tab-instagram"],
     kind: "Tray App",

@@ -259,13 +259,17 @@ const SOCIAL_TABS: readonly { id: string; platform: SocialPlatform }[] = [
   { id: "tab-github", platform: "github" },
 ];
 
+const RECORD_PLAYER_COLLAPSED_H = 7;
+const RECORD_PLAYER_EXPANDED_H = 11;
+const RECORD_PLAYER_EXPANDED_MIN_W = 18;
+
 const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-1", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-2", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-3", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-4", x: 10, y: 1, w: 50, h: 20, minW: 12, minH: 8, isBounded: true },
   { i: "tab-5", x: 12, y: 2, w: 46, h: 18, minW: 16, minH: 10, isBounded: true },
-  { i: "tab-6", x: 52, y: 0, w: 20, h: 7, minW: 15, minH: 7, isBounded: true },
+  { i: "tab-6", x: 52, y: 0, w: 20, h: RECORD_PLAYER_COLLAPSED_H, minW: 15, minH: RECORD_PLAYER_COLLAPSED_H, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -333,11 +337,38 @@ const getDefaultTabItem = (
 const toZoomedOutItem = (
   item: LayoutItem,
   containerWidth: number,
-  containerHeight: number
+  containerHeight: number,
+  isRecordPlayerExpanded = false
 ): LayoutItem => {
   const targetCols = Math.max(12, Math.floor((containerWidth * 0.53) / FLUID_STEP));
   const targetHeight = containerHeight > 0 ? containerHeight * 0.68 : 400;
   const maxTotalRows = Math.max(1, Math.floor((targetHeight - 10) / ROW_PITCH));
+
+  if (item.i === "tab-6") {
+    const requiredH = isRecordPlayerExpanded
+      ? RECORD_PLAYER_EXPANDED_H
+      : RECORD_PLAYER_COLLAPSED_H;
+    const requiredW = isRecordPlayerExpanded
+      ? RECORD_PLAYER_EXPANDED_MIN_W
+      : (item.minW ?? 15);
+    const minW = Math.min(requiredW, targetCols);
+    const newW = Math.min(targetCols, Math.max(minW, Math.round(item.w * 0.78)));
+    const maxX = Math.max(0, targetCols - newW);
+    const currentCols = Math.max(12, Math.floor((containerWidth > 0 ? containerWidth : 1440) / FLUID_STEP));
+    const isNearRight = item.x + item.w >= currentCols - 2;
+    const newX = isNearRight
+      ? maxX
+      : Math.min(Math.max(0, Math.round(item.x * 0.35)), maxX);
+
+    const minH = Math.min(requiredH, maxTotalRows);
+    const newH = Math.min(maxTotalRows, Math.max(minH, Math.round(item.h * 0.85)));
+    const newY = Math.min(
+      Math.max(0, Math.round(item.y * 0.5)),
+      Math.max(0, maxTotalRows - newH)
+    );
+
+    return { ...item, x: newX, y: newY, w: newW, h: newH, minW, minH };
+  }
 
   const minW = Math.min(item.minW ?? 12, targetCols);
   const newW = Math.min(targetCols, Math.max(minW, Math.round(item.w * 0.65)));
@@ -542,9 +573,12 @@ export default function OsScreen({
 
     if (isZoomedOut) {
       savedZoomedInSizeRef.current = { width, height: containerHeight };
+      const isRecordPlayerExpanded = !isRecordPlayerCollapsedRef.current;
       setTabsLayout((current) => {
         savedZoomedInLayoutRef.current = current;
-        return current.map((item) => toZoomedOutItem(item, width, containerHeight));
+        return current.map((item) =>
+          toZoomedOutItem(item, width, containerHeight, isRecordPlayerExpanded)
+        );
       });
     } else if (savedZoomedInLayoutRef.current) {
       setTabsLayout(savedZoomedInLayoutRef.current);
@@ -735,6 +769,7 @@ export default function OsScreen({
     if (e) e.stopPropagation();
     if (tabId === "tab-6") {
       recordPlayerExpandedHeightRef.current = null;
+      isRecordPlayerCollapsedRef.current = true;
     }
     setOpenTabs((prev) => ({ ...prev, [tabId]: false }));
     setMinimizedTabs((prev) => ({ ...prev, [tabId]: false }));
@@ -743,44 +778,90 @@ export default function OsScreen({
   };
 
   const recordPlayerExpandedHeightRef = useRef<number | null>(null);
+  const isRecordPlayerCollapsedRef = useRef(true);
 
   const handleRecordPlayerControlsCollapseChange = (collapsed: boolean) => {
+    isRecordPlayerCollapsedRef.current = collapsed;
     if (maximizedTabs["tab-6"]) return;
 
-    const maxRowsForHeight = (availH: number, y: number) =>
-      availH > 0 ? Math.max(7, Math.floor((availH - 10) / ROW_PITCH) - y) : 24;
+    const totalRowsForHeight = (availH: number) =>
+      availH > 0
+        ? Math.max(RECORD_PLAYER_COLLAPSED_H, Math.floor((availH - 10) / ROW_PITCH))
+        : 24;
 
     setTabsLayout((current) =>
       current.map((item) => {
         if (item.i !== "tab-6") return item;
         if (collapsed) {
-          if (item.h > 7) {
+          if (item.h > RECORD_PLAYER_COLLAPSED_H) {
             recordPlayerExpandedHeightRef.current = item.h;
           }
-          return { ...item, h: 7 };
+          return {
+            ...item,
+            h: RECORD_PLAYER_COLLAPSED_H,
+            minH: RECORD_PLAYER_COLLAPSED_H,
+          };
         }
-        const maxFit = maxRowsForHeight(containerHeight, item.y);
+        const totalRows = totalRowsForHeight(containerHeight);
         const restoredH = Math.min(
-          maxFit,
-          Math.max(8, recordPlayerExpandedHeightRef.current ?? 11)
+          totalRows,
+          Math.max(
+            RECORD_PLAYER_EXPANDED_H,
+            recordPlayerExpandedHeightRef.current ?? RECORD_PLAYER_EXPANDED_H
+          )
         );
-        return { ...item, h: restoredH };
+        const nextY = Math.min(item.y, Math.max(0, totalRows - restoredH));
+        const minW = Math.min(RECORD_PLAYER_EXPANDED_MIN_W, fluidCols);
+        const nextW = Math.max(item.w, minW);
+        const nextX = Math.min(item.x, Math.max(0, fluidCols - nextW));
+        return {
+          ...item,
+          x: nextX,
+          y: nextY,
+          w: nextW,
+          h: restoredH,
+          minW,
+          minH: Math.min(RECORD_PLAYER_EXPANDED_H, totalRows),
+        };
       })
     );
 
     if (savedZoomedInLayoutRef.current) {
       const savedSize = savedZoomedInSizeRef.current;
+      const savedTotalRows = totalRowsForHeight(savedSize?.height ?? containerHeight);
+      const savedCols = Math.max(
+        12,
+        Math.floor(((savedSize?.width ?? width) || 1440) / FLUID_STEP)
+      );
       savedZoomedInLayoutRef.current = savedZoomedInLayoutRef.current.map((item) => {
         if (item.i !== "tab-6") return item;
         if (collapsed) {
-          return { ...item, h: 7 };
+          return {
+            ...item,
+            h: RECORD_PLAYER_COLLAPSED_H,
+            minH: RECORD_PLAYER_COLLAPSED_H,
+          };
         }
-        const maxFit = maxRowsForHeight(savedSize?.height ?? containerHeight, item.y);
         const restoredH = Math.min(
-          maxFit,
-          Math.max(8, recordPlayerExpandedHeightRef.current ?? 11)
+          savedTotalRows,
+          Math.max(
+            RECORD_PLAYER_EXPANDED_H,
+            recordPlayerExpandedHeightRef.current ?? RECORD_PLAYER_EXPANDED_H
+          )
         );
-        return { ...item, h: restoredH };
+        const nextY = Math.min(item.y, Math.max(0, savedTotalRows - restoredH));
+        const minW = Math.min(RECORD_PLAYER_EXPANDED_MIN_W, savedCols);
+        const nextW = Math.max(item.w, minW);
+        const nextX = Math.min(item.x, Math.max(0, savedCols - nextW));
+        return {
+          ...item,
+          x: nextX,
+          y: nextY,
+          w: nextW,
+          h: restoredH,
+          minW,
+          minH: Math.min(RECORD_PLAYER_EXPANDED_H, savedTotalRows),
+        };
       });
     }
   };

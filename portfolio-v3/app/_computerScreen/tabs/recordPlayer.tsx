@@ -859,7 +859,8 @@ export default function RecordPlayerPage({
         </div>
       </aside>
 
-      {/* ================= MAIN TAB BODY (WITHIN TAB BORDERS) ================= */}
+      {/* ================= MAIN TAB BODY & BOTTOM ARROW (CONTAINED WITHIN TAB BORDERS) ================= */}
+      <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden">
       <div className="flex flex-row flex-1 min-h-0 w-full">
         {/* Left-Border Crate Expansion Arrow Strip */}
         <button
@@ -1063,7 +1064,7 @@ export default function RecordPlayerPage({
                     title={isPlaying ? "Pause" : "Play"}
                     className={`${
                       isPlaying ? PRESSED_BTN : RAISED_BTN
-                    } px-3 py-1 text-[11px] font-bold min-w-[68px] flex items-center justify-center gap-1`}
+                    } px-2 py-1 text-[11px] font-bold min-w-[60px] flex items-center justify-center gap-1`}
                   >
                     <span>{isPlaying ? "❚❚" : "▶"}</span>
                     <span>{isPlaying ? "Pause" : "Play"}</span>
@@ -1086,7 +1087,7 @@ export default function RecordPlayerPage({
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={() => setIsShuffle((prev) => !prev)}
                     title="Toggle shuffle playlist mode"
-                    className={`${isShuffle ? PRESSED_BTN : RAISED_BTN} px-2 py-1 text-[10px] font-bold`}
+                    className={`${isShuffle ? PRESSED_BTN : RAISED_BTN} px-1.5 py-1 text-[10px] font-bold`}
                   >
                     {isShuffle ? "● Shuf" : "Shuf"}
                   </button>
@@ -1096,7 +1097,7 @@ export default function RecordPlayerPage({
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={handleShuffleNow}
                     title="Shuffle immediately to another song"
-                    className={`${RAISED_BTN} px-2 py-1 text-[10px] font-bold`}
+                    className={`${RAISED_BTN} px-1.5 py-1 text-[10px] font-bold`}
                   >
                     Spin
                   </button>
@@ -1106,7 +1107,7 @@ export default function RecordPlayerPage({
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={() => setIsLoopTrack((prev) => !prev)}
                     title="Loop current song"
-                    className={`${isLoopTrack ? PRESSED_BTN : RAISED_BTN} px-2 py-1 text-[10px] font-bold`}
+                    className={`${isLoopTrack ? PRESSED_BTN : RAISED_BTN} px-1.5 py-1 text-[10px] font-bold`}
                   >
                     {isLoopTrack ? "● Loop" : "Loop"}
                   </button>
@@ -1173,6 +1174,7 @@ export default function RecordPlayerPage({
           )}
         </svg>
       </button>
+      </div>
     </div>
   );
 }

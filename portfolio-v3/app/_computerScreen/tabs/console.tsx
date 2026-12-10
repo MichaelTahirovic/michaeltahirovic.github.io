@@ -59,7 +59,7 @@ const DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
 ];
 
 const INITIAL_LINES: Omit<TerminalLine, "id">[] = [
-  { kind: "system", text: "MTOS Command Prompt [Version 1.0.2003]" },
+  { kind: "system", text: "MTOS Command Prompt [v.2004.9]" },
   { kind: "system", text: "(c) Michael Tahirovic Operating System. Type 'help' to list commands." },
   { kind: "output", text: "" },
 ];
@@ -535,7 +535,7 @@ export default function ConsolePage({
       appendLines([
         echoEntry,
         { kind: "system", text: "  __  __ _____ ___  ____  " },
-        { kind: "system", text: " |  \\/  |_   _/ _ \\/ ___|   OS: MTOS v1.0 (2003 Edition)" },
+        { kind: "system", text: " |  \\/  |_   _/ _ \\/ ___|   OS: MTOS v.2004.9" },
         { kind: "system", text: " | |\\/| | | || | | \\___ \\   User: Michael Tahirovic" },
         { kind: "system", text: " | |  | | | || |_| |___) |  Education: WLU Honours BBA / BSc CS" },
         { kind: "system", text: " |_|  |_| |_| \\___/|____/   Shell: mtcmd.exe" },

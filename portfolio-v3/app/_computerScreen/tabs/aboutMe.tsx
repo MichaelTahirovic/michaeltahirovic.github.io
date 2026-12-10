@@ -8,30 +8,30 @@ import { useEffect, useState } from "react";
 // ============================================================================
 const PROFILE = {
   name: "Michael Tahirovic",
-  nickname: "Mikey T.",
+  nickname: "Michael T.",
   headline: "WAIT... YOU JUST UNLOCKED MICHAEL!!",
-  subheadline: "100% AUTHENTIC SOFTWARE ENGINEER & INTERNET CREATURE (NO SCAM!!)",
+  subheadline: "100% AUTHENTIC SOFTWARE ENGINEER & BUSINESSMAN (NO SCAM!!)",
   photo: "/media/mike.jpeg",
   photoBadge: "HOT NEW PROFILE!!",
   marqueeText:
     "★ CONGRATULATIONS!! YOU ARE THE 1,000,000th VISITOR!! ★ CLAIM YOUR FREE MICHAEL BIO BELOW ★ NO CREDIT CARD NEEDED ★ CERTIFIED 100% Y2K COMPLIANT ★",
   bio: [
-    "[Paragraph 1 — Intro]: Hey! I'm Michael Tahirovic (aka Mikey T.), a [Your Role / Major, e.g., Full-Stack Developer & CS Grad] who loves turning weird ideas into fun, interactive corners of the web.",
-    "[Paragraph 2 — What you build]: Right now I'm focused on [Your Focus, e.g., building creative web apps, retro UI experiments, and full-stack tools with React & Next.js]. When I'm not coding, you can find me [Your Hobbies, e.g., taking photos, tinkering with hardware, or hunting down good coffee].",
+    "Hey! I'm Michael Tahirovic, a fifth year business administration and computer science double degree student at Wilfrid Laurier University. I'm a big nerd with a passion for technology, innovation, and exploring the creative depths of the human mind.",
+    "Right now, I'm exploring opportunities in solution engineering, networking, and software development, especially with agentic infrastructure. I'm always on the lookout for new opportunities to learn, grow, and make a positive impact in the world. When I'm not coding or studying, you can usually find me at the gym, playing video games, or capturing the world through my camera lens.",
   ],
   quickFacts: [
-    { label: "OCCUPATION", value: "[Your Title / e.g., Software Engineer]" },
-    { label: "BASED IN", value: "[Your City, State / e.g., Milwaukee, WI]" },
-    { label: "EDUCATION", value: "[Your School / Degree]" },
-    { label: "HOBBIES", value: "[e.g., Photography, Gaming, Retro Tech]" },
+    { label: "OCCUPATION", value: "Business Development Representative @ Monologix" },
+    { label: "BASED IN", value: "Toronto, ON" },
+    { label: "EDUCATION", value: "BBA & CS @ Wilfrid Laurier University" },
+    { label: "HOBBIES", value: "Gaming, Traveling, Gym, Photography" },
   ],
   skills: [
-    "[Skill 1: TypeScript]",
-    "[Skill 2: React / Next.js]",
-    "[Skill 3: Tailwind CSS]",
-    "[Skill 4: Node.js / APIs]",
-    "[Skill 5: UI / Motion]",
-    "[Skill 6: Your Wildcard!]",
+    "Full Stack Web Development",
+    "Ambitious Problem Solving",
+    "Team Leadership & Collaboration",
+    "Creative Design Thinking",
+    "Presentation & Communication",
+    "Homemade Hamburger Mastery",
   ],
   funFacts: [
     "[Fun Fact #1]: Replace this with an unexpected trivia fact, weird talent, or favorite obsession!",
@@ -192,7 +192,7 @@ export default function AboutMePage({
                 &gt;&gt; EXCLUSIVE INTERVIEW INSIDE!!
               </span>
               <span className="text-[11px] font-mono bg-yellow-200 px-1 border border-black">
-                v2003.1
+                v.2004.9
               </span>
             </div>
 

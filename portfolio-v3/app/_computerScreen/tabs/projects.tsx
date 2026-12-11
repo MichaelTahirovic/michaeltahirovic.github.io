@@ -29,29 +29,45 @@ interface ProjectItem {
   summary: string;
   details: string[];
   stack: string[];
+  links?: { label: string; href: string }[];
   accent: ProjectAccent;
   photos: ProjectPhoto[];
 }
 
 // ============================================================================
 // VERIFIED PROJECTS — All 4 projects from candidate-profile.md
-// Swap /media/pixel-background.png with real screenshots whenever ready
 // ============================================================================
 const PROJECTS: ProjectItem[] = [
   {
     id: "verifai",
     tabLabel: "1. VerifAI",
     title: "VerifAI — SpurHacks 2025",
-    subtitle: "Full-Stack AI Video Legitimacy Analyzer",
+    subtitle: "AI Deepfake & Video Misinformation Verifier",
     date: "June 2025",
     highlight: "36-Hr Build • 900+ Hackers",
     summary:
-      "Built and shipped an AI video analyzer to verify online video legitimacy during a 36-hour hackathon with 900+ participants.",
+      "Built with a 4-person team (Bugged n' Loaded) at SpurHacks 2025 to combat deepfakes and AI-generated video misinformation. VerifAI analyzes local video uploads and YouTube links, cross-referencing their content against real news coverage to flag likely AI-generated clips or surface verifiable sources.",
     details: [
-      "Integrated Google's Gemini API with a Node.js backend and React frontend to evaluate video authenticity.",
-      "Rapidly prototyped end-to-end submission, API handling, and results presentation in Cursor under a 36-hour deadline.",
+      "Used Google Gemini API Video Understanding to extract key topics and keywords from uploaded local videos and YouTube links.",
+      "Queried TheNewsAPI through a Node.js & Express.js backend to retrieve relevant web news coverage and return corroborating source links.",
+      "Designed a criteria-based Gemini scoring rubric to measure closeness between video claims and retrieved news articles, flagging unsupported clips as likely AI-generated.",
+      "Prototyped the UI in Figma and shipped the full React + Express pipeline with Cursor in 36 hours across a 4-person team.",
     ],
-    stack: ["React", "Node.js", "Gemini API", "REST APIs", "Cursor"],
+    stack: [
+      "React",
+      "Node.js",
+      "Express.js",
+      "Gemini API",
+      "TheNewsAPI",
+      "YouTube",
+      "JavaScript",
+      "Figma",
+      "Cursor",
+    ],
+    links: [
+      { label: "Devpost", href: "https://devpost.com/software/verifai-prsv3e" },
+      { label: "GitHub", href: "https://github.com/MichaelTahirovic/SpurHacks2025" },
+    ],
     accent: {
       headerColor: "#5b21b6",
       tabHighlight: "shadow-[inset_0_3px_0_#7c3aed]",
@@ -62,9 +78,9 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#f6f0ff] border-[#c4b5fd] text-[#4c1d95]",
     },
     photos: [
-      { src: "/media/pixel-background.png", caption: "Main upload & video verification dashboard" },
-      { src: "/media/pixel-background.png", caption: "Gemini API legitimacy breakdown & confidence view" },
-      { src: "/media/pixel-background.png", caption: "SpurHacks 2025 live demo & pipeline architecture" },
+      { src: "/media/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
+      { src: "/media/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
+      { src: "/media/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
     ],
   },
   {
@@ -391,6 +407,29 @@ export default function ProjectsPage() {
                 ))}
               </div>
             </div>
+
+            {activeProject.links && activeProject.links.length > 0 && (
+              <div className="win98-bevel bg-[#ece9d8] p-2 space-y-1.5">
+                <div className={`text-[10px] font-bold uppercase tracking-wider ${accent.titleColor}`}>
+                  Links
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeProject.links.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="win98-bevel bg-[#d4d0c8] hover:bg-white text-black px-2.5 py-0.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{link.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

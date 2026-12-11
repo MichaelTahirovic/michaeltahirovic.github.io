@@ -34,9 +34,9 @@ const PROFILE = {
     "Homemade Hamburger Mastery",
   ],
   funFacts: [
-    "[Fun Fact #1]: Replace this with an unexpected trivia fact, weird talent, or favorite obsession!",
-    "[Fun Fact #2]: Replace this with your favorite late-night coding snack or retro console memory.",
-    "[Fun Fact #3]: Replace this with a random brag, pet's name, or something visitors wouldn't guess!",
+    "Michael has a high score of 665 in Crossy Road.",
+    "Michael once recieved a standing ovation for his interpretation of 'The Theme from New York, New York' during a 3am karaoke session at a conference in New York.",
+    "Mike's Hard Lemonade follows Michael on his personal Instagram account.",
   ],
   links: [
     { label: "GITHUB!!", href: "https://github.com/MichaelTahirovic", socialTabId: "tab-github" },
@@ -45,9 +45,9 @@ const PROFILE = {
       href: "https://www.linkedin.com/in/michaeltahirovic/",
       socialTabId: "tab-linkedin",
     },
-    { label: "EMAIL ME!!", href: "mailto:you@example.com", socialTabId: undefined },
+    { label: "EMAIL ME!!", href: "mailto:mtahirovic213@gmail.com", socialTabId: undefined },
   ],
-  visitorCount: "0001337",
+  visitorCount: "0001738",
 };
 
 const SKILL_COLORS = [
@@ -381,8 +381,7 @@ export default function AboutMePage({
         </div>
 
         <p className="text-[10px] leading-snug text-zinc-700 text-center">
-          *Template Notice: Replace the <code className="font-mono font-bold">PROFILE</code> object at the top of{" "}
-          <code className="font-mono font-bold">aboutMe.tsx</code> with your own bio, stats, skills, and links. No actual spyware included.
+          * No actual spyware included. Side effects may include mild insanity.
         </p>
       </div>
     </div>

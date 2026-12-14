@@ -10,6 +10,7 @@ const ROOM_AMBIENT_SRC = "/soundEffects/freesound_community-refrigerator-hum-587
 const ROOM_AMBIENT_VOLUME = 0.10;
 const TV_OFF_SFX_SRC = "/soundEffects/freesound_community-tv-off-39915.mp3";
 const TV_OFF_SFX_VOLUME = 0.65;
+const ZOOM_OUT_ENABLED = false;
 
 // Set page to load with just os screen
 function DefaultLoadPosition() {
@@ -358,6 +359,7 @@ export default function Home() {
   };
 
   const handleEscape = () => {
+    if (!ZOOM_OUT_ENABLED) return;
     console.log("Escaping matrix, zooming out.");
     setIsZoomedOut((prev) => !prev);
   };
@@ -371,6 +373,7 @@ export default function Home() {
         initialScale={1}
         minScale={0.5}
         maxScale={1.5}
+        disabled={!ZOOM_OUT_ENABLED}
         wheel={{ disabled: true }}
         pinch={{ disabled: true }}
         panning={{ disabled: true }}

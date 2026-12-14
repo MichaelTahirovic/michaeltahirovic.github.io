@@ -111,6 +111,8 @@ export interface DockTabItem {
   isFocused: boolean;
 }
 
+const ZOOM_OUT_ENABLED = false;
+
 function HomeButton({
   escapeMatrix,
   onZoomOutStart,
@@ -121,6 +123,14 @@ function HomeButton({
   const { zoomOut, zoomIn, resetTransform } = useControls();
   const [zoomedOut, setZoomedOut] = useState(false);
   const isTransitioningRef = useRef(false);
+
+  if (!ZOOM_OUT_ENABLED) {
+    return (
+      <div className="flex items-center justify-center shrink-0 w-16 h-16">
+        <img src="/media/mtosLogo.svg" alt="MTOS" className="pointer-events-none select-none" />
+      </div>
+    );
+  }
 
   return (
     <button

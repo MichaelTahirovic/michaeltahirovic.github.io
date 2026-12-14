@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
+import WelcomePopup from "./components/welcomePopup";
 import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
 import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
@@ -36,6 +37,48 @@ const iconCompactor = getCompactor(null, false, true);
 const tabCompactor = getCompactor(null, true, false);
 
 const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i"] as const;
+type AppId = (typeof APP_IDS)[number];
+
+type AppIconZone =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "middle-left"
+  | "center"
+  | "middle-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+type AppIconPlacement =
+  | AppIconZone
+  | {
+      zone: AppIconZone;
+      colOffset?: number;
+      rowOffset?: number;
+    };
+
+/**
+ * Rough placement map for desktop app icons (`a`–`i`).
+ * Valid zones:
+ *   "top-left"    | "top-center"    | "top-right"
+ *   "middle-left" | "center"        | "middle-right"
+ *   "bottom-left" | "bottom-center" | "bottom-right"
+ *
+ * You can also offset from a zone, e.g.:
+ *   { zone: "top-right", colOffset: -1, rowOffset: 1 }
+ */
+const APP_ICON_POSITIONS: Record<AppId, AppIconPlacement> = {
+  a: "top-left",     // About Me
+  b: "top-left",     // Projects
+  c: "top-left",     // Employment
+  d: "top-left",     // Education
+  e: "bottom-right",     // Professional
+  f: "bottom-left",     // Console
+  g: "top-right",     // Record Player
+  h: "top-left",     // Notes
+  i: "bottom-right", // Recycle Bin
+};
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
 const REFERENCE_COLS = 72;
@@ -43,6 +86,10 @@ const REFERENCE_HEIGHT_ROWS = 20;
 const DEFAULT_TAB_HEIGHT_RATIO = 0.78;
 const DEFAULT_TAB_TOP_RATIO = 0.06;
 const COMPUTER_CLICK_SFX_SRC = "/soundEffects/finntastico-old-computer-click-152513.mp3";
+const WELCOME_SESSION_KEY = "mtos_welcome_seen_v1";
+const IS_DEV = process.env.NODE_ENV === "development";
+
+type WelcomeStage = "pending" | "showing" | "fading-out" | "done";
 
 interface IconTier {
   cellWidth: number;
@@ -206,17 +253,92 @@ const computeIconGridMetrics = (
   };
 };
 
+type AxisAlign = "start" | "center" | "end";
+
+const parseAppIconZone = (
+  zone: AppIconZone
+): { vAlign: AxisAlign; hAlign: AxisAlign; isHorizontalEdge: boolean } => {
+  if (zone === "center") {
+    return { vAlign: "center", hAlign: "center", isHorizontalEdge: false };
+  }
+  const [vRaw, hRaw] = zone.split("-") as ["top" | "middle" | "bottom", "left" | "center" | "right"];
+  const vAlign: AxisAlign = vRaw === "top" ? "start" : vRaw === "bottom" ? "end" : "center";
+  const hAlign: AxisAlign = hRaw === "left" ? "start" : hRaw === "right" ? "end" : "center";
+  const isHorizontalEdge = zone === "top-center" || zone === "bottom-center";
+  return { vAlign, hAlign, isHorizontalEdge };
+};
+
+const buildAxisOrder = (anchor: number, align: AxisAlign, size: number): number[] => {
+  const clamped = Math.min(Math.max(0, anchor), size - 1);
+  const order: number[] = [];
+
+  if (align === "start") {
+    for (let i = clamped; i < size; i++) order.push(i);
+    for (let i = clamped - 1; i >= 0; i--) order.push(i);
+  } else if (align === "end") {
+    for (let i = clamped; i >= 0; i--) order.push(i);
+    for (let i = clamped + 1; i < size; i++) order.push(i);
+  } else {
+    order.push(clamped);
+    for (let step = 1; step < size; step++) {
+      if (clamped + step < size) order.push(clamped + step);
+      if (clamped - step >= 0) order.push(clamped - step);
+    }
+  }
+
+  return order;
+};
+
 const buildDefaultAppLayout = (maxCols: number, maxRows: number): Layout => {
   const cols = Math.max(1, maxCols);
   const rows = Math.max(1, maxRows);
+  const occupied = new Set<string>();
 
-  return APP_IDS.map((id, index) => {
-    const col = Math.floor(index / rows);
-    const row = index % rows;
+  return APP_IDS.map((id) => {
+    const placement = APP_ICON_POSITIONS[id];
+    const zone = typeof placement === "string" ? placement : placement.zone;
+    const colOffset = typeof placement === "string" ? 0 : placement.colOffset ?? 0;
+    const rowOffset = typeof placement === "string" ? 0 : placement.rowOffset ?? 0;
+
+    const { vAlign, hAlign, isHorizontalEdge } = parseAppIconZone(zone);
+    const baseX =
+      hAlign === "start" ? 0 : hAlign === "end" ? cols - 1 : Math.floor((cols - 1) / 2);
+    const baseY =
+      vAlign === "start" ? 0 : vAlign === "end" ? rows - 1 : Math.floor((rows - 1) / 2);
+
+    const colOrder = buildAxisOrder(baseX + colOffset, hAlign, cols);
+    const rowOrder = buildAxisOrder(baseY + rowOffset, vAlign, rows);
+
+    let chosenX = colOrder[0] ?? 0;
+    let chosenY = rowOrder[0] ?? 0;
+
+    if (isHorizontalEdge) {
+      outerRow: for (const cy of rowOrder) {
+        for (const cx of colOrder) {
+          if (!occupied.has(`${cx},${cy}`)) {
+            chosenX = cx;
+            chosenY = cy;
+            break outerRow;
+          }
+        }
+      }
+    } else {
+      outerCol: for (const cx of colOrder) {
+        for (const cy of rowOrder) {
+          if (!occupied.has(`${cx},${cy}`)) {
+            chosenX = cx;
+            chosenY = cy;
+            break outerCol;
+          }
+        }
+      }
+    }
+
+    occupied.add(`${chosenX},${chosenY}`);
     return {
       i: id,
-      x: Math.min(col, cols - 1),
-      y: row,
+      x: chosenX,
+      y: chosenY,
       w: 1,
       h: 1,
       isResizable: false,
@@ -433,6 +555,8 @@ export default function OsScreen({
   const cursorRef = useRef<HTMLImageElement>(null);
   const pointerCursorRef = useRef<HTMLImageElement>(null);
   const [isBooting, setIsBooting] = useState(true);
+  const [welcomeStage, setWelcomeStage] = useState<WelcomeStage>("pending");
+  const welcomeDismissTimerRef = useRef<number | null>(null);
   useEffect(() => {
     if (bootCycle > 0) {
       setIsBooting(true);
@@ -445,6 +569,10 @@ export default function OsScreen({
     return () => {
       tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
       tvSnowTimersRef.current = [];
+      if (welcomeDismissTimerRef.current !== null) {
+        window.clearTimeout(welcomeDismissTimerRef.current);
+        welcomeDismissTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -746,17 +874,71 @@ export default function OsScreen({
   openTabWindowRef.current = openTabWindow;
 
   useEffect(() => {
-    if (isBooting || didAutoOpenAboutRef.current) return;
+    if (isBooting || isPoweredOff || didAutoOpenAboutRef.current) return;
+    if (welcomeStage === "showing" || welcomeStage === "fading-out") return;
 
-    // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me & Record Player
-    const timer = window.setTimeout(() => {
+    let seenInSession = false;
+    if (!IS_DEV) {
+      try {
+        seenInSession = window.sessionStorage.getItem(WELCOME_SESSION_KEY) === "1";
+      } catch {
+        seenInSession = false;
+      }
+    }
+
+    if (seenInSession || welcomeStage === "done") {
+      if (welcomeStage !== "done") {
+        setWelcomeStage("done");
+      }
+      // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me & Record Player
+      const timer = window.setTimeout(() => {
+        didAutoOpenAboutRef.current = true;
+        openTabWindowRef.current("tab-1");
+        openTabWindowRef.current("tab-6");
+      }, 950);
+
+      return () => window.clearTimeout(timer);
+    }
+
+    // First visit of the session: wait for the 700ms boot screen fade-out before popping up the welcome prompt
+    const promptTimer = window.setTimeout(() => {
+      setWelcomeStage("showing");
+    }, 750);
+
+    return () => window.clearTimeout(promptTimer);
+  }, [isBooting, isPoweredOff, welcomeStage]);
+
+  const markWelcomeSeen = () => {
+    try {
+      window.sessionStorage.setItem(WELCOME_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage failures (e.g. restricted private browsing)
+    }
+  };
+
+  const handleWelcomeMainSite = () => {
+    if (welcomeStage !== "showing") return;
+    markWelcomeSeen();
+    setWelcomeStage("fading-out");
+
+    if (welcomeDismissTimerRef.current !== null) {
+      window.clearTimeout(welcomeDismissTimerRef.current);
+    }
+    welcomeDismissTimerRef.current = window.setTimeout(() => {
+      welcomeDismissTimerRef.current = null;
       didAutoOpenAboutRef.current = true;
+      setWelcomeStage("done");
       openTabWindowRef.current("tab-1");
       openTabWindowRef.current("tab-6");
-    }, 950);
+    }, 420);
+  };
 
-    return () => window.clearTimeout(timer);
-  }, [isBooting]);
+  const handleWelcomeProfessionalSite = () => {
+    if (welcomeStage !== "showing") return;
+    markWelcomeSeen();
+    setWelcomeStage("done");
+    navigateToRoute("/professional");
+  };
 
   // Open an embedded social media tab (or focus/restore it if already open)
   const [fileExplorerNavs, setFileExplorerNavs] = useState<
@@ -1500,6 +1682,13 @@ export default function OsScreen({
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
       />
+      {!isPoweredOff && (welcomeStage === "showing" || welcomeStage === "fading-out") && (
+        <WelcomePopup
+          isFadingOut={welcomeStage === "fading-out"}
+          onChooseMain={handleWelcomeMainSite}
+          onChooseProfessional={handleWelcomeProfessionalSite}
+        />
+      )}
       {!isPoweredOff && (
         <BootScreen
           key={bootCycle}

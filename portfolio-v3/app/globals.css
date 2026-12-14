@@ -333,3 +333,37 @@ body {
 .crt-flash-power-on {
   animation: crt-flash-on 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes welcome-face-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes welcome-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.welcome-face-pop {
+  animation: welcome-face-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-bubble-pop {
+  animation: welcome-bubble-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}

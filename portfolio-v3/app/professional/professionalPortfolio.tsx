@@ -67,6 +67,7 @@ interface ProjectEntry {
   summary: string;
   details: string[];
   stack: string[];
+  links?: { label: string; href: string }[];
   accentHex: string;
   photos: { src: string; caption: string }[];
 }
@@ -86,7 +87,7 @@ const PROFILE = {
   availability: "Available for full-time roles starting September 2027",
   headshot: "/media/TDHeadshot.JPG",
   summary:
-    "Dual-degree Computer Science and Business Administration candidate combining systems engineering, workflow automation, IT infrastructure, and technical leadership with commercial execution across public sector, enterprise retail, venture analysis, and B2B SaaS.",
+    "Fifth-year Honours BBA and BSc Computer Science double-degree student at Wilfrid Laurier University focused on solution engineering, networking, and software development — especially agentic infrastructure — combining systems engineering and automation with commercial and operational execution.",
   socials: [
     { label: "GitHub", handle: "@MichaelTahirovic", href: "https://github.com/MichaelTahirovic" },
     {
@@ -98,6 +99,11 @@ const PROFILE = {
       label: "Instagram",
       handle: "@sturdyphotos",
       href: "https://www.instagram.com/sturdyphotos",
+    },
+    {
+      label: "Email",
+      handle: "mtahirovic213@gmail.com",
+      href: "mailto:mtahirovic213@gmail.com",
     },
   ],
   keyMetrics: [
@@ -123,7 +129,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Authored an AI-assisted Marina & Service Industry TAM report pitched to the CEO that helped launch a new marina servicing line in SmartRez, while advising the dev team on internal CRM improvements and agentic enterprise workflows.",
     ],
     tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/monologix.jpg",
     photoCaption: "Monologix — SmartRez B2B Demos & Outreach",
     accentHex: "#0891b2",
   },
@@ -141,7 +147,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Stepped in with calm, decisive leadership during live operational issues to de-escalate stressed VPs and keep cross-functional execution on track.",
     ],
     tools: ["Event Operations", "VIP Hosting", "AV & Logistics", "Crisis Leadership"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/casehacks.JPG",
     photoCaption: "CaseHacks — 150-Attendee Event Operations",
     accentHex: "#6d28d9",
   },
@@ -159,7 +165,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Troubleshot technical and Microsoft Office workflows for 10 peer co-op students to maintain operational throughput and accuracy.",
     ],
     tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/milwaukee.jpg",
     photoCaption: "TTI Canada / Milwaukee Tool — Demand Planning",
     accentHex: "#b91c1c",
   },
@@ -177,7 +183,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Designed a custom software-development lifecycle modeled after IBM subsidiary practices while upholding PIPEDA data security.",
     ],
     tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/UnityEd.png",
     photoCaption: "Unity ED — 16-Person Game Dev & SDLC",
     accentHex: "#b45309",
   },
@@ -195,7 +201,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Delivered two IT presentations to 140+ staff (97% satisfaction rate) and improved budgeting for a $25M+ system via structured market analysis.",
     ],
     tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/toronto.jpeg",
     photoCaption: "City of Toronto — IT Strategic & Emergency Planning",
     accentHex: "#0f4ec8",
   },
@@ -213,7 +219,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Conducted valuations on two multi-million-dollar organizations using public financial records with 100% accuracy.",
     ],
     tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
-    photo: "/media/pixel-background.png",
+    photo: "/media/amplifier.JPG",
     photoCaption: "Amplifier Capital — Valuations & Python Scraper",
     accentHex: "#047857",
   },
@@ -258,21 +264,37 @@ const PROJECTS: ProjectEntry[] = [
     id: "verifai",
     code: "PRJ-01",
     title: "VerifAI — SpurHacks 2025",
-    subtitle: "Full-Stack AI Video Legitimacy Analyzer",
+    subtitle: "AI Deepfake & Video Misinformation Verifier",
     date: "June 2025",
     highlight: "36-Hr Build • 900+ Hackers",
     summary:
-      "Built and shipped an AI video analyzer to verify online video legitimacy during a 36-hour hackathon with 900+ participants.",
+      "Built with a 4-person team (Bugged n' Loaded) at SpurHacks 2025 to combat deepfakes and AI-generated video misinformation. VerifAI analyzes local video uploads and YouTube links, cross-referencing their content against real news coverage to flag likely AI-generated clips or surface verifiable sources.",
     details: [
-      "Integrated Google's Gemini API with a Node.js backend and React frontend to evaluate video authenticity.",
-      "Rapidly prototyped end-to-end submission, API handling, and results presentation in Cursor under a 36-hour deadline.",
+      "Used Google Gemini API Video Understanding to extract key topics and keywords from uploaded local videos and YouTube links.",
+      "Queried TheNewsAPI through a Node.js & Express.js backend to retrieve relevant web news coverage and return corroborating source links.",
+      "Designed a criteria-based Gemini scoring rubric to measure closeness between video claims and retrieved news articles, flagging unsupported clips as likely AI-generated.",
+      "Prototyped the UI in Figma and shipped the full React + Express pipeline with Cursor in 36 hours across a 4-person team.",
     ],
-    stack: ["React", "Node.js", "Gemini API", "REST APIs", "Cursor"],
+    stack: [
+      "React",
+      "Node.js",
+      "Express.js",
+      "Gemini API",
+      "TheNewsAPI",
+      "YouTube",
+      "JavaScript",
+      "Figma",
+      "Cursor",
+    ],
+    links: [
+      { label: "Devpost", href: "https://devpost.com/software/verifai-prsv3e" },
+      { label: "GitHub", href: "https://github.com/MichaelTahirovic/SpurHacks2025" },
+    ],
     accentHex: "#5b21b6",
     photos: [
-      { src: "/media/pixel-background.png", caption: "Main upload & video verification dashboard" },
-      { src: "/media/pixel-background.png", caption: "Gemini API legitimacy breakdown & confidence view" },
-      { src: "/media/pixel-background.png", caption: "SpurHacks 2025 live demo & pipeline architecture" },
+      { src: "/media/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
+      { src: "/media/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
+      { src: "/media/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
     ],
   },
   {
@@ -312,8 +334,8 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["LAN", "DHCP", "Managed Switch", "Wireshark"],
     accentHex: "#c2410c",
     photos: [
-      { src: "/media/pixel-background.png", caption: "Managed switch & multi-device home LAN layout" },
-      { src: "/media/pixel-background.png", caption: "Wireshark packet inspection & speed benchmark" },
+      { src: "/media/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
+      { src: "/media/LAN2.jpg", caption: "My roommate (Corey Ferguson) working on the home LAN setup" },
     ],
   },
   {
@@ -332,8 +354,9 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["GitHub Copilot", "TypeScript", "React"],
     accentHex: "#15803d",
     photos: [
-      { src: "/media/pixel-background.png", caption: "Monthly expense summary & category breakdown" },
-      { src: "/media/pixel-background.png", caption: "Quick-entry ledger & daily budget tracker" },
+      { src: "/media/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
+      { src: "/media/finance2.png", caption: "Demo Accounts Page" },
+      { src: "/media/finance3.png", caption: "Demo Budgeting Page" },
     ],
   },
 ];
@@ -344,6 +367,7 @@ const EDUCATION = {
   years: "2022 – 2027",
   degree: "Honours BBA / Honours BSc in Computer Science",
   availability: "Available for full-time roles starting September 2027",
+  photo: "/media/laurier-sign-spotlight.jpg",
   summary:
     "Dual-discipline Business Administration and Computer Science program combining systems engineering (Python, C++, Java, TypeScript, SQL, Linux, networking, cryptography) with commercial, financial, and operational strategy.",
   honors: [
@@ -444,7 +468,19 @@ const COURSE_GROUPS: CourseGroup[] = [
 const TOOLKIT_GROUPS = [
   {
     title: "Languages & Web",
-    items: ["Python", "TypeScript", "React", "Next.js", "Node.js", "C++", "Java", "SQL", "REST APIs"],
+    items: [
+      "Python",
+      "TypeScript",
+      "React",
+      "Next.js",
+      "Node.js",
+      "Express.js",
+      "Gemini API",
+      "C++",
+      "Java",
+      "SQL",
+      "REST APIs",
+    ],
   },
   {
     title: "Data, BI & Automation",
@@ -456,7 +492,7 @@ const TOOLKIT_GROUPS = [
   },
   {
     title: "Delivery & Commercial",
-    items: ["Agile / Scrum", "Git / GitHub", "PR Code Reviews", "Jira", "QA Testing", "Salesforce CRM", "PIPEDA"],
+    items: ["Agile / Scrum", "Git / GitHub", "PR Code Reviews", "Jira", "QA Testing", "Internal CRM", "Agentic AI", "PIPEDA"],
   },
 ];
 
@@ -760,8 +796,11 @@ export default function ProfessionalPortfolio() {
                     {PROFILE.degreeLine}
                   </p>
                   <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.12] text-[#141820]">
-                    Engineering practical systems, automation pipelines, and commercial growth.
+                    MICHAEL TAHIROVIC
                   </h1>
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#141820]">
+                    Engineering, Strategy & Leadership | BBA / BSc CS (2027)
+                  </h2>
                   <p className="text-base sm:text-[17px] leading-relaxed text-[#363d4a] max-w-2xl">
                     {PROFILE.summary}
                   </p>
@@ -769,19 +808,22 @@ export default function ProfessionalPortfolio() {
 
                 {/* Action Links */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {PROFILE.socials.map((social) => (
-                    <a
-                      key={social.label}
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-[#0f4ec8] hover:text-white text-[#141820] transition-colors"
-                    >
-                      <span>{social.label}</span>
-                      <span className="opacity-70">{social.handle}</span>
-                      <HiArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  ))}
+                  {PROFILE.socials.map((social) => {
+                    const isMailto = social.href.startsWith("mailto:");
+                    return (
+                      <a
+                        key={social.label}
+                        href={social.href}
+                        target={isMailto ? undefined : "_blank"}
+                        rel={isMailto ? undefined : "noopener noreferrer"}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-[#0f4ec8] hover:text-white text-[#141820] transition-colors"
+                      >
+                        <span>{social.label}</span>
+                        <span className="opacity-70">{social.handle}</span>
+                        <HiArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    );
+                  })}
                 </div>
 
                 {/* Verified Impact Grid */}
@@ -828,21 +870,20 @@ export default function ProfessionalPortfolio() {
             </div>
           </div>
 
-          {/* CUSTOM IMAGE SUGGESTION #1: Replace this slim Y2K pixel horizon strip with a custom 1600x360 pixel-art Toronto skyline or retro dual-monitor desk illustration (/media/pixel-toronto-skyline.png) */}
           <div
             id="editorial-banner"
             className="mt-5 bg-white p-1.5"
           >
-            <div className="relative h-20 sm:h-24 w-full overflow-hidden bg-[#141820]">
+            <div className="relative h-24 sm:h-32 w-full overflow-hidden bg-[#141820]">
               <img
-                src="/media/pixel-background.png"
-                alt="Editorial pixel header placeholder"
-                className="w-full h-full object-cover opacity-55 [image-rendering:pixelated]"
+                src="/media/larpTdSpeech.jpg"
+                alt="Michael Tahirovic speaking at an event"
+                className="w-full h-full object-cover object-center opacity-70"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#141820]/85 via-[#141820]/55 to-transparent flex items-center justify-between px-4 sm:px-6">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#141820]/85 via-[#141820]/50 to-[#141820]/15 flex items-center justify-between px-4 sm:px-6">
                 <div className="space-y-0.5">
                   <span className="font-mono text-[10px] uppercase tracking-widest text-[#30C8FF]">
-                    EDITORIAL VISUAL SLOT // /media/pixel-background.png
+                    ENGINEERING • STRATEGY • LEADERSHIP
                   </span>
                   <p className="text-sm sm:text-base font-medium text-[#f4f2ea]">
                     Bridging low-level engineering, quantitative analysis, and real-world product delivery.
@@ -1022,7 +1063,11 @@ export default function ProfessionalPortfolio() {
                     <img
                       src={activePhoto.src}
                       alt={`${activeProject.title} — ${activePhoto.caption}`}
-                      className="w-full h-full object-cover [image-rendering:pixelated]"
+                      className={`w-full h-full object-cover ${
+                        activePhoto.src.includes("pixel-background")
+                          ? "[image-rendering:pixelated]"
+                          : ""
+                      }`}
                     />
                     <span className="absolute top-2.5 left-2.5 bg-[#141820]/85 text-[#f4f2ea] font-mono text-[11px] px-2 py-0.5">
                       FRAME {photoIndex + 1} / {activeProject.photos.length}
@@ -1053,7 +1098,7 @@ export default function ProfessionalPortfolio() {
                       {activePhoto.caption}
                     </span>
                     <span className="shrink-0 font-mono text-xs text-[#525b6c]">
-                      /media/pixel-background.png
+                      {activePhoto.src}
                     </span>
                   </div>
                 </div>
@@ -1074,7 +1119,11 @@ export default function ProfessionalPortfolio() {
                         <img
                           src={photo.src}
                           alt={photo.caption}
-                          className="w-full h-full object-cover [image-rendering:pixelated]"
+                          className={`w-full h-full object-cover ${
+                            photo.src.includes("pixel-background")
+                              ? "[image-rendering:pixelated]"
+                              : ""
+                          }`}
                         />
                         <span className="absolute bottom-0 right-0 bg-[#141820]/85 text-white font-mono text-[10px] px-1">
                           0{idx + 1}
@@ -1120,6 +1169,23 @@ export default function ProfessionalPortfolio() {
                     ))}
                   </div>
                 </div>
+
+                {activeProject.links && activeProject.links.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {activeProject.links.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#141820] hover:bg-[#0f4ec8] text-white transition-colors"
+                      >
+                        <span>{link.label}</span>
+                        <HiArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1130,23 +1196,35 @@ export default function ProfessionalPortfolio() {
           <SectionIndex index="03 // EDUCATION" title={EDUCATION.institution} />
 
           {/* Degree Overview Card */}
-          <div className="bg-white p-5 sm:p-6 space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
-              <div>
-                <div className="font-mono text-xs text-[#3b1c7a] font-semibold uppercase tracking-wider">
-                  Class of 2027 • {EDUCATION.years}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            <div className="md:col-span-7 bg-white p-5 sm:p-6 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
+                <div>
+                  <div className="font-mono text-xs text-[#3b1c7a] font-semibold uppercase tracking-wider">
+                    Class of 2027 • {EDUCATION.years}
+                  </div>
+                  <h3 className="text-xl font-bold text-[#141820] mt-0.5">{EDUCATION.degree}</h3>
+                  <p className="text-[15px] text-[#434c5e]">
+                    {EDUCATION.institution} — {EDUCATION.location}
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-[#141820] mt-0.5">{EDUCATION.degree}</h3>
-                <p className="text-[15px] text-[#434c5e]">
-                  {EDUCATION.institution} — {EDUCATION.location}
-                </p>
+                <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#fef8e2] text-[#5e4200]">
+                  {EDUCATION.availability}
+                </span>
               </div>
-              <span className="font-mono text-xs font-semibold px-3 py-1.5 bg-[#fef8e2] text-[#5e4200]">
-                {EDUCATION.availability}
-              </span>
+
+              <p className="text-base sm:text-[17px] leading-relaxed text-[#252b36]">{EDUCATION.summary}</p>
             </div>
 
-            <p className="text-base sm:text-[17px] leading-relaxed text-[#252b36]">{EDUCATION.summary}</p>
+            <div className="md:col-span-5 bg-white p-2 flex items-center">
+              <div className="aspect-[3/2] max-h-60 w-full overflow-hidden bg-[#141820]">
+                <img
+                  src={EDUCATION.photo}
+                  alt="Wilfrid Laurier University campus sign"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Honors + Campus Leadership */}
@@ -1285,18 +1363,21 @@ export default function ProfessionalPortfolio() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {PROFILE.socials.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-mono bg-[#232936] hover:bg-[#0f4ec8] text-white transition-colors"
-                >
-                  <span>{social.label}</span>
-                  <HiArrowUpRight className="w-3 h-3" />
-                </a>
-              ))}
+              {PROFILE.socials.map((social) => {
+                const isMailto = social.href.startsWith("mailto:");
+                return (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target={isMailto ? undefined : "_blank"}
+                    rel={isMailto ? undefined : "noopener noreferrer"}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-mono bg-[#232936] hover:bg-[#0f4ec8] text-white transition-colors"
+                  >
+                    <span>{social.label}</span>
+                    <HiArrowUpRight className="w-3 h-3" />
+                  </a>
+                );
+              })}
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-[#f4f2ea] hover:bg-white text-[#141820] transition-colors"

@@ -19,7 +19,6 @@ import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
 import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
-import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import FileExplorer, {
   RECYCLE_BIN_DIRECTORY,
   type FileExplorerNavCommand,
@@ -37,7 +36,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i"] as const;
 type AppId = (typeof APP_IDS)[number];
 
 type AppIconZone =
@@ -60,7 +59,7 @@ type AppIconPlacement =
     };
 
 /**
- * Rough placement map for desktop app icons (`a`–`j`).
+ * Rough placement map for desktop app icons (`a`–`i`).
  * Valid zones:
  *   "top-left"    | "top-center"    | "top-right"
  *   "middle-left" | "center"        | "middle-right"
@@ -79,7 +78,6 @@ const APP_ICON_POSITIONS: Record<AppId, AppIconPlacement> = {
   g: "top-right",     // Record Player
   h: "top-left",     // Notes
   i: "bottom-right", // Recycle Bin
-  j: "top-left",     // Reviews
 };
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
@@ -384,7 +382,6 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-6": { title: "Record Player", icon: "/media/recordPlayerIcon.svg" },
   "tab-7": { title: "Notes", icon: "/media/notesIcon.svg" },
   "tab-8": { title: "Recycle Bin", icon: "/media/recycleBinIcon.svg" },
-  "tab-9": { title: "Reviews", icon: "/media/reviewsIcon.svg" },
   "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
@@ -409,7 +406,6 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-6", x: 52, y: 0, w: 20, h: RECORD_PLAYER_COLLAPSED_H, minW: 15, minH: RECORD_PLAYER_COLLAPSED_H, isBounded: true },
   { i: "tab-7", x: 1, y: 6, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
   { i: "tab-8", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
-  { i: "tab-9", x: 14, y: 2, w: 38, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -745,7 +741,6 @@ export default function OsScreen({
     'tab-6': false,
     'tab-7': false,
     'tab-8': false,
-    'tab-9': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -759,7 +754,6 @@ export default function OsScreen({
     'tab-6': false,
     'tab-7': false,
     'tab-8': false,
-    'tab-9': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -773,7 +767,6 @@ export default function OsScreen({
     'tab-6': false,
     'tab-7': false,
     'tab-8': false,
-    'tab-9': false,
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -801,14 +794,13 @@ export default function OsScreen({
     'tab-6': 10,
     'tab-7': 11,
     'tab-8': 12,
-    'tab-9': 13,
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(13);
+  const [topZ, setTopZ] = useState(12);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -1327,18 +1319,6 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="j" className="flex items-center justify-center">
-                  <AppIcon
-                    onAction={() => openAppFromIcon("tab-9")}
-                    source="/media/reviewsIcon.svg"
-                    appName="Reviews"
-                    cellWidth={iconGrid.cellWidth}
-                    iconSize={iconGrid.iconSize}
-                    fontSize={iconGrid.fontSize}
-                    padding={iconGrid.padding}
-                    gap={iconGrid.gap}
-                  />
-                </div>
               </ReactGridLayout>
             </div>
 
@@ -1652,38 +1632,6 @@ export default function OsScreen({
                       onOpenTab={openTabWindow}
                       onNavigate={navigateToRoute}
                     />
-                  </Tab>
-                </div>
-
-                {/* Tab 9: Reviews */}
-                <div
-                  key="tab-9"
-                  style={{ zIndex: activeZ["tab-9"] ?? 2 }}
-                  onMouseDown={() => bringToFront("tab-9")}
-                  className={`${
-                    openTabs["tab-9"] && !minimizedTabs["tab-9"]
-                      ? "pointer-events-auto"
-                      : "pointer-events-none"
-                  } ${
-                    openTabs["tab-9"] && !minimizedTabs["tab-9"] && maximizedTabs["tab-9"]
-                      ? "os-tab-maximized"
-                      : ""
-                  }`}
-                >
-                  <Tab
-                    tabName="tab-9"
-                    title="Reviews"
-                    icon="/media/reviewsIcon.svg"
-                    activeZ={activeZ}
-                    openTabs={openTabs}
-                    isMinimized={minimizedTabs["tab-9"]}
-                    isMaximized={maximizedTabs["tab-9"]}
-                    bringToFront={bringToFront}
-                    minimizeTab={minimizeTab}
-                    toggleMaximizeTab={toggleMaximizeTab}
-                    closeTab={closeTab}
-                  >
-                    <ReviewsPage isOpen={Boolean(openTabs["tab-9"])} />
                   </Tab>
                 </div>
 

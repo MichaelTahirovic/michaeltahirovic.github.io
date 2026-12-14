@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import OsScreen from "./_computerScreen/osScreen";
+import IpodMobile from "./_mobileIpod/ipodMobile";
 
 type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
 
@@ -12,9 +13,10 @@ const TV_OFF_SFX_SRC = "/soundEffects/freesound_community-tv-off-39915.mp3";
 const TV_OFF_SFX_VOLUME = 0.65;
 const ZOOM_OUT_ENABLED = false;
 
-// Set page to load with just os screen
+// Set page to load with just os screen on desktop
 function DefaultLoadPosition() {
   useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) return;
     // Scroll to os center on mount
     window.scrollTo({
       left: window.innerWidth * 0.5,
@@ -137,6 +139,18 @@ export default function Home() {
   DefaultLoadPosition();
 
   const [isLocked, setIsLocked] = useState(true);
+  const [isMobile, setIsMobile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const syncViewport = () => setIsMobile(media.matches);
+    const initTimer = window.setTimeout(syncViewport, 0);
+    media.addEventListener("change", syncViewport);
+    return () => {
+      window.clearTimeout(initTimer);
+      media.removeEventListener("change", syncViewport);
+    };
+  }, []);
 
   // Safely lock/unlock body scroll according to isLocked
   useEffect(() => {
@@ -365,6 +379,14 @@ export default function Home() {
   };
 
   const isMonitorOff = powerState === "off" || powerState === "turning-off";
+
+  if (isMobile === null) {
+    return <div className="w-screen h-[100dvh] bg-[#050608]" />;
+  }
+
+  if (isMobile) {
+    return <IpodMobile onBeforeNavigate={stopRoomAmbient} />;
+  }
 
   return (
     <>

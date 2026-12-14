@@ -136,8 +136,8 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#fff7ed] border-[#fdba74] text-[#9a3412]",
     },
     photos: [
-      { src: "/media/pixel-background.png", caption: "Managed switch & multi-device home LAN layout" },
-      { src: "/media/pixel-background.png", caption: "Wireshark packet inspection & speed benchmark" },
+      { src: "/media/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
+      { src: "/media/LAN2.jpg", caption: "My roomate (Corey Ferguson) working on the home LAN setup" },
     ],
   },
   {
@@ -164,8 +164,9 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#f0fdf4] border-[#86efac] text-[#166534]",
     },
     photos: [
-      { src: "/media/pixel-background.png", caption: "Monthly expense summary & category breakdown" },
-      { src: "/media/pixel-background.png", caption: "Quick-entry ledger & daily budget tracker" },
+      { src: "/media/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
+      { src: "/media/finance2.png", caption: "Demo Accounts Page" },
+      { src: "/media/finance3.png", caption: "Demo Budgeting Page" },
     ],
   },
 ];
@@ -302,9 +303,6 @@ export default function ProjectsPage() {
                           alt={`${activeProject.title} — ${photo.caption}`}
                           className="w-full h-full object-cover [image-rendering:pixelated]"
                         />
-                        <span className="absolute top-2 left-2 bg-black/75 text-white text-[10px] px-1.5 py-0.5 border border-white/30">
-                          Screenshot #{idx + 1}
-                        </span>
                       </div>
                     </Carousel.Item>
                   ))}

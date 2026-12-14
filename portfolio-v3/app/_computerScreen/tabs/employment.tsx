@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  HiChevronDoubleLeft,
+  HiChevronDoubleRight,
+  HiMagnifyingGlassPlus,
+  HiXMark,
+} from "react-icons/hi2";
 
 interface StopAccent {
   waypointColor: string;
@@ -11,24 +17,34 @@ interface StopAccent {
   photoBorder: string;
 }
 
+interface StopPhoto {
+  src: string;
+  caption: string;
+}
+
 interface RoadmapStop {
   id: string;
   year: string;
   shortLabel: string;
   period: string;
-  category: "Finance & Tech" | "Co-op" | "Leadership" | "Operations" | "Co-op / Sales";
+  category:
+    | "Finance & Tech"
+    | "Co-op"
+    | "Leadership"
+    | "Operations"
+    | "Co-op / Sales"
+    | "Aquatics & Safety";
   role: string;
   organization: string;
   metric: string;
   highlights: string[];
   tools: string[];
-  photo: string;
-  photoCaption: string;
+  photos: StopPhoto[];
   accent: StopAccent;
 }
 
 // ============================================================================
-// VERIFIED EMPLOYMENT ROADMAP — All 6 roles from candidate-profile.md (2024–2026)
+// VERIFIED EMPLOYMENT ROADMAP — 7 roles (2018–2026)
 // Swap /media/pixel-background.png with real photos whenever ready
 // ============================================================================
 const ROADMAP_STOPS: RoadmapStop[] = [
@@ -40,15 +56,19 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     category: "Co-op / Sales",
     role: "Business Development Representative (BDR)",
     organization: "Monologix",
-    metric: "~$85K Projected Rev • 40+ Demos Booked",
+    metric: "$90K+ Pipelined Rev • 45 Demos Booked",
     highlights: [
-      "Generated ~$85,000 in projected revenue across 4+ closed accounts (Island Honey Wine Co., Shangri-La, Planet Bee, Riptide Watersports, plus Toronto Breeze Yachts onboarding) via outbound cold calling and email outreach.",
-      "Booked 40+ product demos (averaging 0.77 demos/day over the first 44 days, peaking at 4 demos/day, fastest booking in 1:16).",
-      "Built an AI email outreach skill, ran TAM market research across Canadian marinas/watersports/agri-tourism, led solo product demos, spotted website FAQ bugs for QA, and assisted the dev team with client onboarding.",
+      "Pipelined 6 new accounts representing an estimated $90,000+ in future revenue for SmartRez Booking, including a full start-to-finish client sale from initial cold call through solo demo and onboarding.",
+      "Placed 2,238 outbound calls with 868 connects (39% rate), booking 45 product demos (5.18% conversion), independently leading 7+ live demos, and running 3 customer onboardings.",
+      "Authored an AI-assisted Marina & Service Industry TAM report pitched to the CEO that helped launch a new marina servicing line in SmartRez, while advising the dev team on internal CRM improvements and agentic enterprise workflows.",
     ],
-    tools: ["Salesforce CRM", "AI Email Skill", "TAM Research", "Product Demos", "Client Onboarding"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "Monologix — B2B Demos & AI Outreach",
+    tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
+    photos: [
+      {
+        src: "/media/monologix.jpg",
+        caption: "Monologix — SmartRez B2B Demos & Outreach",
+      },
+    ],
     accent: {
       waypointColor: "#0891b2",
       cardBorderTop: "border-t-4 border-t-[#0891b2]",
@@ -73,8 +93,12 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       "Stepped in with calm, decisive leadership during live operational issues to de-escalate stressed VPs and keep cross-functional execution on track.",
     ],
     tools: ["Event Operations", "VIP Hosting", "AV & Logistics", "Crisis Leadership"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "CaseHacks — 150-Attendee Event Operations",
+    photos: [
+      {
+        src: "/media/casehacks.JPG",
+        caption: "CaseHacks — 150-Attendee Event Operations",
+      },
+    ],
     accent: {
       waypointColor: "#6d28d9",
       cardBorderTop: "border-t-4 border-t-[#6d28d9]",
@@ -99,8 +123,12 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       "Troubleshot technical and Microsoft Office workflows for 10 peer co-op students to maintain operational throughput and accuracy.",
     ],
     tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "TTI Canada / Milwaukee Tool — Demand Planning",
+    photos: [
+      {
+        src: "/media/milwaukee.jpg",
+        caption: "TTI Canada / Milwaukee Tool — Demand Planning",
+      },
+    ],
     accent: {
       waypointColor: "#dc2626",
       cardBorderTop: "border-t-4 border-t-[#dc2626]",
@@ -125,8 +153,12 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       "Designed a custom software-development lifecycle modeled after IBM subsidiary practices while upholding PIPEDA data security.",
     ],
     tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "Unity ED — 16-Person Game Dev & SDLC",
+    photos: [
+      {
+        src: "/media/UnityEd.png",
+        caption: "Unity ED — 16-Person Game Dev & SDLC",
+      },
+    ],
     accent: {
       waypointColor: "#d97706",
       cardBorderTop: "border-t-4 border-t-[#d97706]",
@@ -151,8 +183,12 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       "Delivered two IT presentations to 140+ staff (97% satisfaction rate) and improved budgeting for a $25M+ system via structured market analysis.",
     ],
     tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "City of Toronto — IT Strategic & Emergency Planning",
+    photos: [
+      {
+        src: "/media/toronto.jpeg",
+        caption: "City of Toronto — IT Strategic & Emergency Planning",
+      },
+    ],
     accent: {
       waypointColor: "#0055e5",
       cardBorderTop: "border-t-4 border-t-[#0055e5]",
@@ -177,8 +213,12 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       "Conducted valuations on two multi-million-dollar organizations using public financial records with 100% accuracy.",
     ],
     tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
-    photo: "/media/pixel-background.png",
-    photoCaption: "Amplifier Capital — Valuations & Python Scraper",
+    photos: [
+      {
+        src: "/media/amplifier.JPG",
+        caption: "Amplifier Capital — Valuations & Python Scraper",
+      },
+    ],
     accent: {
       waypointColor: "#059669",
       cardBorderTop: "border-t-4 border-t-[#059669]",
@@ -186,6 +226,42 @@ const ROADMAP_STOPS: RoadmapStop[] = [
       metricClass: "bg-[#d1fae5] border-[#34d399] text-[#065f46]",
       bulletColor: "text-[#059669]",
       photoBorder: "border-2 border-[#10b981]",
+    },
+  },
+  {
+    id: "toronto-lifeguard",
+    year: "2018–23",
+    shortLabel: "Lifeguarding",
+    period: "2018 – 2023",
+    category: "Aquatics & Safety",
+    role: "Lifeguard & Assistant Swim Instructor",
+    organization: "City of Toronto — Aquatics",
+    metric: "Niagara 2022 High Diving • 6m Depth / 10m Platform",
+    highlights: [
+      "Guarded an Olympic-sized pool requiring specialized training for 6m depth rescues and a 10m high diving platform, including guarding the Niagara 2022 Games high diving competition.",
+      "Held National Lifeguard (NLS) and Standard First Aid / CPR-C certifications while assisting with swim instruction, supporting unhappy parents and concerned patrons with calm customer service, and fostering a positive environment for attendees.",
+      "Improved staff morale by cleaning the entire staff room, setting up a refurbished toaster oven, and starting a communal snack tradition for the team.",
+    ],
+    tools: [
+      "NLS Certified",
+      "Standard First Aid / CPR-C",
+      "6m Deep-Water & 10m Platform",
+      "Customer Service",
+      "Swim Instruction",
+    ],
+    photos: [
+      {
+        src: "/media/lifeguarding.jpg",
+        caption: "City of Toronto — Olympic Pool & Niagara 2022 High Diving",
+      },
+    ],
+    accent: {
+      waypointColor: "#0284c7",
+      cardBorderTop: "border-t-4 border-t-[#0284c7]",
+      titleColor: "text-[#0c4a6e]",
+      metricClass: "bg-[#e0f2fe] border-[#38bdf8] text-[#0c4a6e]",
+      bulletColor: "text-[#0284c7]",
+      photoBorder: "border-2 border-[#0ea5e9]",
     },
   },
 ];
@@ -196,18 +272,133 @@ const CATEGORY_STYLES: Record<RoadmapStop["category"], string> = {
   Leadership: "bg-[#fef3c7] text-[#78350f] border-[#fcd34d]",
   Operations: "bg-[#ede9fe] text-[#4c1d95] border-[#c4b5fd]",
   "Co-op / Sales": "bg-[#cffafe] text-[#155e75] border-[#67e8f9]",
+  "Aquatics & Safety": "bg-[#e0f2fe] text-[#0369a1] border-[#7dd3fc]",
 };
+
+interface GalleryPhotoItem {
+  stopId: string;
+  photoIndex: number;
+  role: string;
+  organization: string;
+  period: string;
+  src: string;
+  caption: string;
+  photoBorder: string;
+}
+
+const ALL_GALLERY_ITEMS: GalleryPhotoItem[] = ROADMAP_STOPS.flatMap((stop) =>
+  stop.photos.map((photo, photoIndex) => ({
+    stopId: stop.id,
+    photoIndex,
+    role: stop.role,
+    organization: stop.organization,
+    period: stop.period,
+    src: photo.src,
+    caption: photo.caption,
+    photoBorder: stop.accent.photoBorder,
+  }))
+);
 
 export default function EmploymentPage() {
   const [selectedStopId, setSelectedStopId] = useState<string>("all");
+  const [lightbox, setLightbox] = useState<{
+    stopId: string;
+    scope: "role" | "all";
+    index: number;
+  } | null>(null);
 
   const visibleStops =
     selectedStopId === "all"
       ? ROADMAP_STOPS
       : ROADMAP_STOPS.filter((stop) => stop.id === selectedStopId);
 
+  const activeItems: GalleryPhotoItem[] = lightbox
+    ? lightbox.scope === "role"
+      ? ALL_GALLERY_ITEMS.filter((item) => item.stopId === lightbox.stopId)
+      : ALL_GALLERY_ITEMS
+    : [];
+
+  const activeIndex =
+    lightbox && activeItems.length > 0
+      ? ((lightbox.index % activeItems.length) + activeItems.length) % activeItems.length
+      : 0;
+  const activeItem = activeItems[activeIndex];
+  const activeStopRoleCount = lightbox
+    ? ROADMAP_STOPS.find((s) => s.id === lightbox.stopId)?.photos.length ?? 0
+    : 0;
+
+  const openPhotoViewer = (stop: RoadmapStop) => {
+    if (stop.photos.length > 1) {
+      setLightbox({ stopId: stop.id, scope: "role", index: 0 });
+      return;
+    }
+    const allIdx = ALL_GALLERY_ITEMS.findIndex((item) => item.stopId === stop.id);
+    setLightbox({
+      stopId: stop.id,
+      scope: "all",
+      index: allIdx >= 0 ? allIdx : 0,
+    });
+  };
+
+  const stepLightbox = (delta: number) => {
+    setLightbox((prev) => {
+      if (!prev) return prev;
+      const items =
+        prev.scope === "role"
+          ? ALL_GALLERY_ITEMS.filter((item) => item.stopId === prev.stopId)
+          : ALL_GALLERY_ITEMS;
+      if (items.length <= 1) return prev;
+      const nextIndex = (prev.index + delta + items.length) % items.length;
+      return {
+        ...prev,
+        stopId: items[nextIndex].stopId,
+        index: nextIndex,
+      };
+    });
+  };
+
+  const switchScope = (nextScope: "role" | "all") => {
+    setLightbox((prev) => {
+      if (!prev || prev.scope === nextScope || !activeItem) return prev;
+      if (nextScope === "all") {
+        const allIdx = ALL_GALLERY_ITEMS.findIndex(
+          (item) =>
+            item.stopId === activeItem.stopId &&
+            item.photoIndex === activeItem.photoIndex
+        );
+        return {
+          stopId: activeItem.stopId,
+          scope: "all",
+          index: allIdx >= 0 ? allIdx : 0,
+        };
+      }
+      return {
+        stopId: activeItem.stopId,
+        scope: "role",
+        index: activeItem.photoIndex,
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightbox(null);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepLightbox(1);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightbox]);
+
   return (
-    <div className="@container w-full bg-[#ece9d8] text-black win98-bevel p-2 space-y-2.5">
+    <div className="@container relative w-full bg-[#ece9d8] text-black win98-bevel p-2 space-y-2.5">
       {/* ================= XP ROADMAP HEADER ================= */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-[3px] text-white border border-[#003c74]"
@@ -215,7 +406,7 @@ export default function EmploymentPage() {
       >
         <div>
           <h1 className="text-sm @sm:text-base font-bold tracking-tight [text-shadow:1px_1px_1px_rgba(0,0,0,0.55)]">
-            Employment Roadmap (2024 – 2026)
+            Employment Roadmap (2018 – 2026)
           </h1>
           <p className="text-[11px] text-blue-100">
             Finance, IT &amp; Automation, Engineering Leadership, Operations &amp; B2B Tech Sales
@@ -336,20 +527,43 @@ export default function EmploymentPage() {
                     </ul>
 
                     {/* Job Photo Area */}
-                    <div className="w-full @md:w-44 shrink-0 win98-bevel bg-[#d4d0c8] p-1.5 flex flex-col gap-1">
-                      <div
-                        className={`win98-inset aspect-[4/3] w-full bg-zinc-900 overflow-hidden ${stop.accent.photoBorder}`}
-                      >
-                        <img
-                          src={stop.photo}
-                          alt={stop.photoCaption}
-                          className="w-full h-full object-cover [image-rendering:pixelated]"
-                        />
-                      </div>
-                      <span className="text-[10px] text-center text-zinc-800 font-medium leading-tight">
-                        {stop.photoCaption}
-                      </span>
-                    </div>
+                    {(() => {
+                      const leadPhoto = stop.photos[0];
+                      const isPixelPlaceholder = leadPhoto.src.includes("pixel-background");
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => openPhotoViewer(stop)}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          aria-label={`Expand photo for ${stop.organization}: ${leadPhoto.caption}`}
+                          className="group cursor-pointer text-left w-full @md:w-64 @lg:w-72 shrink-0 win98-bevel bg-[#d4d0c8] hover:bg-[#dedad2] p-1.5 flex flex-col gap-1.5 transition-colors"
+                        >
+                          <div
+                            className={`relative win98-inset aspect-[4/3] w-full bg-zinc-900 overflow-hidden ${stop.accent.photoBorder}`}
+                          >
+                            <img
+                              src={leadPhoto.src}
+                              alt={leadPhoto.caption}
+                              className={`w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03] ${
+                                isPixelPlaceholder ? "[image-rendering:pixelated]" : ""
+                              }`}
+                            />
+                            <span className="pointer-events-none absolute top-1.5 right-1.5 inline-flex items-center gap-1 bg-black/75 text-white px-1.5 py-0.5 text-[10px] font-semibold opacity-85 group-hover:opacity-100 transition-opacity">
+                              <HiMagnifyingGlassPlus className="w-3 h-3" />
+                              Expand
+                            </span>
+                            {stop.photos.length > 1 && (
+                              <span className="pointer-events-none absolute bottom-1.5 right-1.5 bg-[#0a246a]/90 text-white border border-white/40 px-1.5 py-0.5 text-[10px] font-bold">
+                                +{stop.photos.length - 1} more ({stop.photos.length})
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-center text-zinc-800 font-medium leading-tight">
+                            {leadPhoto.caption}
+                          </span>
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1">
@@ -372,10 +586,163 @@ export default function EmploymentPage() {
       {/* ================= CLASSIC XP STATUS BAR ================= */}
       <div className="win98-inset bg-[#ece9d8] px-2.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-700">
         <span>
-          Showing {visibleStops.length} of {ROADMAP_STOPS.length} roles (2024–2026)
+          Showing {visibleStops.length} of {ROADMAP_STOPS.length} roles (2018–2026)
         </span>
         <span>Software, BI, Operations &amp; B2B Sales • Ready</span>
       </div>
+
+      {/* ================= EXPANDED PHOTO CAROUSEL MODAL ================= */}
+      {lightbox && activeItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeItem.organization} photo viewer`}
+          onClick={() => setLightbox(null)}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2 @sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl win98-bevel bg-[#ece9d8] text-black flex flex-col overflow-hidden shadow-2xl"
+          >
+            {/* Modal Title Bar */}
+            <div className="bg-[#0a246a] text-white px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold truncate">
+                  {activeItem.organization} — {activeItem.role}
+                </p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => switchScope("role")}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className={`cursor-pointer px-2 py-0.5 text-[10px] font-bold win98-bevel ${
+                    lightbox.scope === "role"
+                      ? "bg-[#ece9d8] text-black"
+                      : "bg-[#d4d0c8] text-zinc-700 hover:bg-[#e4e1d8]"
+                  }`}
+                >
+                  This Role ({activeStopRoleCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchScope("all")}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className={`cursor-pointer px-2 py-0.5 text-[10px] font-bold win98-bevel ${
+                    lightbox.scope === "all"
+                      ? "bg-[#ece9d8] text-black"
+                      : "bg-[#d4d0c8] text-zinc-700 hover:bg-[#e4e1d8]"
+                  }`}
+                >
+                  All Roles ({ALL_GALLERY_ITEMS.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  aria-label="Close photo viewer"
+                  className="cursor-pointer ml-1 w-5 h-5 win98-bevel bg-[#d4d0c8] hover:bg-[#e5534b] hover:text-white text-black flex items-center justify-center"
+                >
+                  <HiXMark className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Main Image Stage */}
+            <div className="p-2 space-y-2 bg-[#d4d0c8]">
+              <div
+                className={`relative win98-inset bg-zinc-950 flex items-center justify-center overflow-hidden ${activeItem.photoBorder}`}
+              >
+                <img
+                  src={activeItem.src}
+                  alt={activeItem.caption}
+                  className={`max-h-[55vh] w-full object-contain ${
+                    activeItem.src.includes("pixel-background")
+                      ? "[image-rendering:pixelated]"
+                      : ""
+                  }`}
+                />
+
+                {activeItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => stepLightbox(-1)}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      aria-label="Previous photo"
+                      className="cursor-pointer absolute left-2 top-1/2 -translate-y-1/2 win98-bevel bg-[#ece9d8]/90 hover:bg-white text-black px-2 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                    >
+                      <HiChevronDoubleLeft className="w-3.5 h-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepLightbox(1)}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      aria-label="Next photo"
+                      className="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 win98-bevel bg-[#ece9d8]/90 hover:bg-white text-black px-2 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                    >
+                      Next
+                      <HiChevronDoubleRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Caption & Period Bar */}
+              <div className="win98-inset bg-[#f9f8f4] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-zinc-900">
+                  {activeItem.caption}
+                </span>
+                <span className="text-zinc-600 font-medium">
+                  {activeItem.period} • {activeIndex + 1} / {activeItems.length}
+                </span>
+              </div>
+
+              {/* Thumbnail Strip */}
+              {activeItems.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {activeItems.map((item, idx) => {
+                    const isCurrent = idx === activeIndex;
+                    return (
+                      <button
+                        key={`${item.stopId}-${item.photoIndex}`}
+                        type="button"
+                        onClick={() =>
+                          setLightbox((prev) =>
+                            prev
+                              ? { ...prev, stopId: item.stopId, index: idx }
+                              : prev
+                          )
+                        }
+                        onMouseDown={(e) => e.stopPropagation()}
+                        title={`${item.organization}: ${item.caption}`}
+                        className={`cursor-pointer shrink-0 w-16 h-12 p-0.5 win98-bevel transition-all ${
+                          isCurrent
+                            ? "bg-[#0a246a] ring-2 ring-[#0a246a]"
+                            : "bg-[#ece9d8] opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={item.src}
+                          alt={item.caption}
+                          className={`w-full h-full object-cover ${
+                            item.src.includes("pixel-background")
+                              ? "[image-rendering:pixelated]"
+                              : ""
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

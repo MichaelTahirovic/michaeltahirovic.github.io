@@ -148,25 +148,37 @@ export default function EducationTab() {
         </span>
       </div>
 
-      {/* ================= DEGREE OVERVIEW CARD ================= */}
-      <div className="bg-white win98-inset p-3 border-t-4 border-t-[#5b2c91] space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#e5dfd1] pb-2">
-          <div>
-            <h2 className="text-sm @sm:text-base font-bold text-[#330072]">
-              {EDUCATION.degree}
-            </h2>
-            <p className="text-xs font-semibold text-zinc-700">
-              {EDUCATION.institution} • Ontario, Canada
-            </p>
+      {/* ================= DEGREE OVERVIEW & PHOTO ================= */}
+      <div className="grid grid-cols-1 @md:grid-cols-2 gap-2.5 items-stretch">
+        <div className="min-w-0 bg-white win98-inset p-3 border-t-4 border-t-[#5b2c91] space-y-2">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#e5dfd1] pb-2">
+            <div>
+              <h2 className="text-sm @sm:text-base font-bold text-[#330072]">
+                {EDUCATION.degree}
+              </h2>
+              <p className="text-xs font-semibold text-zinc-700">
+                {EDUCATION.institution} • Ontario, Canada
+              </p>
+            </div>
+            <span className="win98-bevel bg-[#fef5d6] border border-[#e5b84b] px-2.5 py-0.5 text-[11px] font-bold text-[#6e4700]">
+              {EDUCATION.availability}
+            </span>
           </div>
-          <span className="win98-bevel bg-[#fef5d6] border border-[#e5b84b] px-2.5 py-0.5 text-[11px] font-bold text-[#6e4700]">
-            {EDUCATION.availability}
-          </span>
+
+          <p className="text-xs @sm:text-[13px] leading-relaxed text-zinc-800">
+            {EDUCATION.summary}
+          </p>
         </div>
 
-        <p className="text-xs @sm:text-[13px] leading-relaxed text-zinc-800">
-          {EDUCATION.summary}
-        </p>
+        <div className="min-w-0 win98-bevel bg-[#e3def0] p-1.5 flex">
+          <div className="win98-inset aspect-[3/2] max-h-56 w-full bg-zinc-900 overflow-hidden border-2 border-[#5b2c91]">
+            <img
+              src="/media/laurier-sign-spotlight.jpg"
+              alt="Wilfrid Laurier University campus sign"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
       </div>
 
       {/* ================= HONORS & CAMPUS LEADERSHIP ================= */}

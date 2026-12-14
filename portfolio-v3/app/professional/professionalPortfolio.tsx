@@ -40,7 +40,13 @@ interface ExperienceEntry {
   id: string;
   year: string;
   period: string;
-  category: "Co-op" | "Finance & Tech" | "Leadership" | "Operations" | "Co-op / Sales";
+  category:
+    | "Co-op"
+    | "Finance & Tech"
+    | "Leadership"
+    | "Operations"
+    | "Co-op / Sales"
+    | "Aquatics & Safety";
   role: string;
   organization: string;
   metric: string;
@@ -97,7 +103,7 @@ const PROFILE = {
   keyMetrics: [
     { value: "98%", label: "Export Pipeline Speedup", context: "City of Toronto (30 min → 30 sec)" },
     { value: "4h → 30s", label: "Warehouse Automation", context: "TTI Canada / Milwaukee Tool" },
-    { value: "~$85K", label: "Projected B2B Revenue", context: "40+ demos booked at Monologix" },
+    { value: "$90K+", label: "Pipelined B2B Revenue", context: "45 demos booked across 2,238 calls at Monologix" },
     { value: "16-Person", label: "Engineering Team Led", context: "Unity ED SDLC & Agile rollout" },
   ],
 };
@@ -110,15 +116,15 @@ const EXPERIENCE: ExperienceEntry[] = [
     category: "Co-op / Sales",
     role: "Business Development Representative (BDR)",
     organization: "Monologix",
-    metric: "~$85K Projected Rev • 40+ Demos Booked",
+    metric: "$90K+ Pipelined Rev • 45 Demos Booked",
     highlights: [
-      "Generated ~$85,000 in projected revenue across 4+ closed accounts (Island Honey Wine Co., Shangri-La, Planet Bee, Riptide Watersports, plus Toronto Breeze Yachts onboarding) via outbound cold calling and email outreach.",
-      "Booked 40+ product demos (averaging 0.77 demos/day over the first 44 days, peaking at 4 demos/day, fastest booking in 1:16).",
-      "Built an AI email outreach skill, ran TAM market research across Canadian marinas/watersports/agri-tourism, led solo product demos, spotted website FAQ bugs for QA, and assisted the dev team with client onboarding.",
+      "Pipelined 6 new accounts representing an estimated $90,000+ in future revenue for SmartRez Booking, including a full start-to-finish client sale from initial cold call through solo demo and onboarding.",
+      "Placed 2,238 outbound calls with 868 connects (39% rate), booking 45 product demos (5.18% conversion), independently leading 7+ live demos, and running 3 customer onboardings.",
+      "Authored an AI-assisted Marina & Service Industry TAM report pitched to the CEO that helped launch a new marina servicing line in SmartRez, while advising the dev team on internal CRM improvements and agentic enterprise workflows.",
     ],
-    tools: ["Salesforce CRM", "AI Email Skill", "TAM Research", "Product Demos", "Client Onboarding"],
+    tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
     photo: "/media/pixel-background.png",
-    photoCaption: "Monologix — B2B Demos & AI Outreach",
+    photoCaption: "Monologix — SmartRez B2B Demos & Outreach",
     accentHex: "#0891b2",
   },
   {
@@ -211,6 +217,30 @@ const EXPERIENCE: ExperienceEntry[] = [
     photoCaption: "Amplifier Capital — Valuations & Python Scraper",
     accentHex: "#047857",
   },
+  {
+    id: "toronto-lifeguard",
+    year: "2018–23",
+    period: "2018 – 2023",
+    category: "Aquatics & Safety",
+    role: "Lifeguard & Assistant Swim Instructor",
+    organization: "City of Toronto — Aquatics",
+    metric: "Niagara 2022 High Diving • 6m Depth / 10m Platform",
+    highlights: [
+      "Guarded an Olympic-sized pool requiring specialized training for 6m depth rescues and a 10m high diving platform, including guarding the Niagara 2022 Games high diving competition.",
+      "Held National Lifeguard (NLS) and Standard First Aid / CPR-C certifications while assisting with swim instruction, supporting unhappy parents and concerned patrons with calm customer service, and fostering a positive environment for attendees.",
+      "Improved staff morale by cleaning the entire staff room, setting up a refurbished toaster oven, and starting a communal snack tradition for the team.",
+    ],
+    tools: [
+      "NLS Certified",
+      "Standard First Aid / CPR-C",
+      "6m Deep-Water & 10m Platform",
+      "Customer Service",
+      "Swim Instruction",
+    ],
+    photo: "/media/lifeguarding.jpg",
+    photoCaption: "City of Toronto — Olympic Pool & Niagara 2022 High Diving",
+    accentHex: "#0284c7",
+  },
 ];
 
 const EXPERIENCE_FILTERS: readonly ("All" | ExperienceEntry["category"])[] = [
@@ -220,6 +250,7 @@ const EXPERIENCE_FILTERS: readonly ("All" | ExperienceEntry["category"])[] = [
   "Leadership",
   "Operations",
   "Co-op / Sales",
+  "Aquatics & Safety",
 ];
 
 const PROJECTS: ProjectEntry[] = [
@@ -827,7 +858,7 @@ export default function ProfessionalPortfolio() {
 
         {/* ================= 01 // EMPLOYMENT & EXPERIENCE ================= */}
         <section id="experience" className="scroll-mt-20">
-          <SectionIndex index="01 // EXPERIENCE" title="Employment History (2024 – 2026)" />
+          <SectionIndex index="01 // EXPERIENCE" title="Employment History (2018 – 2026)" />
 
           {/* Category Filter Strip */}
           <div className="flex flex-wrap items-center gap-1.5 mb-6 bg-white p-2">
@@ -899,7 +930,11 @@ export default function ProfessionalPortfolio() {
                         <img
                           src={stop.photo}
                           alt={stop.photoCaption}
-                          className="w-full h-full object-cover [image-rendering:pixelated]"
+                          className={`w-full h-full object-cover ${
+                            stop.photo.includes("pixel-background")
+                              ? "[image-rendering:pixelated]"
+                              : ""
+                          }`}
                         />
                       </div>
                       <p className="mt-1.5 px-1 text-xs text-[#434c5e] leading-tight">

@@ -86,7 +86,7 @@ const LINKEDIN_PROFILE = {
       role: "Business Development Representative (BDR)",
       company: "Monologix",
       period: "Sep 2026 – Present",
-      highlight: "~$85K projected revenue • 40+ product demos booked",
+      highlight: "$90K+ pipelined revenue • 45 demos booked • 7+ live demos led",
     },
     {
       role: "VP of Operations",

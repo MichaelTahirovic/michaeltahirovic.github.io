@@ -129,6 +129,13 @@ const APPS: readonly AppEntry[] = [
     action: { type: "tab", tabId: "tab-8" },
   },
   {
+    name: "Reviews",
+    aliases: ["reviews", "review", "guestbook", "stars", "tab-9"],
+    kind: "Desktop App",
+    description: "Global visitor reviews & 5-star guestbook",
+    action: { type: "tab", tabId: "tab-9" },
+  },
+  {
     name: "Instagram",
     aliases: ["instagram", "ig", "tab-instagram"],
     kind: "Tray App",

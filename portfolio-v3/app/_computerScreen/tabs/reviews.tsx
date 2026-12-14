@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import type { ReviewItem } from "@/app/api/reviews/route";
+import type { ReviewItem } from "@/app/_computerScreen/types/reviews";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
 
 const AVATAR_COLORS = [
   "#0054e3",
@@ -69,6 +70,18 @@ async function resizeAvatarToDataUrl(file: File): Promise<string> {
   }
 }
 
+async function readJsonSafely<T>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return null;
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,8 +107,12 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch("/api/reviews", { cache: "no-store" });
-      const data = (await res.json()) as { reviews?: ReviewItem[]; error?: string };
+      const res = await fetch(apiUrl("/api/reviews"), { cache: "no-store" });
+      const data = await readJsonSafely<{ reviews?: ReviewItem[]; error?: string }>(res);
+      if (!data) {
+        setReviews([]);
+        throw new Error("Reviews backend is not connected yet.");
+      }
       if (!res.ok) {
         throw new Error(data.error || "Unable to load reviews.");
       }
@@ -197,7 +214,7 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
     setFormError(null);
 
     try {
-      const res = await fetch("/api/reviews", {
+      const res = await fetch(apiUrl("/api/reviews"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -208,7 +225,10 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
           avatarColor: previewColor,
         }),
       });
-      const data = (await res.json()) as { review?: ReviewItem; error?: string };
+      const data = await readJsonSafely<{ review?: ReviewItem; error?: string }>(res);
+      if (!data) {
+        throw new Error("Reviews backend is not connected yet.");
+      }
       if (!res.ok || !data.review) {
         throw new Error(data.error || "Could not post review.");
       }

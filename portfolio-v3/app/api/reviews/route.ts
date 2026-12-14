@@ -1,16 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-
-export interface ReviewItem {
-  id: string;
-  name: string;
-  rating: 5;
-  message: string;
-  avatarDataUrl: string | null;
-  avatarColor: string;
-  createdAt: string;
-}
+import type { ReviewItem } from "@/app/_computerScreen/types/reviews";
 
 const AVATAR_COLORS = [
   "#0054e3",

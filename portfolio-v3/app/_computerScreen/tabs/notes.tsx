@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
 
 interface NotePayload {
   text: string;
@@ -36,7 +37,7 @@ const formatPostDateTime = (iso: string): string => {
 
 export default function NotesPage({ isOpen }: NotesPageProps) {
   const [note, setNote] = useState<NotePayload | null>(null);
-  const [profileUrl, setProfileUrl] = useState<string>("");
+  const [profileUrl, setProfileUrl] = useState<string>("https://www.threads.net/@sturdymikee");
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isFetchingRef = useRef(false);
@@ -47,10 +48,13 @@ export default function NotesPage({ isOpen }: NotesPageProps) {
     setIsLoading(true);
 
     try {
-      const url = forceRefresh
+      const path = forceRefresh
         ? `/api/note-of-the-day?t=${Date.now()}`
         : "/api/note-of-the-day";
-      const res = await fetch(url, forceRefresh ? { cache: "no-store" } : undefined);
+      const res = await fetch(
+        apiUrl(path),
+        forceRefresh ? { cache: "no-store" } : undefined
+      );
       const data = (await res.json()) as NoteApiResponse;
 
       if (typeof data.profileUrl === "string") {

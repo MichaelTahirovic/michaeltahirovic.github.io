@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated build-time Threads snapshot for static export
+/public/note-of-the-day.json

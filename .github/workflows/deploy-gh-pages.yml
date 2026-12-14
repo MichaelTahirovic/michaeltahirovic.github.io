@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - basic-site
+  schedule:
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -36,10 +38,18 @@ jobs:
         working-directory: portfolio-v3
         run: npm ci
 
+      - name: Fetch latest Note of the Day snapshot
+        working-directory: portfolio-v3
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+        run: node scripts/fetch-note-of-the-day.mjs
+
       - name: Build static export from portfolio-v3
         working-directory: portfolio-v3
         env:
           STATIC_EXPORT: "true"
+          NEXT_PUBLIC_STATIC_EXPORT: "true"
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
         run: |
           rm -rf app/api

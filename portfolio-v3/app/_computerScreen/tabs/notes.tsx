@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
+import { API_BASE_URL, apiUrl } from "@/app/_computerScreen/utils/apiBase";
 
 interface NotePayload {
   text: string;
@@ -35,9 +35,68 @@ const formatPostDateTime = (iso: string): string => {
   }).format(parsed);
 };
 
+const DEFAULT_PROFILE_URL = "https://www.threads.net/@sturdymikee";
+
+async function readJsonResponse<T>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return null;
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchNoteOfTheDay(forceRefresh: boolean): Promise<NoteApiResponse> {
+  const snapshotPath = forceRefresh
+    ? `/note-of-the-day.json?t=${Date.now()}`
+    : "/note-of-the-day.json";
+  const useStaticSnapshotOnly =
+    process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" && !API_BASE_URL;
+
+  if (!useStaticSnapshotOnly) {
+    try {
+      const apiPath = forceRefresh
+        ? `/api/note-of-the-day?t=${Date.now()}`
+        : "/api/note-of-the-day";
+      const res = await fetch(
+        apiUrl(apiPath),
+        forceRefresh ? { cache: "no-store" } : undefined
+      );
+      const data = await readJsonResponse<NoteApiResponse>(res);
+      if (data && (data.note || data.configured || res.ok)) {
+        return data;
+      }
+    } catch {
+      // Fall back to static snapshot below
+    }
+  }
+
+  try {
+    const res = await fetch(
+      snapshotPath,
+      forceRefresh ? { cache: "no-store" } : undefined
+    );
+    const data = await readJsonResponse<NoteApiResponse>(res);
+    if (res.ok && data) {
+      return data;
+    }
+  } catch {
+    // Ignore snapshot fetch error
+  }
+
+  return {
+    configured: false,
+    note: null,
+    profileUrl: DEFAULT_PROFILE_URL,
+  };
+}
+
 export default function NotesPage({ isOpen }: NotesPageProps) {
   const [note, setNote] = useState<NotePayload | null>(null);
-  const [profileUrl, setProfileUrl] = useState<string>("https://www.threads.net/@sturdymikee");
+  const [profileUrl, setProfileUrl] = useState<string>(DEFAULT_PROFILE_URL);
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const isFetchingRef = useRef(false);
@@ -48,16 +107,8 @@ export default function NotesPage({ isOpen }: NotesPageProps) {
     setIsLoading(true);
 
     try {
-      const path = forceRefresh
-        ? `/api/note-of-the-day?t=${Date.now()}`
-        : "/api/note-of-the-day";
-      const res = await fetch(
-        apiUrl(path),
-        forceRefresh ? { cache: "no-store" } : undefined
-      );
-      const data = (await res.json()) as NoteApiResponse;
-
-      if (typeof data.profileUrl === "string") {
+      const data = await fetchNoteOfTheDay(forceRefresh);
+      if (typeof data.profileUrl === "string" && data.profileUrl) {
         setProfileUrl(data.profileUrl);
       }
       setNote(data.note ?? null);
@@ -71,10 +122,28 @@ export default function NotesPage({ isOpen }: NotesPageProps) {
   }, []);
 
   useEffect(() => {
-    if (isOpen && !hasLoaded) {
-      void loadNote(false);
-    }
-  }, [isOpen, hasLoaded, loadNote]);
+    if (!isOpen || hasLoaded) return;
+    let cancelled = false;
+
+    fetchNoteOfTheDay(false)
+      .then((data) => {
+        if (cancelled) return;
+        if (typeof data.profileUrl === "string" && data.profileUrl) {
+          setProfileUrl(data.profileUrl);
+        }
+        setNote(data.note ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setNote(null);
+      })
+      .finally(() => {
+        if (!cancelled) setHasLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, hasLoaded]);
 
   const formattedDate = note?.timestamp ? formatPostDateTime(note.timestamp) : "";
   const viewMoreHref = note?.viewMoreUrl || profileUrl;
@@ -109,7 +178,7 @@ export default function NotesPage({ isOpen }: NotesPageProps) {
         onMouseDown={(e) => e.stopPropagation()}
         className="flex-1 min-h-0 bg-white border-2 border-t-[#808080] border-l-[#808080] border-r-white border-b-white overflow-y-auto scrollbar-retro p-2.5 flex flex-col gap-2"
       >
-        {!hasLoaded && isLoading ? (
+        {!hasLoaded ? (
           <p className="text-[11px] font-mono italic text-[#6b7280]">
             *** Connecting to room...
           </p>

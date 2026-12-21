@@ -1282,7 +1282,7 @@ export default function OsScreen({
                 <div key="f" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-5")}
-                    source="/media/consoleIcon.svg"
+                    source="/media/consoleicon.png"
                     appName="Console"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1294,7 +1294,7 @@ export default function OsScreen({
                 <div key="g" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-6")}
-                    source="/media/recordPlayerIcon.svg"
+                    source="/media/recordplayericon.png"
                     appName="Record Player"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1306,7 +1306,7 @@ export default function OsScreen({
                 <div key="h" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-7")}
-                    source="/media/notesIcon.svg"
+                    source="/media/notesicon.png"
                     appName="Notes"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1318,7 +1318,7 @@ export default function OsScreen({
                 <div key="i" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-8")}
-                    source="/media/recycleBinIcon.svg"
+                    source="/media/recyclebinicon.png"
                     appName="Recycle Bin"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1330,7 +1330,7 @@ export default function OsScreen({
                 <div key="j" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-9")}
-                    source="/media/reviewsIcon.svg"
+                    source="/media/reviewsicon.png"
                     appName="Reviews"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}

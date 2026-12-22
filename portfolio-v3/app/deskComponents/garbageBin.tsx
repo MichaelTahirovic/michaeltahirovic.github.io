@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createUnderDeskWorld,
   releaseGrab,
@@ -18,6 +18,21 @@ const PAPER_BALL_SRCS = [
   "/media/desk/paperball3.png",
 ] as const;
 
+function isWorldSettled(world: UnderDeskWorld): boolean {
+  if (world.grab !== null) return false;
+  const { bin, balls } = world;
+  if (Math.hypot(bin.vx, bin.vy) >= 2 || Math.abs(bin.omega) >= 0.02) {
+    return false;
+  }
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    if (Math.hypot(b.vx, b.vy) >= 2 || Math.abs(b.omega) >= 0.02) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export default function GarbageBin({ isActive }: { isActive: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const binBackRef = useRef<HTMLDivElement>(null);
@@ -27,7 +42,13 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
   const worldRef = useRef<UnderDeskWorld | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
+  const settledFramesRef = useRef<number>(0);
+  const isActiveRef = useRef<boolean>(isActive);
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
 
   useEffect(() => {
     if (!isDragging) return;
@@ -38,7 +59,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     };
   }, [isDragging]);
 
-  const applyWorldToDom = (world: UnderDeskWorld) => {
+  const applyWorldToDom = useCallback((world: UnderDeskWorld) => {
     const { bin, balls } = world;
     const binX = bin.x - bin.width * bin.comFracX;
     const binY = bin.y - bin.height * bin.comFracY;
@@ -69,7 +90,42 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
       el.style.height = `${ball.renderH.toFixed(2)}px`;
       el.style.transform = `translate3d(${(ball.x - ball.renderW / 2).toFixed(2)}px, ${(ball.y - ball.renderH / 2).toFixed(2)}px, 0) rotate(${ball.angle.toFixed(4)}rad)`;
     }
-  };
+  }, []);
+
+  const wakePhysicsLoop = useCallback(() => {
+    if (!isActiveRef.current || !worldRef.current) return;
+    settledFramesRef.current = 0;
+    if (rafRef.current !== null) return;
+
+    lastTimeRef.current = performance.now();
+    const tick = (now: number) => {
+      const activeWorld = worldRef.current;
+      if (!activeWorld || !isActiveRef.current) {
+        rafRef.current = null;
+        return;
+      }
+
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastTimeRef.current) / 1000));
+      lastTimeRef.current = now;
+
+      stepUnderDeskWorld(activeWorld, dt);
+      applyWorldToDom(activeWorld);
+
+      if (isWorldSettled(activeWorld)) {
+        settledFramesRef.current += 1;
+        if (settledFramesRef.current >= 20) {
+          rafRef.current = null;
+          return;
+        }
+      } else {
+        settledFramesRef.current = 0;
+      }
+
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [applyWorldToDom]);
 
   // Initialize world and listen for container resizes
   useEffect(() => {
@@ -92,6 +148,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
         el.offsetHeight || window.innerHeight
       );
       applyWorldToDom(activeWorld);
+      wakePhysicsLoop();
     };
 
     window.addEventListener("resize", handleResize);
@@ -102,9 +159,9 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
         rafRef.current = null;
       }
     };
-  }, []);
+  }, [applyWorldToDom, wakePhysicsLoop]);
 
-  // Run physics loop only while the under-desk view is active
+  // Wake physics loop when entering under-desk view; pause when leaving
   useEffect(() => {
     if (!isActive) {
       if (rafRef.current !== null) {
@@ -122,28 +179,16 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     const world = worldRef.current;
     if (world) {
       applyWorldToDom(world);
+      wakePhysicsLoop();
     }
 
-    lastTimeRef.current = performance.now();
-    const tick = (now: number) => {
-      const activeWorld = worldRef.current;
-      if (!activeWorld) return;
-      const dt = Math.min(0.033, Math.max(0.001, (now - lastTimeRef.current) / 1000));
-      lastTimeRef.current = now;
-
-      stepUnderDeskWorld(activeWorld, dt);
-      applyWorldToDom(activeWorld);
-      rafRef.current = window.requestAnimationFrame(tick);
-    };
-
-    rafRef.current = window.requestAnimationFrame(tick);
     return () => {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
     };
-  }, [isActive]);
+  }, [isActive, applyWorldToDom, wakePhysicsLoop]);
 
   const toWorldPoint = (clientX: number, clientY: number) => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -187,6 +232,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     e.stopPropagation();
     const pt = toWorldPoint(e.clientX, e.clientY);
     startBinGrab(world, pt.x, pt.y);
+    wakePhysicsLoop();
     attachWindowDragListeners();
   };
 
@@ -198,6 +244,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
       e.stopPropagation();
       const pt = toWorldPoint(e.clientX, e.clientY);
       startBallGrab(world, index, pt.x, pt.y);
+      wakePhysicsLoop();
       attachWindowDragListeners();
     };
 
@@ -216,6 +263,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
           src="/media/desk/garbagebin.png"
           alt=""
           draggable={false}
+          decoding="async"
           className="w-full h-full object-contain pointer-events-none select-none"
         />
       </div>
@@ -243,6 +291,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
           alt={`Crumpled paper ball ${index + 1}`}
           draggable={false}
           onPointerDown={handleBallPointerDown(index)}
+          decoding="async"
           className="absolute top-0 left-0 z-20 object-contain will-change-transform pointer-events-auto cursor-grab active:cursor-grabbing touch-none select-none"
         />
       ))}

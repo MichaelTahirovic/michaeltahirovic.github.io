@@ -367,3 +367,55 @@ body {
 .welcome-bubble-pop {
   animation: welcome-bubble-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
+
+@keyframes room-lamp-ambience {
+  0% {
+    opacity: 0.94;
+  }
+  18% {
+    opacity: 1;
+  }
+  37% {
+    opacity: 0.87;
+  }
+  54% {
+    opacity: 0.96;
+  }
+  71% {
+    opacity: 0.85;
+  }
+  86% {
+    opacity: 0.98;
+  }
+  100% {
+    opacity: 0.94;
+  }
+}
+
+@keyframes room-crt-flicker {
+  0% {
+    opacity: 0.96;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.91;
+  }
+  75% {
+    opacity: 0.98;
+  }
+  100% {
+    opacity: 0.96;
+  }
+}
+
+.room-lamp-ambience {
+  animation: room-lamp-ambience 3.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.room-crt-flicker {
+  animation: room-crt-flicker 0.48s ease-in-out infinite;
+  will-change: opacity;
+}

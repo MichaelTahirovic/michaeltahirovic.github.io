@@ -8,6 +8,7 @@ import DeskSpeakers from "./deskSpeakers";
 import DeskWhiteboard from "./deskWhiteboard";
 import FalloutPoster from "./falloutPoster";
 import StarWarsPoster from "./starWarsPoster";
+import TableLamp from "./tableLamp";
 
 export interface DeskHandle {
   onZoomedCursorMove: (offsetX: number, offsetY: number) => void;
@@ -34,18 +35,20 @@ const Desk = forwardRef<DeskHandle, { isZoomedOut: boolean }>(function Desk(
           <DeskWhiteboard />
         </div>
       </div>
-      <div className="absolute bottom-0 w-full h-[40vh]">
+      <div className="absolute bottom-0 w-full h-[40vh] overflow-hidden">
         <img
           src="/media/desk/highResWood.png"
           alt=""
           aria-hidden="true"
           draggable={false}
+          decoding="async"
           className="w-full h-full"
         />
       </div>
-      <div className="pointer-events-none select-none absolute inset-0 overflow-hidden transition-opacity duration-300 ease-in-out">
+      <div className="pointer-events-none select-none absolute inset-0 overflow-hidden">
         <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
           <DeskSpeakers />
+          <TableLamp />
           <CoffeeCups />
           <DeskKeyboard />
           <DeskMouse ref={deskMouseRef} isZoomedOut={isZoomedOut} />

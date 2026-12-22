@@ -6,6 +6,10 @@ import OsScreen from "./_computerScreen/osScreen";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
 import DeskPanToggle from "./deskComponents/deskPanToggle";
 import DeskShelf from "./deskComponents/deskShelf";
+import {
+  RoomLightAtmosphere,
+  RoomLightingProvider,
+} from "./deskComponents/roomLighting";
 import UnderDesk from "./deskComponents/underDesk";
 
 type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
@@ -155,6 +159,7 @@ export default function Home() {
   // Handler for escaping matrix
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [isUnderDesk, setIsUnderDesk] = useState(false);
+  const [isLampOn, setIsLampOn] = useState(true);
   const [zoomScale, setZoomScale] = useState(1);
   const [powerState, setPowerState] = useState<MonitorPowerState>("on");
   const [bootCycle, setBootCycle] = useState(0);
@@ -375,6 +380,7 @@ export default function Home() {
   };
 
   const isMonitorOff = powerState === "off" || powerState === "turning-off";
+  const isCrtLightOn = powerState === "on" || powerState === "turning-on";
 
   return (
     <>
@@ -399,7 +405,12 @@ export default function Home() {
         }}
         >  
           {/* Viewport container for vertical desk/under-desk pan */}
-          <div className="relative w-screen h-screen overflow-hidden bg-blue-900">
+          <RoomLightingProvider
+            isLampOn={isLampOn}
+            isCrtOn={isCrtLightOn}
+            isZoomedOut={isZoomedOut}
+            onToggleLamp={() => setIsLampOn((prev) => !prev)}
+          >
             <div
               className={`relative w-screen h-[200vh] transition-transform duration-[950ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${
                 isUnderDesk ? "-translate-y-[100vh]" : "translate-y-0"
@@ -407,7 +418,14 @@ export default function Home() {
             >
               {/* page container (must have for zoom to work) */}
               <div className="relative flex flex-row justify-center w-screen h-screen bg-blue-900">
-            <img src="/media/desk/blueWall.png" className="absolute z-0 w-full h-[60vh] opacity-5"/>
+                <img
+                  src="/media/desk/blueWall.png"
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  decoding="async"
+                  className="absolute z-0 w-full h-[60vh] opacity-5"
+                />
             <div>
               {/* Desk */}
               <Desk ref={deskRef} isZoomedOut={isZoomedOut} />
@@ -481,6 +499,7 @@ export default function Home() {
                         src="/media/desk/crtMonitor.png"
                         alt="CRT Monitor"
                         draggable={false}
+                        decoding="async"
                         className="w-full h-full pointer-events-none select-none"
                       />
                       <button
@@ -504,6 +523,7 @@ export default function Home() {
                   </div>
                 </div>
               </TransformComponent>
+              <RoomLightAtmosphere />
             </div>
               </div>
               <UnderDesk isUnderDesk={isUnderDesk} />
@@ -514,7 +534,7 @@ export default function Home() {
                 onToggle={() => setIsUnderDesk((prev) => !prev)}
               />
             )}
-          </div>
+          </RoomLightingProvider>
       </TransformWrapper>
     </>
   );

@@ -5,7 +5,8 @@ export default function RockBandGuitar() {
       alt=""
       aria-hidden="true"
       draggable={false}
-      className="absolute top-[50vh] left-[76%] -translate-x-1/2 -translate-y-1/2 -rotate-[60deg] w-[120vh] h-auto max-w-none object-contain pointer-events-none select-none drop-shadow-bottom"
+      decoding="async"
+      className="absolute top-[50vh] left-[76%] -translate-x-1/2 -translate-y-1/2 -rotate-[60deg] w-[120vh] h-auto max-w-none object-contain pointer-events-none select-none"
     />
   );
 }

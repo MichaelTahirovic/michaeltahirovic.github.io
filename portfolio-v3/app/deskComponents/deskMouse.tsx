@@ -14,6 +14,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     const mouseAnchorRef = useRef<HTMLDivElement>(null);
     const mouseImgRef = useRef<HTMLImageElement>(null);
     const rightHandRef = useRef<HTMLImageElement>(null);
+    const cableShadowPathRef = useRef<SVGPathElement>(null);
     const cableBorderPathRef = useRef<SVGPathElement>(null);
     const cableOuterPathRef = useRef<SVGPathElement>(null);
     const cableInnerPathRef = useRef<SVGPathElement>(null);
@@ -54,6 +55,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
       const dySvg = localTy * unitsPerPx;
       const d = `M ${(92 + dxSvg).toFixed(1)} ${(40.3 + dySvg).toFixed(1)} C ${(-65 + dxSvg).toFixed(1)} ${(25 + dySvg).toFixed(1)}, ${(-140 + dxSvg * 0.25).toFixed(1)} ${(-255 + dySvg * 0.25).toFixed(1)}, -560 -355`;
 
+      cableShadowPathRef.current?.setAttribute("d", d);
       cableBorderPathRef.current?.setAttribute("d", d);
       cableOuterPathRef.current?.setAttribute("d", d);
       cableInnerPathRef.current?.setAttribute("d", d);
@@ -113,49 +115,40 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
             aria-hidden="true"
             className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
           >
-            <defs>
-              <filter
-                id="mouse-cable-shadow"
-                filterUnits="userSpaceOnUse"
-                x="-900"
-                y="-700"
-                width="1900"
-                height="1400"
-              >
-                <feDropShadow
-                  dx="0"
-                  dy="24"
-                  stdDeviation="12"
-                  floodColor="rgba(0,0,0,0.45)"
-                />
-              </filter>
-            </defs>
-            <g filter="url(#mouse-cable-shadow)">
-              <path
-                ref={cableBorderPathRef}
-                d={DEFAULT_MOUSE_CABLE_D}
-                fill="none"
-                stroke="#d6d6d693"
-                strokeWidth={13.5}
-                strokeLinecap="butt"
-              />
-              <path
-                ref={cableOuterPathRef}
-                d={DEFAULT_MOUSE_CABLE_D}
-                fill="none"
-                stroke="#1e1e21"
-                strokeWidth={8.5}
-                strokeLinecap="round"
-              />
-              <path
-                ref={cableInnerPathRef}
-                d={DEFAULT_MOUSE_CABLE_D}
-                fill="none"
-                stroke="#08080a"
-                strokeWidth={4.8}
-                strokeLinecap="round"
-              />
-            </g>
+            {/* Lightweight offset stroke shadow instead of SVG feDropShadow filter */}
+            <path
+              ref={cableShadowPathRef}
+              d={DEFAULT_MOUSE_CABLE_D}
+              transform="translate(0, 14)"
+              fill="none"
+              stroke="rgba(0,0,0,0.28)"
+              strokeWidth={10}
+              strokeLinecap="round"
+            />
+            <path
+              ref={cableBorderPathRef}
+              d={DEFAULT_MOUSE_CABLE_D}
+              fill="none"
+              stroke="#d6d6d693"
+              strokeWidth={13.5}
+              strokeLinecap="butt"
+            />
+            <path
+              ref={cableOuterPathRef}
+              d={DEFAULT_MOUSE_CABLE_D}
+              fill="none"
+              stroke="#1e1e21"
+              strokeWidth={8.5}
+              strokeLinecap="round"
+            />
+            <path
+              ref={cableInnerPathRef}
+              d={DEFAULT_MOUSE_CABLE_D}
+              fill="none"
+              stroke="#08080a"
+              strokeWidth={4.8}
+              strokeLinecap="round"
+            />
           </svg>
           <img
             ref={mouseImgRef}
@@ -163,7 +156,8 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="relative block w-full h-full object-contain will-change-transform drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
+            decoding="async"
+            className="relative block w-full h-full object-contain will-change-transform"
           />
         </div>
         <img
@@ -172,7 +166,8 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="absolute top-[calc(50%+min(23vw,30vh))] left-[78%] w-[25%] h-auto object-contain will-change-transform drop-shadow-[0_12px_12px_rgba(0,0,0,0.45)]"
+          decoding="async"
+          className="absolute top-[calc(50%+min(23vw,30vh))] left-[78%] w-[25%] h-auto object-contain will-change-transform"
         />
       </>
     );

@@ -10,6 +10,7 @@ export default function DeskShelf() {
         alt=""
         aria-hidden="true"
         draggable={false}
+        decoding="async"
         className="absolute bottom-full left-[10%] z-10 w-[21%] h-auto object-contain translate-y-[5%] pointer-events-none select-none"
       />
 
@@ -45,4 +46,3 @@ export default function DeskShelf() {
     </div>
   );
 }
-

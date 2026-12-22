@@ -141,24 +141,7 @@ export default function MessyCables() {
         aria-hidden="true"
         className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
       >
-        <defs>
-          <filter
-            id="under-desk-cable-shadow"
-            filterUnits="userSpaceOnUse"
-            x="-300"
-            y="-260"
-            width="1500"
-            height="820"
-          >
-            <feDropShadow
-              dx="0"
-              dy="5"
-              stdDeviation="4"
-              floodColor="rgba(0,0,0,0.45)"
-            />
-          </filter>
-        </defs>
-        <g filter="url(#under-desk-cable-shadow)">
+        <g>
           {UNDER_DESK_CABLES.map((cable, index) => (
             <g key={index}>
               <path
@@ -184,6 +167,7 @@ export default function MessyCables() {
         alt=""
         aria-hidden="true"
         draggable={false}
+        decoding="async"
         className="relative block w-full h-full object-contain pointer-events-none select-none"
       />
     </div>

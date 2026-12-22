@@ -234,6 +234,10 @@ body {
   font-family: var(--font-libre-baskerville), Georgia, serif;
 }
 
+.font-handwriting {
+  font-family: var(--font-handwriting), "Marker Felt", "Comic Sans MS", cursive;
+}
+
 @keyframes crt-screen-off {
   0% {
     opacity: 1;

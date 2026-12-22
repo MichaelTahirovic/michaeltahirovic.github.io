@@ -6,6 +6,7 @@ import OsScreen from "./_computerScreen/osScreen";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
 import DeskPanToggle from "./deskComponents/deskPanToggle";
 import DeskShelf from "./deskComponents/deskShelf";
+import { Preview3DProvider } from "./deskComponents/preview3D";
 import {
   RoomLightAtmosphere,
   RoomLightingProvider,
@@ -411,6 +412,7 @@ export default function Home() {
             isZoomedOut={isZoomedOut}
             onToggleLamp={() => setIsLampOn((prev) => !prev)}
           >
+            <Preview3DProvider isEnabled={isZoomedOut}>
             <div
               className={`relative w-screen h-[200vh] transition-transform duration-[950ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${
                 isUnderDesk ? "-translate-y-[100vh]" : "translate-y-0"
@@ -424,7 +426,7 @@ export default function Home() {
                   aria-hidden="true"
                   draggable={false}
                   decoding="async"
-                  className="absolute z-0 w-full h-[60vh] opacity-5"
+                  className="absolute z-0 w-full h-[60vh] opacity-10"
                 />
             <div>
               {/* Desk */}
@@ -434,13 +436,16 @@ export default function Home() {
                   <DeskShelf />
                 </div>
               </div>
-              <TransformComponent>
-                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-400 ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 bg-gray-700/0" : "delay-900 bg-gray-700"}`}>
+              <TransformComponent
+                wrapperClass={isZoomedOut ? "!pointer-events-none" : ""}
+                contentClass={isZoomedOut ? "!pointer-events-none" : ""}
+              >
+                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-400 ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 bg-gray-700/0 pointer-events-none" : "delay-900 bg-gray-700"}`}>
                   {/* Computer screen container */}
-                  <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2" : "delay-300 w-screen h-screen translate-y-0"}`}>
+                  <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2 pointer-events-none" : "delay-300 w-screen h-screen translate-y-0"}`}>
                     <div
                       style={{ filter: "url(#crt-curve)" }}
-                      className={`absolute bg-[#050608] overflow-hidden transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                      className={`absolute bg-[#050608] overflow-hidden pointer-events-auto transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
                     >
                       <div
                         className={`w-full h-full origin-center ${
@@ -534,6 +539,7 @@ export default function Home() {
                 onToggle={() => setIsUnderDesk((prev) => !prev)}
               />
             )}
+            </Preview3DProvider>
           </RoomLightingProvider>
       </TransformWrapper>
     </>

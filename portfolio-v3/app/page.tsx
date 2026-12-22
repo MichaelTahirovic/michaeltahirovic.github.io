@@ -3,6 +3,10 @@
 import { useState, useEffect, useRef } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import OsScreen from "./_computerScreen/osScreen";
+import Desk, { type DeskHandle } from "./deskComponents/desk";
+import DeskPanToggle from "./deskComponents/deskPanToggle";
+import DeskShelf from "./deskComponents/deskShelf";
+import UnderDesk from "./deskComponents/underDesk";
 
 type MonitorPowerState = "on" | "turning-off" | "off" | "turning-on";
 
@@ -10,7 +14,6 @@ const ROOM_AMBIENT_SRC = "/soundEffects/freesound_community-refrigerator-hum-587
 const ROOM_AMBIENT_VOLUME = 0.10;
 const TV_OFF_SFX_SRC = "/soundEffects/freesound_community-tv-off-39915.mp3";
 const TV_OFF_SFX_VOLUME = 0.65;
-const DEFAULT_MOUSE_CABLE_D = "M 92 40.3 C -65 25, -140 -255, -560 -355";
 
 // Set page to load with just os screen
 function DefaultLoadPosition() {
@@ -151,21 +154,14 @@ export default function Home() {
 
   // Handler for escaping matrix
   const [isZoomedOut, setIsZoomedOut] = useState(false);
+  const [isUnderDesk, setIsUnderDesk] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [powerState, setPowerState] = useState<MonitorPowerState>("on");
   const [bootCycle, setBootCycle] = useState(0);
   const zoomScaleTimerRef = useRef<number | null>(null);
   const powerTimerRef = useRef<number | null>(null);
   const isZoomedOutRef = useRef(isZoomedOut);
-  const mouseAnchorRef = useRef<HTMLDivElement>(null);
-  const mouseImgRef = useRef<HTMLImageElement>(null);
-  const rightHandRef = useRef<HTMLImageElement>(null);
-  const cableBorderPathRef = useRef<SVGPathElement>(null);
-  const cableOuterPathRef = useRef<SVGPathElement>(null);
-  const cableInnerPathRef = useRef<SVGPathElement>(null);
-  const deskMouseCurrentRef = useRef({ x: 0, y: 0 });
-  const deskMouseTargetRef = useRef({ x: 0, y: 0 });
-  const deskMouseRafRef = useRef<number | null>(null);
+  const deskRef = useRef<DeskHandle>(null);
   const roomAmbientRef = useRef<{
     ctx: AudioContext;
     gain: GainNode;
@@ -238,79 +234,9 @@ export default function Home() {
       if (powerTimerRef.current !== null) {
         window.clearTimeout(powerTimerRef.current);
       }
-      if (deskMouseRafRef.current !== null) {
-        window.cancelAnimationFrame(deskMouseRafRef.current);
-        deskMouseRafRef.current = null;
-      }
       stopRoomAmbient();
     };
   }, []);
-
-  const applyDeskMouseOffset = (tx: number, ty: number) => {
-    const rad = Math.PI / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const localTx = tx * cos - ty * sin;
-    const localTy = tx * sin + ty * cos;
-
-    if (mouseImgRef.current) {
-      mouseImgRef.current.style.transform = `translate3d(${localTx.toFixed(2)}px, ${localTy.toFixed(2)}px, 0)`;
-    }
-    if (rightHandRef.current) {
-      rightHandRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
-    }
-
-    const anchorWidth = mouseAnchorRef.current?.offsetWidth ?? 0;
-    const unitsPerPx = anchorWidth > 0 ? 572 / anchorWidth : 0;
-    const dxSvg = localTx * unitsPerPx;
-    const dySvg = localTy * unitsPerPx;
-    const d = `M ${(92 + dxSvg).toFixed(1)} ${(40.3 + dySvg).toFixed(1)} C ${(-65 + dxSvg).toFixed(1)} ${(25 + dySvg).toFixed(1)}, ${(-140 + dxSvg * 0.25).toFixed(1)} ${(-255 + dySvg * 0.25).toFixed(1)}, -560 -355`;
-
-    cableBorderPathRef.current?.setAttribute("d", d);
-    cableOuterPathRef.current?.setAttribute("d", d);
-    cableInnerPathRef.current?.setAttribute("d", d);
-  };
-
-  const handleZoomedCursorMove = (offsetX: number, offsetY: number) => {
-    if (!isZoomedOutRef.current) return;
-    deskMouseTargetRef.current = { x: offsetX, y: offsetY };
-
-    if (deskMouseRafRef.current !== null) return;
-
-    const step = () => {
-      const cur = deskMouseCurrentRef.current;
-      const target = deskMouseTargetRef.current;
-      const dx = target.x - cur.x;
-      const dy = target.y - cur.y;
-
-      if (Math.hypot(dx, dy) < 0.1) {
-        cur.x = target.x;
-        cur.y = target.y;
-        applyDeskMouseOffset(cur.x, cur.y);
-        deskMouseRafRef.current = null;
-        return;
-      }
-
-      cur.x += dx * 0.30;
-      cur.y += dy * 0.30;
-      applyDeskMouseOffset(cur.x, cur.y);
-      deskMouseRafRef.current = window.requestAnimationFrame(step);
-    };
-
-    deskMouseRafRef.current = window.requestAnimationFrame(step);
-  };
-
-  useEffect(() => {
-    if (!isZoomedOut) {
-      if (deskMouseRafRef.current !== null) {
-        window.cancelAnimationFrame(deskMouseRafRef.current);
-        deskMouseRafRef.current = null;
-      }
-      deskMouseCurrentRef.current = { x: 0, y: 0 };
-      deskMouseTargetRef.current = { x: 0, y: 0 };
-      applyDeskMouseOffset(0, 0);
-    }
-  }, [isZoomedOut]);
 
   useEffect(() => {
     const rampAmbientGain = (
@@ -439,7 +365,13 @@ export default function Home() {
 
   const handleEscape = () => {
     console.log("Escaping matrix, zooming out.");
-    setIsZoomedOut((prev) => !prev);
+    setIsZoomedOut((prev) => {
+      const next = !prev;
+      if (!next) {
+        setIsUnderDesk(false);
+      }
+      return next;
+    });
   };
 
   const isMonitorOff = powerState === "off" || powerState === "turning-off";
@@ -466,102 +398,22 @@ export default function Home() {
           }, 120);
         }}
         >  
-          {/* page container (must have for zoom to work) */}
-          <div className="absolute flex flex-row justify-center w-screen h-screen bg-blue-900">
+          {/* Viewport container for vertical desk/under-desk pan */}
+          <div className="relative w-screen h-screen overflow-hidden bg-blue-900">
+            <div
+              className={`relative w-screen h-[200vh] transition-transform duration-[950ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${
+                isUnderDesk ? "-translate-y-[100vh]" : "translate-y-0"
+              }`}
+            >
+              {/* page container (must have for zoom to work) */}
+              <div className="relative flex flex-row justify-center w-screen h-screen bg-blue-900">
             <img src="/media/desk/blueWall.png" className="absolute z-0 w-full h-[60vh] opacity-5"/>
             <div>
               {/* Desk */}
-              <div className="absolute bottom-0 w-full h-[40vh]">
-                <img src="/media/desk/highResWood.png" className="w-full h-full"/>
-              </div>
-              <div
-                className={`pointer-events-none select-none absolute inset-0 overflow-hidden transition-opacity duration-300 ease-in-out`}
-              >
+              <Desk ref={deskRef} isZoomedOut={isZoomedOut} />
+              <div className="pointer-events-none select-none absolute inset-x-0 top-0 h-[60vh] overflow-hidden">
                 <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
-                  <img
-                    src="/media/desk/keyboard.png"
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 rotate-1 w-[70%] h-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]"
-                  />
-                  <div
-                    ref={mouseAnchorRef}
-                    className="absolute top-[calc(50%+min(18.5vw,24vh))] left-[80%] -rotate-1 w-[13.75%] aspect-[572/786]"
-                  >
-                    <svg
-                      viewBox="0 0 572 786"
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
-                    >
-                      <defs>
-                        <filter
-                          id="mouse-cable-shadow"
-                          filterUnits="userSpaceOnUse"
-                          x="-900"
-                          y="-700"
-                          width="1900"
-                          height="1400"
-                        >
-                          <feDropShadow
-                            dx="0"
-                            dy="24"
-                            stdDeviation="12"
-                            floodColor="rgba(0,0,0,0.45)"
-                          />
-                        </filter>
-                      </defs>
-                      <g filter="url(#mouse-cable-shadow)">
-                        <path
-                          ref={cableBorderPathRef}
-                          d={DEFAULT_MOUSE_CABLE_D}
-                          fill="none"
-                          stroke="#d6d6d693"
-                          strokeWidth={13.5}
-                          strokeLinecap="butt"
-                        />
-                        <path
-                          ref={cableOuterPathRef}
-                          d={DEFAULT_MOUSE_CABLE_D}
-                          fill="none"
-                          stroke="#1e1e21"
-                          strokeWidth={8.5}
-                          strokeLinecap="round"
-                        />
-                        <path
-                          ref={cableInnerPathRef}
-                          d={DEFAULT_MOUSE_CABLE_D}
-                          fill="none"
-                          stroke="#08080a"
-                          strokeWidth={4.8}
-                          strokeLinecap="round"
-                        />
-                      </g>
-                    </svg>
-                    <img
-                      ref={mouseImgRef}
-                      src="/media/desk/mouse.png"
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      className="relative block w-full h-full object-contain will-change-transform drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
-                    />
-                  </div>
-                  <img
-                    src="/media/desk/lefthand.png"
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="absolute top-[calc(53%+min(22vw,28.5vh))] left-[4%] w-[25%] h-auto object-contain drop-shadow-[0_12px_12px_rgba(0,0,0,0.45)]"
-                  />
-                  <img
-                    ref={rightHandRef}
-                    src="/media/desk/righthand.png"
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="absolute top-[calc(50%+min(23vw,30vh))] left-[78%] w-[25%] h-auto object-contain will-change-transform drop-shadow-[0_12px_12px_rgba(0,0,0,0.45)]"
-                  />
+                  <DeskShelf />
                 </div>
               </div>
               <TransformComponent>
@@ -590,7 +442,9 @@ export default function Home() {
                           bootCycle={bootCycle}
                           isPoweredOff={isMonitorOff}
                           onBeforeNavigate={stopRoomAmbient}
-                          onZoomedCursorMove={handleZoomedCursorMove}
+                          onZoomedCursorMove={(offsetX, offsetY) =>
+                            deskRef.current?.onZoomedCursorMove(offsetX, offsetY)
+                          }
                         />
                       </div>
 
@@ -651,6 +505,15 @@ export default function Home() {
                 </div>
               </TransformComponent>
             </div>
+              </div>
+              <UnderDesk isUnderDesk={isUnderDesk} />
+            </div>
+            {isZoomedOut && (
+              <DeskPanToggle
+                isUnderDesk={isUnderDesk}
+                onToggle={() => setIsUnderDesk((prev) => !prev)}
+              />
+            )}
           </div>
       </TransformWrapper>
     </>

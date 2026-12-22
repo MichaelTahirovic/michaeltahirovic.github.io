@@ -97,6 +97,8 @@ export default function DeskWhiteboard() {
       height: 453,
       depth: 4,
       edgeColor: "#e6e1d6",
+      soundEffect: "/soundEffects/oxidvideos-page-flip-1-178322.mp3",
+      soundStartOffset: 0.65,
       initialRotation: { x: -4, y: 10 },
       originRect: {
         left: rect.left,

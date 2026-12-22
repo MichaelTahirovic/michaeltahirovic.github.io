@@ -18,7 +18,6 @@ export default function TableLamp() {
         className="w-full h-full object-contain pointer-events-none select-none"
       />
 
-
       {/* Inner warm bulb glint inside the shade rim when lit */}
       {isLampOn && (
         <div

@@ -37,6 +37,14 @@ export interface Preview3DItem {
   rightFace?: ReactNode;
   topFace?: ReactNode;
   bottomFace?: ReactNode;
+  /** Optional audio file path played when this 3D preview is opened. */
+  soundEffect?: string;
+  /** Playback volume in [0, 1] for soundEffect (defaults to 0.7). */
+  soundVolume?: number;
+  /** Optional start offset in seconds to skip leading silence in soundEffect. */
+  soundStartOffset?: number;
+  /** Optional delay in ms after sound playback begins before starting the 3D preview animation (defaults to 140 when soundEffect is set). */
+  soundLeadDelayMs?: number;
 }
 
 export interface Preview3DContextValue {
@@ -432,12 +440,142 @@ export function Preview3DProvider({
   children: ReactNode;
 }) {
   const [activePreview, setActivePreview] = useState<Preview3DItem | null>(null);
+  const audioCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const isEnabledRef = useRef(isEnabled);
+  const pendingOpenTimerRef = useRef<number | null>(null);
+  const openRequestIdRef = useRef(0);
 
-  const open3DPreview = useCallback((item: Preview3DItem) => {
-    setActivePreview(item);
+  const playPreviewSound = useCallback(
+    (src: string, volume = 0.7, startOffset = 0): Promise<void> => {
+      if (typeof window === "undefined") return Promise.resolve();
+      let audio = audioCacheRef.current.get(src);
+      if (!audio) {
+        audio = new Audio(src);
+        audio.preload = "auto";
+        audioCacheRef.current.set(src, audio);
+      }
+      audio.volume = clamp(volume, 0, 1);
+
+      const safeOffset = Math.max(0, startOffset);
+      const seekToStart = () => {
+        try {
+          audio.currentTime = safeOffset;
+        } catch {
+          // Ignore if metadata is not yet loaded
+        }
+      };
+
+      if (audio.readyState >= 1) {
+        seekToStart();
+      } else {
+        audio.addEventListener("loadedmetadata", seekToStart, { once: true });
+      }
+
+      const playPromise = audio.play();
+      if (!playPromise) return Promise.resolve();
+
+      return playPromise.then(
+        () => {
+          if (safeOffset > 0 && audio.currentTime < safeOffset - 0.05) {
+            seekToStart();
+          }
+        },
+        () => {}
+      );
+    },
+    []
+  );
+
+  useEffect(() => {
+    const cache = audioCacheRef.current;
+    return () => {
+      openRequestIdRef.current += 1;
+      if (pendingOpenTimerRef.current !== null) {
+        window.clearTimeout(pendingOpenTimerRef.current);
+        pendingOpenTimerRef.current = null;
+      }
+      cache.forEach((audio) => audio.pause());
+      cache.clear();
+    };
   }, []);
 
+  useEffect(() => {
+    isEnabledRef.current = isEnabled;
+    if (!isEnabled) {
+      openRequestIdRef.current += 1;
+      if (pendingOpenTimerRef.current !== null) {
+        window.clearTimeout(pendingOpenTimerRef.current);
+        pendingOpenTimerRef.current = null;
+      }
+      audioCacheRef.current.forEach((audio) => audio.pause());
+    }
+  }, [isEnabled]);
+
+  const open3DPreview = useCallback(
+    (item: Preview3DItem) => {
+      if (!isEnabledRef.current) return;
+      if (pendingOpenTimerRef.current !== null) {
+        window.clearTimeout(pendingOpenTimerRef.current);
+        pendingOpenTimerRef.current = null;
+      }
+      const requestId = ++openRequestIdRef.current;
+
+      if (!item.soundEffect) {
+        setActivePreview(item);
+        return;
+      }
+
+      const leadDelayMs = Math.max(0, item.soundLeadDelayMs ?? 140);
+      let settled = false;
+
+      const scheduleOpen = () => {
+        if (
+          settled ||
+          requestId !== openRequestIdRef.current ||
+          !isEnabledRef.current
+        ) {
+          return;
+        }
+        settled = true;
+        if (pendingOpenTimerRef.current !== null) {
+          window.clearTimeout(pendingOpenTimerRef.current);
+          pendingOpenTimerRef.current = null;
+        }
+        pendingOpenTimerRef.current = window.setTimeout(() => {
+          pendingOpenTimerRef.current = null;
+          if (requestId === openRequestIdRef.current && isEnabledRef.current) {
+            setActivePreview(item);
+          }
+        }, leadDelayMs);
+      };
+
+      pendingOpenTimerRef.current = window.setTimeout(() => {
+        pendingOpenTimerRef.current = null;
+        if (
+          !settled &&
+          requestId === openRequestIdRef.current &&
+          isEnabledRef.current
+        ) {
+          settled = true;
+          setActivePreview(item);
+        }
+      }, 450 + leadDelayMs);
+
+      void playPreviewSound(
+        item.soundEffect,
+        item.soundVolume,
+        item.soundStartOffset
+      ).finally(scheduleOpen);
+    },
+    [playPreviewSound]
+  );
+
   const close3DPreview = useCallback(() => {
+    openRequestIdRef.current += 1;
+    if (pendingOpenTimerRef.current !== null) {
+      window.clearTimeout(pendingOpenTimerRef.current);
+      pendingOpenTimerRef.current = null;
+    }
     setActivePreview(null);
   }, []);
 

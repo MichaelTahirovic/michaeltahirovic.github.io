@@ -537,6 +537,7 @@ export default function OsScreen({
   bootCycle = 0,
   isPoweredOff = false,
   onBeforeNavigate,
+  onZoomedCursorMove,
 }: {
   onMatrixEscape?: () => void;
   zoomScale?: number;
@@ -544,6 +545,7 @@ export default function OsScreen({
   bootCycle?: number;
   isPoweredOff?: boolean;
   onBeforeNavigate?: () => void;
+  onZoomedCursorMove?: (offsetX: number, offsetY: number) => void;
 }) {
   const { width, containerRef, mounted } = useContainerWidth();
   const router = useRouter();
@@ -601,6 +603,11 @@ export default function OsScreen({
     if (!screen || !cursor || !pointerCursor) return;
 
     const rect = screen.getBoundingClientRect();
+    if (isZoomedOut && e.type === "mousemove" && onZoomedCursorMove) {
+      const offsetX = (e.clientX - (rect.left + rect.width / 2)) * 0.3;
+      const offsetY = (e.clientY - (rect.top + rect.height / 2)) * 0.3;
+      onZoomedCursorMove(offsetX, offsetY);
+    }
     const scaleX = rect.width / screen.offsetWidth || 1;
     const scaleY = rect.height / screen.offsetHeight || 1;
     const x = (e.clientX - rect.left) / scaleX;

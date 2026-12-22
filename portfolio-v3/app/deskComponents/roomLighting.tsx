@@ -202,7 +202,7 @@ export function RoomLightAtmosphere() {
               aria-pressed={isLampOn}
               className={`absolute left-[58%] top-[0%] w-[42%] h-[40%] rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 ${
                 isZoomedOut
-                  ? "pointer-events-auto cursor-pointer hover:bg-amber-200/10 active:scale-[0.98]"
+                  ? "pointer-events-auto cursor-pointer active:scale-[0.98]"
                   : "pointer-events-none"
               }`}
             />

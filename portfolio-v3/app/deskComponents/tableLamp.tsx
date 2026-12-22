@@ -18,12 +18,6 @@ export default function TableLamp() {
         className="w-full h-full object-contain pointer-events-none select-none"
       />
 
-      {/* Darkens the photographed bright shade opening when the lamp is switched off */}
-      <div
-        className={`absolute left-[73%] top-[19%] w-[26%] h-[18%] -rotate-[34deg] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(8,10,14,0.92)_0%,rgba(12,14,18,0.75)_65%,transparent_100%)] transition-opacity duration-250 pointer-events-none ${
-          isLampOn ? "opacity-0" : "opacity-100"
-        }`}
-      />
 
       {/* Inner warm bulb glint inside the shade rim when lit */}
       {isLampOn && (

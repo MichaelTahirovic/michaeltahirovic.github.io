@@ -23,7 +23,7 @@ interface TabProps {
 export default function Tab({
   tabName,
   title,
-  icon = "/media/folderIcon.png",
+  icon = "/media/osScreen/folderIcon.png",
   isRoundIcon = false,
   noPadding = false,
   allowOverflow = false,

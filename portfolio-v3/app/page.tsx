@@ -388,25 +388,25 @@ export default function Home() {
         >  
           {/* page container (must have for zoom to work) */}
           <div className="absolute flex flex-row justify-center w-screen h-screen bg-blue-900">
-            <img src="media/blueWall.png" className="absolute z-0 w-full h-[60vh] opacity-5"/>
+            <img src="/media/desk/blueWall.png" className="absolute z-0 w-full h-[60vh] opacity-5"/>
             <div>
               {/* Desk */}
               <div className="absolute bottom-0 w-full h-[40vh]">
-                <img src="media/highResWood.png" className="w-full h-full"/>
+                <img src="/media/desk/highResWood.png" className="w-full h-full"/>
               </div>
               <div
                 className={`pointer-events-none select-none absolute inset-0 transition-opacity duration-300 ease-in-out`}
               >
                 <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
                   <img
-                    src="/media/keyboard.png"
+                    src="/media/desk/keyboard.png"
                     alt=""
                     aria-hidden="true"
                     draggable={false}
                     className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 rotate-1 w-[70%] h-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.45)]"
                   />
                   <img
-                    src="/media/mouse.png"
+                    src="/media/desk/mouse.png"
                     alt=""
                     aria-hidden="true"
                     draggable={false}
@@ -473,7 +473,7 @@ export default function Home() {
                       }`}
                     >
                       <img
-                        src="/media/crtMonitor.png"
+                        src="/media/desk/crtMonitor.png"
                         alt="CRT Monitor"
                         draggable={false}
                         className="w-full h-full pointer-events-none select-none"

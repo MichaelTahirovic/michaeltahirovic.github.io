@@ -11,7 +11,7 @@ const PROFILE = {
   nickname: "Michael T.",
   headline: "WAIT... YOU JUST UNLOCKED MICHAEL!!",
   subheadline: "100% AUTHENTIC SOFTWARE ENGINEER & BUSINESSMAN (NO SCAM!!)",
-  photo: "/media/mike.jpeg",
+  photo: "/media/aboutMe/mike.jpeg",
   photoBadge: "HOT NEW PROFILE!!",
   marqueeText:
     "★ CONGRATULATIONS!! YOU ARE THE 1,000,000th VISITOR!! ★ CLAIM YOUR FREE MICHAEL BIO BELOW ★ NO CREDIT CARD NEEDED ★ CERTIFIED 100% Y2K COMPLIANT ★",

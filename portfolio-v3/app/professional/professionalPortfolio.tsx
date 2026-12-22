@@ -22,7 +22,7 @@ import { stopRetroSpeakerImmediately } from "@/app/_computerScreen/utils/retroSp
  *      the generic geometric badge.
  *
  * 3. Permanent Desktop App Icon (128x128 px, crisp pixel-art PNG)
- *    - e.g. /media/professional-icon.png (replaces temporary /media/michaelfacetmp.png in osScreen.tsx)
+ *    - e.g. /media/professional-icon.png (replaces temporary /media/osScreen/michaelfacetmp.png in osScreen.tsx)
  *    - Where: Layer 1 desktop icon grid in osScreen.tsx ("Professional").
  *    - Style: Classic WinXP/early-2000s briefcase or silver-and-cobalt folio icon matching folderIcon.png.
  *
@@ -85,7 +85,7 @@ const PROFILE = {
   degreeLine: "Honours BBA / Honours BSc in Computer Science",
   university: "Wilfrid Laurier University (2022 – 2027)",
   availability: "Available for full-time roles starting September 2027",
-  headshot: "/media/TDHeadshot.JPG",
+  headshot: "/media/socials/TDHeadshot.JPG",
   summary:
     "Fifth-year Honours BBA and BSc Computer Science double-degree student at Wilfrid Laurier University focused on solution engineering, networking, and software development — especially agentic infrastructure — combining systems engineering and automation with commercial and operational execution.",
   socials: [
@@ -129,7 +129,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Authored an AI-assisted Marina & Service Industry TAM report pitched to the CEO that helped launch a new marina servicing line in SmartRez, while advising the dev team on internal CRM improvements and agentic enterprise workflows.",
     ],
     tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
-    photo: "/media/monologix.jpg",
+    photo: "/media/employment/monologix.jpg",
     photoCaption: "Monologix — SmartRez B2B Demos & Outreach",
     accentHex: "#0891b2",
   },
@@ -147,7 +147,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Stepped in with calm, decisive leadership during live operational issues to de-escalate stressed VPs and keep cross-functional execution on track.",
     ],
     tools: ["Event Operations", "VIP Hosting", "AV & Logistics", "Crisis Leadership"],
-    photo: "/media/casehacks.JPG",
+    photo: "/media/employment/casehacks.JPG",
     photoCaption: "CaseHacks — 150-Attendee Event Operations",
     accentHex: "#6d28d9",
   },
@@ -165,7 +165,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Troubleshot technical and Microsoft Office workflows for 10 peer co-op students to maintain operational throughput and accuracy.",
     ],
     tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
-    photo: "/media/milwaukee.jpg",
+    photo: "/media/employment/milwaukee.jpg",
     photoCaption: "TTI Canada / Milwaukee Tool — Demand Planning",
     accentHex: "#b91c1c",
   },
@@ -183,7 +183,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Designed a custom software-development lifecycle modeled after IBM subsidiary practices while upholding PIPEDA data security.",
     ],
     tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
-    photo: "/media/UnityEd.png",
+    photo: "/media/employment/UnityEd.png",
     photoCaption: "Unity ED — 16-Person Game Dev & SDLC",
     accentHex: "#b45309",
   },
@@ -201,7 +201,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Delivered two IT presentations to 140+ staff (97% satisfaction rate) and improved budgeting for a $25M+ system via structured market analysis.",
     ],
     tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
-    photo: "/media/toronto.jpeg",
+    photo: "/media/employment/toronto.jpeg",
     photoCaption: "City of Toronto — IT Strategic & Emergency Planning",
     accentHex: "#0f4ec8",
   },
@@ -219,7 +219,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Conducted valuations on two multi-million-dollar organizations using public financial records with 100% accuracy.",
     ],
     tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
-    photo: "/media/amplifier.JPG",
+    photo: "/media/employment/amplifier.JPG",
     photoCaption: "Amplifier Capital — Valuations & Python Scraper",
     accentHex: "#047857",
   },
@@ -243,7 +243,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Customer Service",
       "Swim Instruction",
     ],
-    photo: "/media/lifeguarding.jpg",
+    photo: "/media/employment/lifeguarding.jpg",
     photoCaption: "City of Toronto — Olympic Pool & Niagara 2022 High Diving",
     accentHex: "#0284c7",
   },
@@ -292,9 +292,9 @@ const PROJECTS: ProjectEntry[] = [
     ],
     accentHex: "#5b21b6",
     photos: [
-      { src: "/media/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
-      { src: "/media/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
-      { src: "/media/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
+      { src: "/media/projects/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
+      { src: "/media/projects/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
+      { src: "/media/projects/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
     ],
   },
   {
@@ -313,9 +313,9 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["Fedora", "Linux", "Docker", "Bash", "Jellyfin", "Tailscale VPN", "FileZilla"],
     accentHex: "#047857",
     photos: [
-      { src: "/media/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
-      { src: "/media/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
-      { src: "/media/pixel-background.png", caption: "Bash automation scripts & server health stats" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Bash automation scripts & server health stats" },
     ],
   },
   {
@@ -334,8 +334,8 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["LAN", "DHCP", "Managed Switch", "Wireshark"],
     accentHex: "#c2410c",
     photos: [
-      { src: "/media/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
-      { src: "/media/LAN2.jpg", caption: "My roommate (Corey Ferguson) working on the home LAN setup" },
+      { src: "/media/projects/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
+      { src: "/media/projects/LAN2.jpg", caption: "My roommate (Corey Ferguson) working on the home LAN setup" },
     ],
   },
   {
@@ -354,9 +354,9 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["GitHub Copilot", "TypeScript", "React"],
     accentHex: "#15803d",
     photos: [
-      { src: "/media/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
-      { src: "/media/finance2.png", caption: "Demo Accounts Page" },
-      { src: "/media/finance3.png", caption: "Demo Budgeting Page" },
+      { src: "/media/projects/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
+      { src: "/media/projects/finance2.png", caption: "Demo Accounts Page" },
+      { src: "/media/projects/finance3.png", caption: "Demo Budgeting Page" },
     ],
   },
 ];
@@ -367,7 +367,7 @@ const EDUCATION = {
   years: "2022 – 2027",
   degree: "Honours BBA / Honours BSc in Computer Science",
   availability: "Available for full-time roles starting September 2027",
-  photo: "/media/laurier-sign-spotlight.jpg",
+  photo: "/media/education/laurier-sign-spotlight.jpg",
   summary:
     "Dual-discipline Business Administration and Computer Science program combining systems engineering (Python, C++, Java, TypeScript, SQL, Linux, networking, cryptography) with commercial, financial, and operational strategy.",
   honors: [
@@ -703,7 +703,7 @@ export default function ProfessionalPortfolio() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/media/mtosLogo.svg"
+              src="/media/osScreen/mtosLogo.svg"
               alt="MTOS"
               className="h-6 w-auto shrink-0 select-none"
             />
@@ -876,7 +876,7 @@ export default function ProfessionalPortfolio() {
           >
             <div className="relative h-24 sm:h-32 w-full overflow-hidden bg-[#141820]">
               <img
-                src="/media/larpTdSpeech.jpg"
+                src="/media/socials/larpTdSpeech.jpg"
                 alt="Michael Tahirovic speaking at an event"
                 className="w-full h-full object-cover object-center opacity-70"
               />

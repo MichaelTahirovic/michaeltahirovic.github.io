@@ -14,17 +14,17 @@ const TRAY_SOCIAL_LINKS: TraySocialLink[] = [
   {
     id: "tab-instagram",
     label: "Instagram",
-    icon: "/media/instagramLogo.png",
+    icon: "/media/osScreen/instagramLogo.png",
   },
   {
     id: "tab-linkedin",
     label: "LinkedIn",
-    icon: "/media/linkedinLogo.png",
+    icon: "/media/osScreen/linkedinLogo.png",
   },
   {
     id: "tab-github",
     label: "GitHub",
-    icon: "/media/githubLogo.png",
+    icon: "/media/osScreen/githubLogo.png",
     isRoundBadge: true,
   },
 ];
@@ -146,7 +146,7 @@ function HomeButton({
       }}
       className="flex items-center justify-center shrink-0 w-16 h-16 hover:bg-gray-200/10 hover:cursor-pointer"
     >
-      <img src="/media/mtosLogo.svg" alt="Start" className="pointer-events-none select-none" />
+      <img src="/media/osScreen/mtosLogo.svg" alt="Start" className="pointer-events-none select-none" />
     </button>
   );
 }

@@ -78,9 +78,9 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#f6f0ff] border-[#c4b5fd] text-[#4c1d95]",
     },
     photos: [
-      { src: "/media/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
-      { src: "/media/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
-      { src: "/media/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
+      { src: "/media/projects/verifai3.jpeg", caption: "The Bugged n' Loaded team at SpurHacks 2025" },
+      { src: "/media/projects/verifai2.jpeg", caption: "Working hard on the VerifAI project" },
+      { src: "/media/projects/verifai1.jpeg", caption: "Frontend development and demo setup (ft. Lots of caffeine)" },
     ],
   },
   {
@@ -107,9 +107,9 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#ecfdf5] border-[#6ee7b7] text-[#065f46]",
     },
     photos: [
-      { src: "/media/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
-      { src: "/media/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
-      { src: "/media/pixel-background.png", caption: "Bash automation scripts & server health stats" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
+      { src: "/media/osScreen/pixel-background.png", caption: "Bash automation scripts & server health stats" },
     ],
   },
   {
@@ -136,8 +136,8 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#fff7ed] border-[#fdba74] text-[#9a3412]",
     },
     photos: [
-      { src: "/media/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
-      { src: "/media/LAN2.jpg", caption: "My roomate (Corey Ferguson) working on the home LAN setup" },
+      { src: "/media/projects/LAN1.jpg", caption: "Managed switch & multi-device home LAN layout" },
+      { src: "/media/projects/LAN2.jpg", caption: "My roomate (Corey Ferguson) working on the home LAN setup" },
     ],
   },
   {
@@ -164,9 +164,9 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#f0fdf4] border-[#86efac] text-[#166534]",
     },
     photos: [
-      { src: "/media/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
-      { src: "/media/finance2.png", caption: "Demo Accounts Page" },
-      { src: "/media/finance3.png", caption: "Demo Budgeting Page" },
+      { src: "/media/projects/finance1.png", caption: "Super Epic Money Budget Thing 9000 Landing Page" },
+      { src: "/media/projects/finance2.png", caption: "Demo Accounts Page" },
+      { src: "/media/projects/finance3.png", caption: "Demo Budgeting Page" },
     ],
   },
 ];

@@ -173,7 +173,7 @@ export default function EducationTab() {
         <div className="min-w-0 win98-bevel bg-[#e3def0] p-1.5 flex">
           <div className="win98-inset aspect-[3/2] max-h-56 w-full bg-zinc-900 overflow-hidden border-2 border-[#5b2c91]">
             <img
-              src="/media/laurier-sign-spotlight.jpg"
+              src="/media/education/laurier-sign-spotlight.jpg"
               alt="Wilfrid Laurier University campus sign"
               className="w-full h-full object-cover"
             />

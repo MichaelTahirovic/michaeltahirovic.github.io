@@ -68,7 +68,7 @@ export default function WelcomePopup({
 
         <div className="relative shrink-0">
           <img
-            src="/media/michaelfacetmp.png"
+            src="/media/osScreen/michaelfacetmp.png"
             alt="Michael Tahirovic"
             draggable={false}
             className="welcome-face-pop h-28 sm:h-40 w-auto object-contain select-none pointer-events-none drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]"

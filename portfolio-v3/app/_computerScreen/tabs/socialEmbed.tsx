@@ -18,21 +18,21 @@ const SOCIAL_CONFIG: Record<SocialPlatform, SocialConfig> = {
     label: "Instagram",
     handle: "@sturdyphotos",
     url: "https://www.instagram.com/sturdyphotos",
-    icon: "/media/instagramLogo.png",
+    icon: "/media/osScreen/instagramLogo.png",
     accentColor: "#c13584",
   },
   linkedin: {
     label: "LinkedIn",
     handle: "in/michaeltahirovic",
     url: "https://www.linkedin.com/in/michaeltahirovic/",
-    icon: "/media/linkedinLogo.png",
+    icon: "/media/osScreen/linkedinLogo.png",
     accentColor: "#0a66c2",
   },
   github: {
     label: "GitHub",
     handle: "@MichaelTahirovic",
     url: "https://github.com/MichaelTahirovic",
-    icon: "/media/githubLogo.png",
+    icon: "/media/osScreen/githubLogo.png",
     isRoundBadge: true,
     accentColor: "#24292f",
   },
@@ -74,8 +74,8 @@ const LINKEDIN_PROFILE = {
   headline:
     "Honours BBA & BSc Computer Science @ Wilfrid Laurier University | BDR @ Monologix | VP of Operations @ CaseHacks",
   location: "Ontario, Canada",
-  photo: "/media/TDHeadshot.JPG",
-  banner: "/media/larpTdSpeech.jpg",
+  photo: "/media/socials/TDHeadshot.JPG",
+  banner: "/media/socials/larpTdSpeech.jpg",
   currentCompany: "Monologix",
   school: "Wilfrid Laurier University",
   availability: "Available for full-time roles starting September 2027",
@@ -149,7 +149,7 @@ function LinkedInEmbedView() {
       <div className="sticky top-0 z-10 bg-white border-b border-zinc-200 px-3 py-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="/media/linkedinLogo.png"
+            src="/media/osScreen/linkedinLogo.png"
             alt="LinkedIn"
             className="w-6 h-6 object-contain shrink-0"
           />
@@ -389,7 +389,7 @@ function GitHubEmbedView({ refreshKey }: { refreshKey: number }) {
       <div className="bg-[#24292f] text-white px-4 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="/media/githubLogo.png"
+            src="/media/osScreen/githubLogo.png"
             alt=""
             className="w-6 h-6 rounded-full bg-white p-[1px] shrink-0"
           />

@@ -38,31 +38,31 @@ export const RECYCLE_BIN_DIRECTORY: FileExplorerDirectory = {
   id: "recycle-bin",
   kind: "directory",
   name: "Recycle Bin",
-  icon: "/media/recycleBinIcon.svg",
+  icon: "/media/osScreen/recyclebinicon.png",
   items: [
     {
       id: "blue-wall",
       kind: "file",
       name: "blueWall.png",
-      src: "/media/blueWall.png",
+      src: "/media/desk/blueWall.png",
     },
     {
       id: "pixel-bg",
       kind: "file",
       name: "pixel-background.png",
-      src: "/media/pixel-background.png",
+      src: "/media/osScreen/pixel-background.png",
     },
     {
       id: "homework",
       kind: "directory",
       name: "homework",
-      icon: "/media/folderIcon.png",
+      icon: "/media/osScreen/folderIcon.png",
       items: [
         {
           id: "michael-face",
           kind: "file",
           name: "michaelfacetmp.png",
-          src: "/media/michaelfacetmp.png",
+          src: "/media/osScreen/michaelfacetmp.png",
         },
       ],
     },
@@ -291,7 +291,7 @@ export default function FileExplorer({
                     <AppIcon
                       variant="icon"
                       multilineLabel
-                      source={entry.icon ?? "/media/folderIcon.png"}
+                      source={entry.icon ?? "/media/osScreen/folderIcon.png"}
                       appName={entry.name}
                       cellWidth={104}
                       iconSize={64}

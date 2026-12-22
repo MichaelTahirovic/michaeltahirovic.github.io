@@ -376,18 +376,18 @@ const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Lay
 };
 
 const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: boolean }> = {
-  "tab-1": { title: "About Me", icon: "/media/folderIcon.png" },
-  "tab-2": { title: "Projects", icon: "/media/folderIcon.png" },
-  "tab-3": { title: "Employment", icon: "/media/folderIcon.png" },
-  "tab-4": { title: "Education", icon: "/media/folderIcon.png" },
-  "tab-5": { title: "Console", icon: "/media/consoleIcon.svg" },
-  "tab-6": { title: "Record Player", icon: "/media/recordPlayerIcon.svg" },
-  "tab-7": { title: "Notes", icon: "/media/notesIcon.svg" },
-  "tab-8": { title: "Recycle Bin", icon: "/media/recycleBinIcon.svg" },
-  "tab-9": { title: "Reviews", icon: "/media/reviewsIcon.svg" },
-  "tab-instagram": { title: "Instagram", icon: "/media/instagramLogo.png" },
-  "tab-linkedin": { title: "LinkedIn", icon: "/media/linkedinLogo.png" },
-  "tab-github": { title: "GitHub", icon: "/media/githubLogo.png", isRoundBadge: true },
+  "tab-1": { title: "About Me", icon: "/media/osScreen/folderIcon.png" },
+  "tab-2": { title: "Projects", icon: "/media/osScreen/folderIcon.png" },
+  "tab-3": { title: "Employment", icon: "/media/osScreen/folderIcon.png" },
+  "tab-4": { title: "Education", icon: "/media/osScreen/folderIcon.png" },
+  "tab-5": { title: "Console", icon: "/media/osScreen/consoleicon.png" },
+  "tab-6": { title: "Record Player", icon: "/media/osScreen/recordplayericon.png" },
+  "tab-7": { title: "Notes", icon: "/media/osScreen/notesicon.png" },
+  "tab-8": { title: "Recycle Bin", icon: "/media/osScreen/recyclebinicon.png" },
+  "tab-9": { title: "Reviews", icon: "/media/osScreen/reviewsicon.png" },
+  "tab-instagram": { title: "Instagram", icon: "/media/osScreen/instagramLogo.png" },
+  "tab-linkedin": { title: "LinkedIn", icon: "/media/osScreen/linkedinLogo.png" },
+  "tab-github": { title: "GitHub", icon: "/media/osScreen/githubLogo.png", isRoundBadge: true },
 };
 
 const SOCIAL_TABS: readonly { id: string; platform: SocialPlatform }[] = [
@@ -1173,7 +1173,7 @@ export default function OsScreen({
         isPoweredOff ? "" : "os-custom-cursor "
       }os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none`}
     >
-      <img src="/media/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
+      <img src="/media/osScreen/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
       <div ref={containerRef} className="relative w-full mb-20 flex-1 overflow-hidden">
         {mounted && (
           <>
@@ -1221,7 +1221,7 @@ export default function OsScreen({
                 <div key="a" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-1")}
-                    source="/media/folderIcon.png"
+                    source="/media/osScreen/folderIcon.png"
                     appName="About Me"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1233,7 +1233,7 @@ export default function OsScreen({
                 <div key="b" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-2")}
-                    source="/media/folderIcon.png"
+                    source="/media/osScreen/folderIcon.png"
                     appName="Projects"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1245,7 +1245,7 @@ export default function OsScreen({
                 <div key="c" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-3")}}
-                    source="/media/folderIcon.png"
+                    source="/media/osScreen/folderIcon.png"
                     appName="Employment"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1257,7 +1257,7 @@ export default function OsScreen({
                 <div key="d" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-4")}}
-                    source="/media/folderIcon.png"
+                    source="/media/osScreen/folderIcon.png"
                     appName="Education"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1266,11 +1266,11 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                {/* Temporary icon asset (/media/michaelfacetmp.png); swap for a custom Y2K pixel icon when ready */}
+                {/* Temporary icon asset (/media/osScreen/michaelfacetmp.png); swap for a custom Y2K pixel icon when ready */}
                 <div key="e" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openRouteFromIcon("/professional")}
-                    source="/media/michaelfacetmp.png"
+                    source="/media/osScreen/michaelfacetmp.png"
                     appName="Professional"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1282,7 +1282,7 @@ export default function OsScreen({
                 <div key="f" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-5")}
-                    source="/media/consoleicon.png"
+                    source="/media/osScreen/consoleicon.png"
                     appName="Console"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1294,7 +1294,7 @@ export default function OsScreen({
                 <div key="g" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-6")}
-                    source="/media/recordplayericon.png"
+                    source="/media/osScreen/recordplayericon.png"
                     appName="Record Player"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1306,7 +1306,7 @@ export default function OsScreen({
                 <div key="h" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-7")}
-                    source="/media/notesicon.png"
+                    source="/media/osScreen/notesicon.png"
                     appName="Notes"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1318,7 +1318,7 @@ export default function OsScreen({
                 <div key="i" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-8")}
-                    source="/media/recyclebinicon.png"
+                    source="/media/osScreen/recyclebinicon.png"
                     appName="Recycle Bin"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1330,7 +1330,7 @@ export default function OsScreen({
                 <div key="j" className="flex items-center justify-center">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-9")}
-                    source="/media/reviewsicon.png"
+                    source="/media/osScreen/reviewsicon.png"
                     appName="Reviews"
                     cellWidth={iconGrid.cellWidth}
                     iconSize={iconGrid.iconSize}
@@ -1517,7 +1517,7 @@ export default function OsScreen({
                   <Tab
                     tabName="tab-5"
                     title="Console"
-                    icon="/media/consoleIcon.svg"
+                    icon="/media/osScreen/consoleicon.png"
                     noPadding
                     activeZ={activeZ}
                     openTabs={openTabs}
@@ -1559,7 +1559,7 @@ export default function OsScreen({
                   <Tab
                     tabName="tab-6"
                     title="Record Player"
-                    icon="/media/recordPlayerIcon.svg"
+                    icon="/media/osScreen/recordplayericon.png"
                     noPadding
                     allowOverflow
                     activeZ={activeZ}
@@ -1601,7 +1601,7 @@ export default function OsScreen({
                   <Tab
                     tabName="tab-7"
                     title="Notes"
-                    icon="/media/notesIcon.svg"
+                    icon="/media/osScreen/notesicon.png"
                     noPadding
                     activeZ={activeZ}
                     openTabs={openTabs}
@@ -1634,7 +1634,7 @@ export default function OsScreen({
                   <Tab
                     tabName="tab-8"
                     title="Recycle Bin"
-                    icon="/media/recycleBinIcon.svg"
+                    icon="/media/osScreen/recyclebinicon.png"
                     noPadding
                     activeZ={activeZ}
                     openTabs={openTabs}
@@ -1673,7 +1673,7 @@ export default function OsScreen({
                   <Tab
                     tabName="tab-9"
                     title="Reviews"
-                    icon="/media/reviewsIcon.svg"
+                    icon="/media/osScreen/reviewsicon.png"
                     activeZ={activeZ}
                     openTabs={openTabs}
                     isMinimized={minimizedTabs["tab-9"]}
@@ -1751,7 +1751,7 @@ export default function OsScreen({
       )}
       <img
         ref={cursorRef}
-        src="/media/windowsXpCursor.png"
+        src="/media/osScreen/windowsXpCursor.png"
         alt=""
         aria-hidden="true"
         style={{ opacity: 0, willChange: "transform" }}
@@ -1759,7 +1759,7 @@ export default function OsScreen({
       />
       <img
         ref={pointerCursorRef}
-        src="/media/windowsXpCursorPoint.png"
+        src="/media/osScreen/windowsXpCursorPoint.png"
         alt=""
         aria-hidden="true"
         style={{ opacity: 0, willChange: "transform" }}

@@ -45,7 +45,7 @@ interface RoadmapStop {
 
 // ============================================================================
 // VERIFIED EMPLOYMENT ROADMAP — 7 roles (2018–2026)
-// Swap /media/pixel-background.png with real photos whenever ready
+// Swap /media/osScreen/pixel-background.png with real photos whenever ready
 // ============================================================================
 const ROADMAP_STOPS: RoadmapStop[] = [
   {
@@ -65,7 +65,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
     photos: [
       {
-        src: "/media/monologix.jpg",
+        src: "/media/employment/monologix.jpg",
         caption: "Monologix — SmartRez B2B Demos & Outreach",
       },
     ],
@@ -95,7 +95,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["Event Operations", "VIP Hosting", "AV & Logistics", "Crisis Leadership"],
     photos: [
       {
-        src: "/media/casehacks.JPG",
+        src: "/media/employment/casehacks.JPG",
         caption: "CaseHacks — 150-Attendee Event Operations",
       },
     ],
@@ -125,7 +125,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["Oracle", "Power BI", "Excel VBA", "SOP Documentation"],
     photos: [
       {
-        src: "/media/milwaukee.jpg",
+        src: "/media/employment/milwaukee.jpg",
         caption: "TTI Canada / Milwaukee Tool — Demand Planning",
       },
     ],
@@ -155,7 +155,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["Agile/Scrum", "Git/GitHub", "PR Code Reviews", "Jira", "PIPEDA"],
     photos: [
       {
-        src: "/media/UnityEd.png",
+        src: "/media/employment/UnityEd.png",
         caption: "Unity ED — 16-Person Game Dev & SDLC",
       },
     ],
@@ -185,7 +185,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["Python", "Excel VBA", "SQL", "JSON", "QA Testing", "MS Access"],
     photos: [
       {
-        src: "/media/toronto.jpeg",
+        src: "/media/employment/toronto.jpeg",
         caption: "City of Toronto — IT Strategic & Emergency Planning",
       },
     ],
@@ -215,7 +215,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["Python", "BeautifulSoup", "Pandas", "DCF Valuation", "Comps Analysis"],
     photos: [
       {
-        src: "/media/amplifier.JPG",
+        src: "/media/employment/amplifier.JPG",
         caption: "Amplifier Capital — Valuations & Python Scraper",
       },
     ],
@@ -251,7 +251,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     ],
     photos: [
       {
-        src: "/media/lifeguarding.jpg",
+        src: "/media/employment/lifeguarding.jpg",
         caption: "City of Toronto — Olympic Pool & Niagara 2022 High Diving",
       },
     ],

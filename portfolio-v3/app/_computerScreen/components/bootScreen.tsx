@@ -235,7 +235,7 @@ export default function BootScreen({
       >
         <div className="flex flex-col items-center justify-center px-6 text-center">
           <img
-            src="/media/mtosLogo.svg"
+            src="/media/osScreen/mtosLogo.svg"
             alt="MTOS"
             draggable={false}
             style={getGradientMaskStyle(isLogoVisible)}

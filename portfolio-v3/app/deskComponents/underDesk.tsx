@@ -78,7 +78,7 @@ export default function UnderDesk({
         <div className="z-2">
           <MessyCables />
           <DimensionPc />
-          <RockBandGuitar />
+          <RockBandGuitar isUnderDesk={isUnderDesk} />
         </div>
         <DeskLegs />
       </div>

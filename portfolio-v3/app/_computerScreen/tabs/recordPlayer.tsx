@@ -164,6 +164,7 @@ export default function RecordPlayerPage({
   const isOpenRef = useRef(isOpen);
   const isPoweredOffRef = useRef(isPoweredOff);
   const isBootingRef = useRef(isBooting);
+  const pausedByShredRef = useRef(false);
 
   const rotationDegRef = useRef(0);
   const swapTimersRef = useRef<number[]>([]);
@@ -306,6 +307,31 @@ export default function RecordPlayerPage({
       audioActive,
     });
   }, [isZoomedOut, isPlaying, isScratching, isOpen, isPoweredOff, isBooting]);
+
+  // Pause desktop Record Player while Guitar Hero shred mode is active
+  useEffect(() => {
+    const handleShredMode = (event: Event) => {
+      const detail = (event as CustomEvent<{ active?: boolean }>).detail;
+      const active = Boolean(detail?.active);
+      const audio = audioRef.current;
+
+      if (active) {
+        if (audio && !audio.paused) {
+          pausedByShredRef.current = true;
+          audio.pause();
+          setIsPlaying(false);
+        }
+      } else if (pausedByShredRef.current) {
+        pausedByShredRef.current = false;
+        if (isOpenRef.current && !isPoweredOffRef.current && !isBootingRef.current) {
+          void attemptPlayRef.current();
+        }
+      }
+    };
+
+    window.addEventListener("mtos:shred-mode", handleShredMode);
+    return () => window.removeEventListener("mtos:shred-mode", handleShredMode);
+  }, []);
 
   // Continuous JS-driven rotation so normal spin and manual scratching share the exact angle
   useEffect(() => {

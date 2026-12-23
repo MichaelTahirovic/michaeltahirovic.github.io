@@ -42,16 +42,40 @@ export const RECYCLE_BIN_DIRECTORY: FileExplorerDirectory = {
   icon: "/media/osScreen/recyclebinicon.png",
   items: [
     {
-      id: "blue-wall",
+      id: "concept2",
       kind: "file",
-      name: "blueWall.png",
-      src: "/media/desk/blueWall.png",
+      name: "concept2.png",
+      src: "/media/recycleBin/concept2.png",
     },
     {
-      id: "pixel-bg",
+      id: "finalconceptart",
       kind: "file",
-      name: "pixel-background.png",
-      src: "/media/osScreen/pixel-background.png",
+      name: "finalconceptart.png",
+      src: "/media/recycleBin/finalconceptart.png",
+    },
+    {
+      id: "mtosconcepts",
+      kind: "file",
+      name: "mtosconcepts.jpg",
+      src: "/media/recycleBin/mtosconcepts.jpg",
+    },
+    {
+      id: "portfolio-mockup-v3",
+      kind: "file",
+      name: "portfolioMockupv3.0.png",
+      src: "/media/recycleBin/portfolioMockupv3.0.png",
+    },
+    {
+      id: "underconcept",
+      kind: "file",
+      name: "underconcept.png",
+      src: "/media/recycleBin/underconcept.png",
+    },
+    {
+      id: "whiteboardconcepts",
+      kind: "file",
+      name: "whiteboardconcepts.jpg",
+      src: "/media/recycleBin/whiteboardconcepts.jpg",
     },
     {
       id: "homework",
@@ -60,10 +84,11 @@ export const RECYCLE_BIN_DIRECTORY: FileExplorerDirectory = {
       icon: "/media/osScreen/folderIcon.png",
       items: [
         {
-          id: "michael-face",
+          id: "crazydoggystyle",
           kind: "file",
-          name: "michaelfacetmp.png",
-          src: "/media/osScreen/michaelfacetmp.png",
+          name: "crazydoggystyle.gif",
+          src: "/media/recycleBin/crazydoggystyle.gif",
+          icon: "/media/osScreen/unknownfileicon.png",
         },
       ],
     },
@@ -116,6 +141,7 @@ interface FileExplorerProps {
   externalNav?: FileExplorerNavCommand | null;
   onOpenTab?: (tabId: string) => void;
   onNavigate?: (href: string) => void;
+  onExpandPreview?: (file: FileExplorerFile) => void;
 }
 
 const TOOLBAR_BTN =
@@ -127,6 +153,7 @@ export default function FileExplorer({
   externalNav = null,
   onOpenTab,
   onNavigate,
+  onExpandPreview,
 }: FileExplorerProps) {
   const [pathStack, setPathStack] = useState<FileExplorerDirectory[]>([root]);
   const [previewFile, setPreviewFile] = useState<FileExplorerFile | null>(null);
@@ -202,6 +229,12 @@ export default function FileExplorer({
     } else if (app.href) {
       onNavigate?.(app.href);
     }
+  };
+
+  const handleExpandPreview = () => {
+    if (!previewFile || !onExpandPreview) return;
+    onExpandPreview(previewFile);
+    setPreviewFile(null);
   };
 
   const itemCount = currentDir.items.length;
@@ -285,7 +318,7 @@ export default function FileExplorer({
                 return (
                   <div key={entry.id} className="flex items-start justify-center">
                     <AppIcon
-                      variant="preview"
+                      variant={entry.icon ? "icon" : "preview"}
                       multilineLabel
                       source={entry.icon ?? entry.src}
                       appName={entry.name}
@@ -365,15 +398,32 @@ export default function FileExplorer({
               <span className="text-[11px] font-bold truncate">
                 {previewFile.name}
               </span>
-              <button
-                type="button"
-                onClick={() => setPreviewFile(null)}
-                className="px-2 py-0.5 text-[10px] font-bold bg-[#d4d0c8] text-[#111827] border-2 border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#dedad2] cursor-pointer shrink-0"
-              >
-                Close
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onExpandPreview && (
+                  <button
+                    type="button"
+                    onClick={handleExpandPreview}
+                    className="px-2 py-0.5 text-[10px] font-bold bg-[#d4d0c8] text-[#111827] border-2 border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#dedad2] cursor-pointer shrink-0"
+                  >
+                    Expand
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewFile(null)}
+                  className="px-2 py-0.5 text-[10px] font-bold bg-[#d4d0c8] text-[#111827] border-2 border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#dedad2] cursor-pointer shrink-0"
+                >
+                  Close
+                </button>
+              </div>
             </div>
-            <div className="p-3 bg-[#111827] flex items-center justify-center min-h-[160px] max-h-[320px] overflow-hidden">
+            <div
+              onClick={onExpandPreview ? handleExpandPreview : undefined}
+              title={onExpandPreview ? "Click to expand" : undefined}
+              className={`p-3 bg-[#111827] flex items-center justify-center min-h-[160px] max-h-[320px] overflow-hidden ${
+                onExpandPreview ? "cursor-pointer" : ""
+              }`}
+            >
               <img
                 src={previewFile.src}
                 alt={previewFile.name}

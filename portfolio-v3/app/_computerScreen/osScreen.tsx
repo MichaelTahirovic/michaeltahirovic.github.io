@@ -23,6 +23,7 @@ import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import FileExplorer, {
   GAMES_DIRECTORY,
   RECYCLE_BIN_DIRECTORY,
+  type FileExplorerFile,
   type FileExplorerNavCommand,
 } from "@/app/_computerScreen/tabs/fileExplorer";
 import GameEmbed, { OS_GAMES } from "@/app/_computerScreen/tabs/gameEmbed";
@@ -985,7 +986,22 @@ export default function OsScreen({
   const [fileExplorerNavs, setFileExplorerNavs] = useState<
     Record<string, FileExplorerNavCommand | null>
   >({});
+  const [expandedPreviewFile, setExpandedPreviewFile] =
+    useState<FileExplorerFile | null>(null);
   const navNonceRef = useRef(1);
+
+  useEffect(() => {
+    if (!expandedPreviewFile) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExpandedPreviewFile(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [expandedPreviewFile]);
 
   const syncFileExplorerFromConsole = (tabId: string, pathIds: string[]) => {
     if (!openTabs[tabId]) return;
@@ -1696,6 +1712,7 @@ export default function OsScreen({
                       externalNav={fileExplorerNavs["tab-8"] ?? null}
                       onOpenTab={openTabWindow}
                       onNavigate={navigateToRoute}
+                      onExpandPreview={setExpandedPreviewFile}
                     />
                   </Tab>
                 </div>
@@ -1767,6 +1784,7 @@ export default function OsScreen({
                       externalNav={fileExplorerNavs["tab-10"] ?? null}
                       onOpenTab={openTabWindow}
                       onNavigate={navigateToRoute}
+                      onExpandPreview={setExpandedPreviewFile}
                     />
                   </Tab>
                 </div>
@@ -1857,6 +1875,42 @@ export default function OsScreen({
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
       />
+      {!isPoweredOff && expandedPreviewFile && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={expandedPreviewFile.name}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => setExpandedPreviewFile(null)}
+          className="absolute inset-0 z-[8500] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-[4%]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-[88%] h-[86%] max-w-[960px] bg-[#d4d0c8] border-2 border-t-white border-l-white border-r-[#404040] border-b-[#404040] shadow-[6px_10px_30px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden"
+          >
+            <div className="bg-[#1e3a8a] text-white px-3 py-1.5 flex items-center justify-between gap-3 shrink-0">
+              <span className="text-[12px] font-bold truncate">
+                {expandedPreviewFile.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setExpandedPreviewFile(null)}
+                className="px-2.5 py-0.5 text-[11px] font-bold bg-[#d4d0c8] text-[#111827] border-2 border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#dedad2] cursor-pointer shrink-0"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 p-3 bg-[#111827] flex items-center justify-center overflow-hidden">
+              <img
+                src={expandedPreviewFile.src}
+                alt={expandedPreviewFile.name}
+                draggable={false}
+                className="w-full h-full object-contain select-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
       {!isPoweredOff && (welcomeStage === "showing" || welcomeStage === "fading-out") && (
         <WelcomePopup
           isFadingOut={welcomeStage === "fading-out"}

@@ -491,3 +491,43 @@ body {
 .guitar-record-spin {
   animation: guitar-record-spin 14s linear infinite;
 }
+
+@keyframes scam-popup-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(10px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.scam-popup-pop {
+  animation: scam-popup-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes scam-money-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12%, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--money-drift, 18px), 115vh, 0) rotate(var(--money-spin, 360deg));
+  }
+}
+
+.scam-money-fall {
+  animation: scam-money-fall var(--money-dur, 2.4s) linear var(--money-delay, 0s) forwards;
+}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
 import WelcomePopup from "./components/welcomePopup";
+import ScamPopups from "./components/scamPopups";
 import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
 import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
@@ -1874,6 +1875,10 @@ export default function OsScreen({
         onSelectTab={restoreTabFromDock}
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
+      />
+      <ScamPopups
+        isActive={!isBooting && !isPoweredOff && welcomeStage === "done"}
+        onOpenTab={openTabWindow}
       />
       {!isPoweredOff && expandedPreviewFile && (
         <div

@@ -2,6 +2,7 @@
 
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import CoffeeCups from "./coffeeCups";
+import DeskFan from "./deskFan";
 import DeskKeyboard from "./deskKeyboard";
 import DeskMouse, { type DeskMouseHandle } from "./deskMouse";
 import DeskSpeakers from "./deskSpeakers";
@@ -49,6 +50,7 @@ const Desk = forwardRef<DeskHandle, { isZoomedOut: boolean }>(function Desk(
         <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
           <DeskSpeakers />
           <TableLamp />
+          <DeskFan />
           <CoffeeCups />
           <DeskKeyboard
             isZoomedOut={isZoomedOut}

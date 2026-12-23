@@ -155,7 +155,7 @@ export default function CoffeeCups() {
 
   if (isBroken) {
     return (
-      <div className="absolute top-[calc(60%+min(20.8vw,26.8vh))] -translate-y-full left-[101%] w-[23%] pointer-events-none select-none">
+      <div className="absolute top-[calc(64%+min(20.8vw,26.8vh))] -translate-y-full left-[107%] w-[23%] pointer-events-none select-none">
         <svg
           viewBox="0 0 240 80"
           aria-hidden="true"
@@ -243,7 +243,7 @@ export default function CoffeeCups() {
           handleClick();
         }
       }}
-      className={`absolute top-[calc(60%+min(19vw,24.5vh))] -translate-y-full left-[105%] w-[17%] select-none ${
+      className={`absolute top-[calc(64%+min(19vw,24.5vh))] -translate-y-full left-[107%] w-[17%] select-none ${
         isZoomedOut
           ? "pointer-events-auto cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80"
           : "pointer-events-none"

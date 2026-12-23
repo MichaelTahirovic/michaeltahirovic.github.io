@@ -21,9 +21,11 @@ import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import FileExplorer, {
+  GAMES_DIRECTORY,
   RECYCLE_BIN_DIRECTORY,
   type FileExplorerNavCommand,
 } from "@/app/_computerScreen/tabs/fileExplorer";
+import GameEmbed, { OS_GAMES } from "@/app/_computerScreen/tabs/gameEmbed";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
 import {
   playRetroUiSound,
@@ -37,7 +39,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"] as const;
 type AppId = (typeof APP_IDS)[number];
 
 type AppIconZone =
@@ -80,6 +82,7 @@ const APP_ICON_POSITIONS: Record<AppId, AppIconPlacement> = {
   h: "top-left",     // Notes
   i: "bottom-right", // Recycle Bin
   j: "top-left",     // Reviews
+  k: "top-right",    // Games
 };
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
@@ -385,6 +388,10 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-7": { title: "Notes", icon: "/media/osScreen/notesicon.png" },
   "tab-8": { title: "Recycle Bin", icon: "/media/osScreen/recyclebinicon.png" },
   "tab-9": { title: "Reviews", icon: "/media/osScreen/reviewsicon.png" },
+  "tab-10": { title: "Games", icon: "/media/osScreen/folderIcon.png" },
+  ...Object.fromEntries(
+    OS_GAMES.map((game) => [game.tabId, { title: game.title, icon: game.icon }])
+  ),
   "tab-instagram": { title: "Instagram", icon: "/media/osScreen/instagramLogo.png" },
   "tab-linkedin": { title: "LinkedIn", icon: "/media/osScreen/linkedinLogo.png" },
   "tab-github": { title: "GitHub", icon: "/media/osScreen/githubLogo.png", isRoundBadge: true },
@@ -410,6 +417,17 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-7", x: 1, y: 6, w: 17, h: 8, minW: 13, minH: 7, isBounded: true },
   { i: "tab-8", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
   { i: "tab-9", x: 14, y: 2, w: 38, h: 18, minW: 16, minH: 10, isBounded: true },
+  { i: "tab-10", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
+  ...OS_GAMES.map((game) => ({
+    i: game.tabId,
+    x: 8,
+    y: 1,
+    w: 54,
+    h: 21,
+    minW: 20,
+    minH: 12,
+    isBounded: true,
+  })),
   { i: "tab-instagram", x: 14, y: 1, w: 38, h: 20, minW: 14, minH: 10, isBounded: true },
   { i: "tab-linkedin", x: 16, y: 2, w: 40, h: 18, minW: 14, minH: 10, isBounded: true },
   { i: "tab-github", x: 12, y: 1, w: 46, h: 20, minW: 14, minH: 10, isBounded: true },
@@ -753,6 +771,8 @@ export default function OsScreen({
     'tab-7': false,
     'tab-8': false,
     'tab-9': false,
+    'tab-10': false,
+    ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -767,6 +787,8 @@ export default function OsScreen({
     'tab-7': false,
     'tab-8': false,
     'tab-9': false,
+    'tab-10': false,
+    ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -781,6 +803,8 @@ export default function OsScreen({
     'tab-7': false,
     'tab-8': false,
     'tab-9': false,
+    'tab-10': false,
+    ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
     'tab-github': false,
@@ -809,13 +833,15 @@ export default function OsScreen({
     'tab-7': 11,
     'tab-8': 12,
     'tab-9': 13,
+    'tab-10': 14,
+    ...Object.fromEntries(OS_GAMES.map((game, idx) => [game.tabId, 15 + idx])),
     'tab-instagram': 6,
     'tab-linkedin': 7,
     'tab-github': 8,
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(13);
+  const [topZ, setTopZ] = useState(14 + OS_GAMES.length);
   const bringToFront = (id: string) => {
     setTopZ((prev) => {
       const next = prev + 1;
@@ -1346,6 +1372,18 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
+                <div key="k" className="flex items-center justify-center">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-10")}
+                    source="/media/osScreen/folderIcon.png"
+                    appName="Games"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
               </ReactGridLayout>
             </div>
 
@@ -1693,6 +1731,84 @@ export default function OsScreen({
                     <ReviewsPage isOpen={Boolean(openTabs["tab-9"])} />
                   </Tab>
                 </div>
+
+                {/* Tab 10: Games */}
+                <div
+                  key="tab-10"
+                  style={{ zIndex: activeZ["tab-10"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-10")}
+                  className={`${
+                    openTabs["tab-10"] && !minimizedTabs["tab-10"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-10"] && !minimizedTabs["tab-10"] && maximizedTabs["tab-10"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-10"
+                    title="Games"
+                    icon="/media/osScreen/folderIcon.png"
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-10"]}
+                    isMaximized={maximizedTabs["tab-10"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <FileExplorer
+                      root={GAMES_DIRECTORY}
+                      isOpen={Boolean(openTabs["tab-10"])}
+                      externalNav={fileExplorerNavs["tab-10"] ?? null}
+                      onOpenTab={openTabWindow}
+                      onNavigate={navigateToRoute}
+                    />
+                  </Tab>
+                </div>
+
+                {/* Embedded Game Tabs */}
+                {OS_GAMES.map((game) => {
+                  const isVisible = Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId];
+                  return (
+                    <div
+                      key={game.tabId}
+                      style={{ zIndex: activeZ[game.tabId] ?? 2 }}
+                      onMouseDown={() => bringToFront(game.tabId)}
+                      className={`${
+                        isVisible ? "pointer-events-auto" : "pointer-events-none"
+                      } ${isVisible && maximizedTabs[game.tabId] ? "os-tab-maximized" : ""}`}
+                    >
+                      <Tab
+                        tabName={game.tabId}
+                        title={game.title}
+                        icon={game.icon}
+                        noPadding
+                        activeZ={activeZ}
+                        openTabs={openTabs}
+                        isMinimized={minimizedTabs[game.tabId]}
+                        isMaximized={maximizedTabs[game.tabId]}
+                        bringToFront={bringToFront}
+                        minimizeTab={minimizeTab}
+                        toggleMaximizeTab={toggleMaximizeTab}
+                        closeTab={closeTab}
+                      >
+                        {openTabs[game.tabId] ? (
+                          <GameEmbed
+                            game={game}
+                            isInteracting={isInteractingTab}
+                            isPoweredOff={isPoweredOff}
+                            onFocusWindow={() => bringToFront(game.tabId)}
+                          />
+                        ) : null}
+                      </Tab>
+                    </div>
+                  );
+                })}
 
                 {/* Embedded Social Media Tabs */}
                 {SOCIAL_TABS.map(({ id, platform }) => {

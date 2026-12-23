@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  GAMES_DIRECTORY,
   RECYCLE_BIN_DIRECTORY,
   type FileExplorerDirectory,
   type FileExplorerEntry,
@@ -55,6 +56,11 @@ const DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
     tabId: "tab-8",
     aliases: ["recycle bin", "recycle", "trash", "bin", "tab-8"],
     directory: RECYCLE_BIN_DIRECTORY,
+  },
+  {
+    tabId: "tab-10",
+    aliases: ["games", "game", "tab-10"],
+    directory: GAMES_DIRECTORY,
   },
 ];
 
@@ -134,6 +140,13 @@ const APPS: readonly AppEntry[] = [
     kind: "Desktop App",
     description: "Global visitor reviews & 5-star guestbook",
     action: { type: "tab", tabId: "tab-9" },
+  },
+  {
+    name: "Games",
+    aliases: ["games", "game", "tab-10"],
+    kind: "Desktop App",
+    description: "Playable embedded games folder",
+    action: { type: "tab", tabId: "tab-10" },
   },
   {
     name: "Instagram",

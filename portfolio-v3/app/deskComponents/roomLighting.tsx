@@ -13,15 +13,21 @@ export const TABLE_LAMP_POSITION_CLASS =
 export interface RoomLightingContextValue {
   isLampOn: boolean;
   isCrtOn: boolean;
+  isPowerBarOn: boolean;
   isZoomedOut: boolean;
   toggleLamp: () => void;
+  togglePowerBar: () => void;
+  togglePcPower: () => void;
 }
 
 const RoomLightingContext = createContext<RoomLightingContextValue>({
   isLampOn: true,
   isCrtOn: true,
+  isPowerBarOn: true,
   isZoomedOut: false,
   toggleLamp: () => {},
+  togglePowerBar: () => {},
+  togglePcPower: () => {},
 });
 
 export function useRoomLighting(): RoomLightingContextValue {
@@ -31,24 +37,41 @@ export function useRoomLighting(): RoomLightingContextValue {
 export function RoomLightingProvider({
   isLampOn,
   isCrtOn,
+  isPowerBarOn,
   isZoomedOut,
   onToggleLamp,
+  onTogglePowerBar,
+  onTogglePcPower,
   children,
 }: {
   isLampOn: boolean;
   isCrtOn: boolean;
+  isPowerBarOn: boolean;
   isZoomedOut: boolean;
   onToggleLamp: () => void;
+  onTogglePowerBar: () => void;
+  onTogglePcPower: () => void;
   children: ReactNode;
 }) {
   const value = useMemo<RoomLightingContextValue>(
     () => ({
       isLampOn,
       isCrtOn,
+      isPowerBarOn,
       isZoomedOut,
       toggleLamp: onToggleLamp,
+      togglePowerBar: onTogglePowerBar,
+      togglePcPower: onTogglePcPower,
     }),
-    [isLampOn, isCrtOn, isZoomedOut, onToggleLamp]
+    [
+      isLampOn,
+      isCrtOn,
+      isPowerBarOn,
+      isZoomedOut,
+      onToggleLamp,
+      onTogglePowerBar,
+      onTogglePcPower,
+    ]
   );
 
   return (
@@ -78,7 +101,8 @@ function getShadowMaskBackground(isLampOn: boolean, isCrtOn: boolean): string {
 }
 
 export function RoomLightAtmosphere() {
-  const { isLampOn, isCrtOn, isZoomedOut, toggleLamp } = useRoomLighting();
+  const { isLampOn, isCrtOn, isPowerBarOn, isZoomedOut, toggleLamp } =
+    useRoomLighting();
   const isRoomDark = !isLampOn && !isCrtOn;
   const shadowMask = getShadowMaskBackground(isLampOn, isCrtOn);
 
@@ -140,55 +164,57 @@ export function RoomLightAtmosphere() {
         )}
       </div>
 
-      {/* Self-glowing speaker green LEDs layered ABOVE the shadow filter */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[155] overflow-hidden"
-      >
-        <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
-          {/* Left speaker green LED */}
-          <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[9%] w-[13.5%] aspect-[403/614]">
-            <div
-              className="absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
-              style={{
-                boxShadow: isRoomDark
-                  ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
-                  : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
-              }}
-            />
-            <div
-              className={`absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
-                isRoomDark ? "opacity-90" : "opacity-50"
-              }`}
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
-              }}
-            />
-          </div>
+      {/* Self-glowing speaker green LEDs layered ABOVE the shadow filter (off when power bar is off) */}
+      {isPowerBarOn && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[155] overflow-hidden"
+        >
+          <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
+            {/* Left speaker green LED */}
+            <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[9%] w-[13.5%] aspect-[403/614]">
+              <div
+                className="absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
+                style={{
+                  boxShadow: isRoomDark
+                    ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
+                    : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
+                }}
+              />
+              <div
+                className={`absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
+                  isRoomDark ? "opacity-90" : "opacity-50"
+                }`}
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
+                }}
+              />
+            </div>
 
-          {/* Right speaker green LED */}
-          <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[76%] w-[13.2%] aspect-[386/602]">
-            <div
-              className="absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
-              style={{
-                boxShadow: isRoomDark
-                  ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
-                  : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
-              }}
-            />
-            <div
-              className={`absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
-                isRoomDark ? "opacity-90" : "opacity-50"
-              }`}
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
-              }}
-            />
+            {/* Right speaker green LED */}
+            <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[76%] w-[13.2%] aspect-[386/602]">
+              <div
+                className="absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
+                style={{
+                  boxShadow: isRoomDark
+                    ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
+                    : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
+                }}
+              />
+              <div
+                className={`absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
+                  isRoomDark ? "opacity-90" : "opacity-50"
+                }`}
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
+                }}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Clickable top/head of the lamp (always active when zoomed out, even in the dark) */}
       <div className="pointer-events-none absolute inset-0 z-[160] overflow-hidden">

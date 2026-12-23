@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import AppIcon from "@/app/_computerScreen/components/appIcon";
+import { OS_GAMES } from "@/app/_computerScreen/tabs/gameEmbed";
 
 export interface FileExplorerFile {
   id: string;
@@ -67,6 +68,20 @@ export const RECYCLE_BIN_DIRECTORY: FileExplorerDirectory = {
       ],
     },
   ],
+};
+
+export const GAMES_DIRECTORY: FileExplorerDirectory = {
+  id: "games",
+  kind: "directory",
+  name: "Games",
+  icon: "/media/osScreen/folderIcon.png",
+  items: OS_GAMES.map((game) => ({
+    id: game.id,
+    kind: "app",
+    name: game.title,
+    icon: game.icon,
+    tabId: game.tabId,
+  })),
 };
 
 export interface FileExplorerNavCommand {

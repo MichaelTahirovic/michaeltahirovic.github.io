@@ -160,12 +160,14 @@ export default function Home() {
   // Handler for escaping matrix
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [isUnderDesk, setIsUnderDesk] = useState(false);
+  const [isPowerBarOn, setIsPowerBarOn] = useState(true);
   const [isLampOn, setIsLampOn] = useState(true);
   const [zoomScale, setZoomScale] = useState(1);
   const [powerState, setPowerState] = useState<MonitorPowerState>("on");
   const [bootCycle, setBootCycle] = useState(0);
   const zoomScaleTimerRef = useRef<number | null>(null);
   const powerTimerRef = useRef<number | null>(null);
+  const wasPcOnBeforePowerCutRef = useRef(true);
   const isZoomedOutRef = useRef(isZoomedOut);
   const deskRef = useRef<DeskHandle>(null);
   const roomAmbientRef = useRef<{
@@ -345,6 +347,7 @@ export default function Home() {
   };
 
   const handlePowerToggle = () => {
+    if (!isPowerBarOn) return;
     if (powerState === "turning-off" || powerState === "turning-on") return;
 
     playPowerButtonSfx();
@@ -369,6 +372,42 @@ export default function Home() {
     }
   };
 
+  const handlePowerBarToggle = () => {
+    if (powerTimerRef.current !== null) {
+      window.clearTimeout(powerTimerRef.current);
+      powerTimerRef.current = null;
+    }
+
+    if (isPowerBarOn) {
+      const pcWasOn = powerState === "on" || powerState === "turning-on";
+      wasPcOnBeforePowerCutRef.current = pcWasOn;
+      setIsPowerBarOn(false);
+
+      if (pcWasOn) {
+        playPowerButtonSfx();
+        setPowerState("turning-off");
+        powerTimerRef.current = window.setTimeout(() => {
+          setPowerState("off");
+          powerTimerRef.current = null;
+        }, 660);
+      } else {
+        setPowerState("off");
+      }
+    } else {
+      setIsPowerBarOn(true);
+
+      if (wasPcOnBeforePowerCutRef.current) {
+        playPowerButtonSfx();
+        setBootCycle((prev) => prev + 1);
+        setPowerState("turning-on");
+        powerTimerRef.current = window.setTimeout(() => {
+          setPowerState("on");
+          powerTimerRef.current = null;
+        }, 560);
+      }
+    }
+  };
+
   const handleEscape = () => {
     console.log("Escaping matrix, zooming out.");
     setIsZoomedOut((prev) => {
@@ -380,8 +419,11 @@ export default function Home() {
     });
   };
 
-  const isMonitorOff = powerState === "off" || powerState === "turning-off";
-  const isCrtLightOn = powerState === "on" || powerState === "turning-on";
+  const effectiveLampOn = isPowerBarOn && isLampOn;
+  const isMonitorOff =
+    !isPowerBarOn || powerState === "off" || powerState === "turning-off";
+  const isCrtLightOn =
+    isPowerBarOn && (powerState === "on" || powerState === "turning-on");
 
   return (
     <>
@@ -407,10 +449,16 @@ export default function Home() {
         >  
           {/* Viewport container for vertical desk/under-desk pan */}
           <RoomLightingProvider
-            isLampOn={isLampOn}
+            isLampOn={effectiveLampOn}
             isCrtOn={isCrtLightOn}
+            isPowerBarOn={isPowerBarOn}
             isZoomedOut={isZoomedOut}
-            onToggleLamp={() => setIsLampOn((prev) => !prev)}
+            onToggleLamp={() => {
+              if (!isPowerBarOn) return;
+              setIsLampOn((prev) => !prev);
+            }}
+            onTogglePowerBar={handlePowerBarToggle}
+            onTogglePcPower={handlePowerToggle}
           >
             <Preview3DProvider isEnabled={isZoomedOut}>
             <div
@@ -512,11 +560,9 @@ export default function Home() {
                         onClick={handlePowerToggle}
                         disabled={!isZoomedOut}
                         aria-label={
-                          powerState === "off" || powerState === "turning-off"
-                            ? "Turn monitor on"
-                            : "Turn monitor off"
+                          isMonitorOff ? "Turn monitor on" : "Turn monitor off"
                         }
-                        aria-pressed={powerState === "on" || powerState === "turning-on"}
+                        aria-pressed={isCrtLightOn}
                         className={`absolute left-[31.35%] top-[82.55%] -translate-x-1/2 -translate-y-1/2 w-[2.9%] aspect-square rounded-full flex items-center justify-center transition-all duration-150 ${
                           isZoomedOut
                             ? "pointer-events-auto cursor-pointer active:scale-95"

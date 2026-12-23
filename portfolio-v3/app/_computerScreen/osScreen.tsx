@@ -989,6 +989,17 @@ export default function OsScreen({
   >({});
   const [expandedPreviewFile, setExpandedPreviewFile] =
     useState<FileExplorerFile | null>(null);
+  const [scamsDisabled, setScamsDisabled] = useState(false);
+  const [isGuitarGameActive, setIsGuitarGameActive] = useState(false);
+
+  useEffect(() => {
+    const handleShredMode = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      setIsGuitarGameActive(Boolean(detail?.active));
+    };
+    window.addEventListener("mtos:shred-mode", handleShredMode);
+    return () => window.removeEventListener("mtos:shred-mode", handleShredMode);
+  }, []);
   const navNonceRef = useRef(1);
 
   useEffect(() => {
@@ -1599,6 +1610,8 @@ export default function OsScreen({
                       onNavigate={navigateToRoute}
                       onFocusWindow={() => bringToFront("tab-5")}
                       onClose={() => closeTab("tab-5")}
+                      scamsDisabled={scamsDisabled}
+                      onSetScamsDisabled={setScamsDisabled}
                     />
                   </Tab>
                 </div>
@@ -1877,7 +1890,13 @@ export default function OsScreen({
         onZoomOutStart={triggerZoomOutSnow}
       />
       <ScamPopups
-        isActive={!isBooting && !isPoweredOff && welcomeStage === "done"}
+        isActive={!isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
+        isPaused={
+          isGuitarGameActive ||
+          OS_GAMES.some(
+            (game) => Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId]
+          )
+        }
         onOpenTab={openTabWindow}
       />
       {!isPoweredOff && expandedPreviewFile && (

@@ -968,9 +968,11 @@ function ScamPopupCard({
 
 export default function ScamPopups({
   isActive,
+  isPaused = false,
   onOpenTab,
 }: {
   isActive: boolean;
+  isPaused?: boolean;
   onOpenTab: (tabId: string) => void;
 }) {
   const [popups, setPopups] = useState<ScamPopupInstance[]>([]);
@@ -996,9 +998,9 @@ export default function ScamPopups({
     };
   }, []);
 
-  // Roll a 20% chance every 10 seconds to spawn a random scam popup
+  // Roll a random chance every 10 seconds to spawn a random scam popup
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || isPaused) return;
 
     const intervalId = window.setInterval(() => {
       if (Math.random() >= SPAWN_CHANCE) return;
@@ -1018,7 +1020,7 @@ export default function ScamPopups({
     }, SPAWN_INTERVAL_MS);
 
     return () => window.clearInterval(intervalId);
-  }, [isActive]);
+  }, [isActive, isPaused]);
 
   // Dismiss joke BSOD on Escape
   useEffect(() => {
@@ -1084,7 +1086,7 @@ export default function ScamPopups({
     });
   }, []);
 
-  if (!isActive) return null;
+  if (!isActive || isPaused) return null;
 
   return (
     <>

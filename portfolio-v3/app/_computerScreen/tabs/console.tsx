@@ -21,6 +21,8 @@ interface ConsoleProps {
   onNavigate: (href: string) => void;
   onFocusWindow: () => void;
   onClose: () => void;
+  scamsDisabled?: boolean;
+  onSetScamsDisabled?: (disabled: boolean) => void;
 }
 
 type LineKind = "system" | "command" | "output" | "success" | "info" | "error";
@@ -186,6 +188,7 @@ const COMMAND_NAMES = [
   "date",
   "neofetch",
   "ver",
+  "scams",
   "exit",
 ] as const;
 
@@ -242,6 +245,8 @@ export default function ConsolePage({
   onNavigate,
   onFocusWindow,
   onClose,
+  scamsDisabled = false,
+  onSetScamsDisabled,
 }: ConsoleProps) {
   const nextIdRef = useRef(INITIAL_LINES.length + 1);
   const [lines, setLines] = useState<TerminalLine[]>(() =>
@@ -363,6 +368,61 @@ export default function ConsolePage({
       return;
     }
 
+    if (verb === "scams") {
+      const arg = normalizeToken(rest);
+      if (!arg) {
+        appendLines([
+          echoEntry,
+          {
+            kind: "info",
+            text: `Scam popups are currently ${scamsDisabled ? "disabled" : "enabled"}. Usage: scams [enabled|disabled]`,
+          },
+        ]);
+        return;
+      }
+
+      if (arg === "disabled" || arg === "disable" || arg === "off") {
+        if (scamsDisabled) {
+          appendLines([
+            echoEntry,
+            { kind: "info", text: "Scam popups are already disabled." },
+          ]);
+        } else {
+          onSetScamsDisabled?.(true);
+          appendLines([
+            echoEntry,
+            { kind: "success", text: "Scam popups disabled." },
+          ]);
+        }
+        return;
+      }
+
+      if (arg === "enabled" || arg === "enable" || arg === "on") {
+        if (!scamsDisabled) {
+          appendLines([
+            echoEntry,
+            { kind: "info", text: "Scam popups are already enabled." },
+          ]);
+        } else {
+          onSetScamsDisabled?.(false);
+          appendLines([
+            echoEntry,
+            { kind: "success", text: "Scam popups enabled." },
+          ]);
+        }
+        return;
+      }
+
+      appendLines([
+        echoEntry,
+        {
+          kind: "error",
+          text: `Invalid option '${rest}'. Usage: scams [enabled|disabled]`,
+        },
+      ]);
+      return;
+    }
+
     if (verb === "help" || verb === "?") {
       appendLines([
         echoEntry,
@@ -377,6 +437,7 @@ export default function ConsolePage({
         { kind: "output", text: "  pwd               Print working directory" },
         { kind: "output", text: "  date              Print current local date and time" },
         { kind: "output", text: "  neofetch / ver    Display MTOS system specs" },
+        { kind: "output", text: "  scams <state>     Enable or disable scam popups (enabled/disabled)" },
         { kind: "output", text: "  exit              Close Console window" },
         { kind: "output", text: "" },
         { kind: "info", text: "Tip: Type 'cd Recycle Bin' to explore files, or type any app/file name directly." },
@@ -634,6 +695,18 @@ export default function ConsolePage({
     const raw = input;
     const trimmed = raw.trim().toLowerCase();
     if (!trimmed) return;
+
+    // Complete state targets for "scams <partial>"
+    if (trimmed.startsWith("scams ")) {
+      const partial = raw.slice(raw.toLowerCase().indexOf("scams ") + 6).trimStart().toLowerCase();
+      const stateMatch = (["enabled", "disabled"] as const).find((state) =>
+        state.startsWith(partial)
+      );
+      if (stateMatch) {
+        setInput(`scams ${stateMatch}`);
+      }
+      return;
+    }
 
     // Complete folder targets for "cd <partial>"
     if (trimmed.startsWith("cd ")) {

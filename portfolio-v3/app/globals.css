@@ -465,3 +465,29 @@ body {
   animation: coffee-puddle-spread 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: 54% 48%;
 }
+
+@font-face {
+  font-family: "Rocket Rinder";
+  src: url("/fonts/RocketRinder.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-shredder {
+  font-family: "Rocket Rinder", var(--font-eurostile-fallback), Impact, sans-serif;
+  letter-spacing: 0.05em;
+}
+
+@keyframes guitar-record-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.guitar-record-spin {
+  animation: guitar-record-spin 14s linear infinite;
+}

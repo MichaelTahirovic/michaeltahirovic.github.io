@@ -112,7 +112,7 @@ export default function RockBandGuitar({
               e.stopPropagation();
               handleShredClick();
             }}
-            className="pointer-events-auto absolute left-[54%] top-[46%] z-20 -translate-x-1/2 -translate-y-1/2 rotate-[60deg] rounded-full border-2 border-amber-300/90 bg-neutral-950/92 px-5 py-2.5 text-sm font-black uppercase tracking-[0.14em] text-amber-300 shadow-[0_0_24px_rgba(245,158,11,0.55),0_10px_24px_rgba(0,0,0,0.65)] hover:bg-amber-400 hover:text-black hover:scale-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+            className="font-shredder pointer-events-auto absolute left-[27%] top-[50%] z-20 -translate-x-1/2 -translate-y-1/2 rotate-[60deg] border-4 border-purple-400 bg-zinc-950/95 px-5 py-2.5 text-base tracking-[0.08em] text-purple-300 shadow-[5px_5px_0px_rgba(126,34,206,0.55)] hover:bg-purple-500 hover:border-purple-200 hover:text-white hover:scale-104 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
           >
             Click to shred
           </button>

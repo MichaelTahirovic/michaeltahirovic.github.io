@@ -20,6 +20,7 @@ import {
   type GuitarSongChart,
   type GuitarSongId,
 } from "./guitarHeroCharts";
+import GuitarRecordCarousel from "./guitarRecordCarousel";
 
 export interface GuitarRestingPose {
   centerX: number;
@@ -84,17 +85,17 @@ const INITIAL_HUD: HudSnapshot = {
 };
 
 const DIFFICULTY_STYLES: Record<GuitarSongChart["difficulty"], string> = {
-  EASY: "border-emerald-400/50 bg-emerald-500/20 text-emerald-200",
-  MEDIUM: "border-sky-400/50 bg-sky-500/20 text-sky-200",
-  HARD: "border-rose-400/50 bg-rose-500/20 text-rose-200",
+  EASY: "border-emerald-400/70 bg-emerald-500/20 text-emerald-200",
+  MEDIUM: "border-purple-400/80 bg-purple-500/25 text-purple-200",
+  HARD: "border-rose-400/70 bg-rose-500/20 text-rose-200",
 };
 
 const GRADE_STYLES: Record<LeaderboardEntry["grade"], string> = {
-  S: "text-amber-300 border-amber-300/60 bg-amber-400/15",
-  A: "text-emerald-300 border-emerald-400/50 bg-emerald-500/15",
-  B: "text-sky-300 border-sky-400/50 bg-sky-500/15",
-  C: "text-orange-300 border-orange-400/50 bg-orange-500/15",
-  D: "text-rose-300 border-rose-400/50 bg-rose-500/15",
+  S: "text-purple-200 border-purple-400 bg-purple-500/25",
+  A: "text-emerald-300 border-emerald-400/60 bg-emerald-500/15",
+  B: "text-sky-300 border-sky-400/60 bg-sky-500/15",
+  C: "text-amber-300 border-amber-400/60 bg-amber-500/15",
+  D: "text-rose-300 border-rose-400/60 bg-rose-500/15",
 };
 
 const emptySubscribe = () => () => {};
@@ -502,7 +503,7 @@ function GuitarHeroOverlay({
         flashLanesRef.current[lane] = now;
         judgementRef.current = {
           text: "PERFECT!",
-          color: "#fef08a",
+          color: "#e9d5ff",
           bornAt: now,
         };
       } else if (kind === "GOOD") {
@@ -629,7 +630,7 @@ function GuitarHeroOverlay({
 
         judgementRef.current = {
           text: kind === "PERFECT" ? "PERFECT!" : "GOOD",
-          color: kind === "PERFECT" ? "#fef08a" : "#93c5fd",
+          color: kind === "PERFECT" ? "#e9d5ff" : "#93c5fd",
           bornAt: now,
         };
         pushHudSnapshot();
@@ -837,6 +838,34 @@ function GuitarHeroOverlay({
           setLanePressed(lane, true);
         }
         return;
+      }
+
+      if (phaseRef.current === "menu") {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          const idx = GUITAR_SONGS.findIndex(
+            (s) => s.id === selectedSongRef.current.id
+          );
+          if (idx > 0) {
+            setSelectedSongId(GUITAR_SONGS[idx - 1].id);
+          }
+          return;
+        }
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          const idx = GUITAR_SONGS.findIndex(
+            (s) => s.id === selectedSongRef.current.id
+          );
+          if (idx !== -1 && idx < GUITAR_SONGS.length - 1) {
+            setSelectedSongId(GUITAR_SONGS[idx + 1].id);
+          }
+          return;
+        }
+        if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault();
+          startSong();
+          return;
+        }
       }
 
       if (
@@ -1062,9 +1091,9 @@ function GuitarHeroOverlay({
       // Side glowing highway rails aligned to exact left/right fret edges
       ctx.lineWidth = 3;
       const railGrad = ctx.createLinearGradient(0, topY, 0, neckTopY);
-      railGrad.addColorStop(0, "rgba(148, 163, 184, 0.08)");
-      railGrad.addColorStop(0.35, "rgba(226, 232, 240, 0.45)");
-      railGrad.addColorStop(1, "rgba(255, 255, 255, 0.85)");
+      railGrad.addColorStop(0, "rgba(161, 161, 170, 0.12)");
+      railGrad.addColorStop(0.35, "rgba(192, 132, 252, 0.55)");
+      railGrad.addColorStop(1, "rgba(228, 228, 231, 0.9)");
       ctx.strokeStyle = railGrad;
 
       ctx.beginPath();
@@ -1146,14 +1175,14 @@ function GuitarHeroOverlay({
         ctx.stroke();
       }
 
-      // Strike bar at exact top edge of the guitar neck (pulses amber when Space is strummed)
+      // Strike bar at exact top edge of the guitar neck (pulses purple when Space is strummed)
       const strumAge = now - strumFlashAtRef.current;
       const strumGlow = strumAge < 150 ? 1 - strumAge / 150 : 0;
       ctx.save();
       ctx.strokeStyle =
         strumGlow > 0
-          ? `rgba(251, 191, 36, ${(0.55 + strumGlow * 0.45).toFixed(3)})`
-          : "rgba(255,255,255,0.65)";
+          ? `rgba(192, 132, 252, ${(0.55 + strumGlow * 0.45).toFixed(3)})`
+          : "rgba(212, 212, 216, 0.72)";
       ctx.lineWidth = 2.5 + strumGlow * 4.5;
       ctx.beginPath();
       ctx.moveTo(xAt(leftEdgeBotX, neckTopDepth) - 10, neckTopY);
@@ -1268,7 +1297,8 @@ function GuitarHeroOverlay({
           const jy = neckTopY - 46 - age * 34;
           ctx.save();
           ctx.globalAlpha = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-          ctx.font = "900 28px ui-sans-serif, system-ui, sans-serif";
+          ctx.font =
+            '400 32px "Rocket Rinder", ui-sans-serif, system-ui, sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineWidth = 5;
@@ -1390,7 +1420,7 @@ function GuitarHeroOverlay({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Rock Band Shred Mode"
+      aria-label="Guitar Shredder"
       className={`fixed inset-0 z-[450] overflow-hidden select-none ${
         stage === "exiting" ? "pointer-events-none" : ""
       }`}
@@ -1401,7 +1431,7 @@ function GuitarHeroOverlay({
       {/* Backdrop & concert stage lighting (fades cleanly so under-desk remains visible during flight) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[#04060d]/92 backdrop-blur-[6px] transition-opacity duration-500 ${
+        className={`pointer-events-none absolute inset-0 bg-zinc-950/92 backdrop-blur-[6px] transition-opacity duration-500 ${
           isActiveStage ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -1409,48 +1439,53 @@ function GuitarHeroOverlay({
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 68% 54% at 50% 82%, rgba(245, 158, 11, 0.14) 0%, rgba(59, 130, 246, 0.08) 42%, rgba(3, 5, 12, 0.96) 100%)",
+              "radial-gradient(ellipse 68% 54% at 50% 82%, rgba(168, 85, 247, 0.20) 0%, rgba(63, 63, 70, 0.14) 44%, rgba(9, 9, 11, 0.97) 100%)",
           }}
         />
       </div>
 
       {/* Top navigation & status bar */}
       <header
-        className={`fixed top-0 inset-x-0 z-[465] flex items-center justify-between px-5 py-3.5 bg-gradient-to-b from-black/80 via-black/45 to-transparent transition-opacity ${
+        className={`fixed top-0 inset-x-0 z-[465] flex items-center justify-between px-5 py-3.5 border-b-2 border-zinc-600/70 bg-zinc-950/90 transition-opacity ${
           isActiveStage
             ? "opacity-100 duration-300 delay-250"
             : "opacity-0 pointer-events-none duration-200"
         }`}
       >
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#f59e0b]" />
-          <h2 className="text-sm sm:text-base font-black tracking-[0.18em] uppercase text-white">
-            Rock Band <span className="text-amber-300">{"//"}</span> Shred Mode
+          <img
+            src="/media/osscreen/mtosLogo.svg"
+            alt=""
+            aria-hidden="true"
+            className="inline-flex h-6 w-6 sm:h-7 sm:w-7 object-contain select-none pointer-events-none"
+          />
+          <h2 className="font-shredder text-xl sm:text-2xl text-purple-300 drop-shadow-[0_2px_12px_rgba(168,85,247,0.55)] leading-none">
+            Guitar Shredder
           </h2>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-white/75">
+          <span className="hidden sm:inline-flex items-center gap-1 border-2 border-zinc-500/70 bg-zinc-900/90 px-3 py-1 text-[11px] font-medium text-zinc-200">
             Hold
             {LANE_CONFIGS.map((lane) => (
               <kbd
                 key={lane.key}
-                className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold text-black"
+                className="ml-0.5 inline-flex h-4 w-4 items-center justify-center border border-black/70 text-[10px] font-bold text-black"
                 style={{ backgroundColor: lane.color }}
               >
                 {lane.key}
               </kbd>
             ))}
-            <span className="mx-0.5 text-white/50">+</span>
-            <kbd className="inline-flex h-4 items-center justify-center rounded border border-white/25 bg-white/15 px-1.5 text-[10px] font-bold text-amber-200">
+            <span className="mx-0.5 text-zinc-400">+</span>
+            <kbd className="inline-flex h-4 items-center justify-center border border-purple-400/70 bg-purple-950/85 px-1.5 text-[10px] font-bold text-purple-200">
               Space
             </kbd>
-            <span className="ml-0.5 text-white/70">to strum</span>
+            <span className="ml-0.5 text-zinc-300">to strum</span>
           </span>
           <button
             type="button"
             onClick={beginClose}
-            className="rounded-full border border-white/25 bg-black/55 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+            className="border-2 border-zinc-400/75 bg-zinc-800/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-100 hover:border-purple-400 hover:bg-purple-950/80 hover:text-purple-200 transition-colors cursor-pointer"
           >
             Exit (Esc)
           </button>
@@ -1527,7 +1562,7 @@ function GuitarHeroOverlay({
                   : `0 0 10px 1px ${lane.glow}, inset 0 1px 2px rgba(255,255,255,0.55)`,
                 transform: isPressed ? "translateY(2px) scale(0.96)" : "none",
               }}
-              className={`absolute z-10 flex items-center justify-center rounded-[5px] border-2 border-black/80 cursor-pointer transition-[transform,opacity] touch-none focus:outline-none ${
+              className={`absolute z-10 flex items-center justify-center border-2 border-black/75 cursor-pointer transition-[transform,opacity] touch-none focus:outline-none ${
                 isActiveStage
                   ? "pointer-events-auto opacity-100 duration-300 delay-250"
                   : "pointer-events-none opacity-0 duration-200"
@@ -1547,7 +1582,7 @@ function GuitarHeroOverlay({
           aria-live="polite"
           className="fixed inset-x-0 top-[30%] z-[462] flex justify-center pointer-events-none"
         >
-          <div className="text-6xl sm:text-8xl font-black tracking-tight text-amber-300 drop-shadow-[0_8px_28px_rgba(245,158,11,0.75)]">
+          <div className="font-shredder text-6xl sm:text-8xl tracking-wide text-purple-300 drop-shadow-[0_0_28px_rgba(168,85,247,0.85)]">
             {hud.countdownLabel}
           </div>
         </div>
@@ -1556,34 +1591,34 @@ function GuitarHeroOverlay({
       {/* Playing HUD panels (left & right of highway) */}
       {(phase === "countdown" || phase === "playing") && (
         <>
-          <aside className="fixed left-4 sm:left-6 top-[74px] z-[462] w-[158px] sm:w-[192px] rounded-xl border border-white/15 bg-black/65 p-3.5 backdrop-blur-md">
+          <aside className="fixed left-4 sm:left-6 top-[78px] z-[462] w-[158px] sm:w-[192px] border-4 border-zinc-400/70 border-t-purple-400 bg-zinc-900/88 p-3.5 shadow-[5px_5px_0px_rgba(126,34,206,0.45)] backdrop-blur-md">
             <div className="pointer-events-none">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-white/55 font-semibold">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-400 font-bold">
                 Score
               </div>
-              <div className="text-2xl sm:text-3xl font-black tabular-nums text-white leading-tight">
+              <div className="font-shredder text-2xl sm:text-3xl tabular-nums text-white leading-tight">
                 {hud.score.toLocaleString()}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
+              <div className="mt-3 grid grid-cols-2 gap-2 pt-2.5 border-t-2 border-zinc-700/80">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.16em] text-white/55">
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">
                     Streak
                   </div>
-                  <div className="text-lg font-extrabold tabular-nums text-amber-300">
+                  <div className="text-lg font-extrabold tabular-nums text-purple-300">
                     {hud.streak}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.16em] text-white/55">
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">
                     Mult
                   </div>
-                  <div className="text-lg font-extrabold tabular-nums text-sky-300">
+                  <div className="font-shredder text-xl tabular-nums text-purple-200 leading-tight">
                     {hud.multiplier}x
                   </div>
                 </div>
               </div>
-              <div className="mt-2 pt-2 border-t border-white/10 flex items-baseline justify-between">
-                <span className="text-[10px] uppercase tracking-[0.16em] text-white/55">
+              <div className="mt-2 pt-2 border-t-2 border-zinc-700/80 flex items-baseline justify-between">
+                <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">
                   Accuracy
                 </span>
                 <span className="text-sm font-bold tabular-nums text-emerald-300">
@@ -1602,43 +1637,42 @@ function GuitarHeroOverlay({
               onPointerUp={() => setIsStrumming(false)}
               onPointerLeave={() => setIsStrumming(false)}
               onPointerCancel={() => setIsStrumming(false)}
-              className={`mt-3 w-full rounded-lg border py-1.5 text-[10px] font-black uppercase tracking-[0.16em] transition-all cursor-pointer touch-none ${
+              className={`mt-3 w-full border-2 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] transition-all cursor-pointer touch-none ${
                 isStrumming
-                  ? "border-amber-200 bg-amber-400 text-black shadow-[0_0_16px_rgba(251,191,36,0.75)] scale-[0.97]"
-                  : "border-amber-400/40 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
+                  ? "border-purple-200 bg-purple-500 text-white shadow-[0_0_18px_rgba(168,85,247,0.8)] scale-[0.97]"
+                  : "border-purple-400/70 bg-purple-950/65 text-purple-200 hover:bg-purple-900/70"
               }`}
             >
               Space — Strum
             </button>
           </aside>
 
-          <aside className="fixed right-4 sm:right-6 top-[74px] z-[462] w-[180px] sm:w-[228px] rounded-xl border border-white/15 bg-black/65 p-3.5 backdrop-blur-md">
+          <aside className="fixed right-4 sm:right-6 top-[78px] z-[462] w-[180px] sm:w-[228px] border-4 border-zinc-400/70 border-t-purple-400 bg-zinc-900/88 p-3.5 shadow-[5px_5px_0px_rgba(126,34,206,0.45)] backdrop-blur-md">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate text-xs sm:text-sm font-bold text-white">
+                <div className="font-shredder truncate text-sm sm:text-base text-white leading-tight">
                   {selectedSong.title}
                 </div>
-                <div className="text-[11px] text-white/60">
+                <div className="text-[11px] text-zinc-400">
                   {selectedSong.artist}
                 </div>
               </div>
               <span
-                className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-black tracking-wider ${DIFFICULTY_STYLES[selectedSong.difficulty]}`}
+                className={`shrink-0 border-2 px-1.5 py-0.5 text-[9px] font-black tracking-wider ${DIFFICULTY_STYLES[selectedSong.difficulty]}`}
               >
                 {selectedSong.difficulty}
               </span>
             </div>
             <div className="mt-3">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div className="h-2 w-full overflow-hidden border border-zinc-600 bg-zinc-800">
                 <div
-                  className="h-full rounded-full transition-all duration-150"
+                  className="h-full bg-purple-400 transition-all duration-150"
                   style={{
                     width: `${progressPct.toFixed(1)}%`,
-                    backgroundColor: selectedSong.accentColor,
                   }}
                 />
               </div>
-              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-white/60">
+              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-zinc-400">
                 <span>{formatSongDuration(hud.elapsedSec)}</span>
                 <span>{formatSongDuration(selectedSong.durationSec)}</span>
               </div>
@@ -1647,14 +1681,14 @@ function GuitarHeroOverlay({
               <button
                 type="button"
                 onClick={() => startSong()}
-                className="flex-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                className="flex-1 border-2 border-zinc-500/80 bg-zinc-800 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-100 hover:border-purple-400 hover:bg-purple-950/75 hover:text-purple-200 transition-colors cursor-pointer"
               >
                 Restart
               </button>
               <button
                 type="button"
                 onClick={returnToMenu}
-                className="flex-1 rounded-lg border border-white/20 bg-black/50 px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/15 transition-colors cursor-pointer"
+                className="flex-1 border-2 border-zinc-500/80 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-200 hover:border-purple-400 hover:bg-purple-950/75 hover:text-purple-200 transition-colors cursor-pointer"
               >
                 Songs
               </button>
@@ -1675,166 +1709,157 @@ function GuitarHeroOverlay({
             bottom: `${Math.max(115, layout.neckH + 46)}px`,
           }}
         >
-          <div className="my-auto grid w-full max-w-[900px] grid-cols-1 md:grid-cols-12 gap-4 rounded-2xl border border-white/15 bg-[#090d1a]/88 p-4 sm:p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-lg">
-            {/* Left column: Song list */}
-            <section className="md:col-span-7 flex flex-col">
-              <div className="mb-3 flex items-baseline justify-between">
-                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
-                  Select a Song
-                </h3>
-                <span className="text-[11px] text-white/50">
-                  Custom note chart per track
-                </span>
-              </div>
+          <div className="my-auto flex w-full max-w-[920px] flex-col gap-3 border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/92 p-3.5 sm:p-4 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
+            {/* Top: Horizontal draggable & scrollable vinyl record carousel */}
+            <GuitarRecordCarousel
+              songs={GUITAR_SONGS}
+              selectedSongId={selectedSong.id}
+              onSelectSong={setSelectedSongId}
+              onDoubleClickSelected={(song) => startSong(song)}
+            />
 
-              <div className="flex flex-col gap-2.5">
-                {GUITAR_SONGS.map((song) => {
-                  const isSelected = song.id === selectedSong.id;
-                  return (
-                    <button
-                      key={song.id}
-                      type="button"
-                      onClick={() => setSelectedSongId(song.id)}
-                      className={`w-full rounded-xl border p-3 text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-amber-400/80 bg-amber-400/12 shadow-[0_0_20px_rgba(245,158,11,0.18)]"
-                          : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm sm:text-base font-bold text-white">
-                            {song.title}
-                          </div>
-                          <div className="text-xs text-white/60">
-                            {song.artist}
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-black tracking-wider ${DIFFICULTY_STYLES[song.difficulty]}`}
-                        >
-                          {song.difficulty}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-white/70">
-                        {song.description}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold uppercase tracking-wider text-white/50">
-                        <span>{formatSongDuration(song.durationSec)}</span>
-                        <span>{song.bpm} BPM</span>
-                        <span>{song.notes.length} notes</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => startSong(selectedSong)}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 py-3 text-sm font-black uppercase tracking-[0.2em] text-black shadow-[0_8px_24px_rgba(245,158,11,0.38)] hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer"
-              >
-                Start Shredding
-              </button>
-            </section>
-
-            {/* Right column: Persistent leaderboard */}
-            <section className="md:col-span-5 flex flex-col rounded-xl border border-white/10 bg-black/45 p-3.5">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-black uppercase tracking-[0.18em] text-white">
-                  Leaderboard
-                </h3>
-                <div className="inline-flex rounded-lg border border-white/15 bg-black/50 p-0.5 text-[10px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setLbScope("song")}
-                    className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
-                      lbScope === "song"
-                        ? "bg-white/20 text-white"
-                        : "text-white/55 hover:text-white"
-                    }`}
-                  >
-                    This Song
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLbScope("all")}
-                    className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
-                      lbScope === "all"
-                        ? "bg-white/20 text-white"
-                        : "text-white/55 hover:text-white"
-                    }`}
-                  >
-                    All
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto max-h-[250px] space-y-1.5 pr-1">
-                {lbLoading ? (
-                  <div className="py-8 text-center text-xs text-white/50">
-                    Loading scores...
-                  </div>
-                ) : visibleLeaderboard.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-white/50">
-                    No scores yet. Be the first to shred!
-                  </div>
-                ) : (
-                  visibleLeaderboard.map((entry, idx) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-5 text-center font-black tabular-nums ${
-                            idx === 0
-                              ? "text-amber-300"
-                              : idx === 1
-                              ? "text-slate-300"
-                              : idx === 2
-                              ? "text-orange-300"
-                              : "text-white/45"
-                          }`}
-                        >
-                          #{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-white">
-                            {entry.name}
-                          </div>
-                          <div className="truncate text-[10px] text-white/50">
-                            {lbScope === "all"
-                              ? `${songTitleById.get(entry.songId) ?? entry.songId} • `
-                              : ""}
-                            {entry.accuracy.toFixed(1)}% • {entry.maxStreak}x
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-black tabular-nums text-amber-200">
-                          {entry.score.toLocaleString()}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${GRADE_STYLES[entry.grade]}`}
-                        >
-                          {entry.grade}
-                        </span>
+            {/* Bottom row: Selected song details + compact persistent leaderboard */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
+              <section className="md:col-span-7 flex flex-col justify-between border-2 border-zinc-600/80 bg-zinc-950/85 p-3.5 sm:p-4">
+                <div>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <h3 className="font-shredder truncate text-xl sm:text-2xl text-white leading-tight">
+                        {selectedSong.title}
+                      </h3>
+                      <div className="mt-0.5 text-xs text-zinc-400">
+                        {selectedSong.artist}
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
+                    <span
+                      className={`shrink-0 border-2 px-2 py-0.5 text-[10px] font-black tracking-wider ${DIFFICULTY_STYLES[selectedSong.difficulty]}`}
+                    >
+                      {selectedSong.difficulty}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-zinc-300 leading-relaxed">
+                    {selectedSong.description}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-200">
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                      {formatSongDuration(selectedSong.durationSec)}
+                    </span>
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                      {selectedSong.bpm} BPM
+                    </span>
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                      {selectedSong.notes.length} notes
+                    </span>
+                  </div>
+                </div>
 
-              <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-white/45">
-                <span>
-                  {lbStorage === "server"
-                    ? "Saved globally"
-                    : "Saved locally on this browser"}
-                </span>
-                <span>Hold 1–5 &amp; press Space to strum</span>
-              </div>
-            </section>
+                <button
+                  type="button"
+                  onClick={() => startSong(selectedSong)}
+                  className="font-shredder mt-3.5 w-full border-2 border-purple-200 bg-gradient-to-r from-purple-600 via-purple-500 to-fuchsia-600 py-2.5 text-lg sm:text-xl tracking-[0.08em] text-white shadow-[4px_4px_0px_rgba(24,24,27,0.95)] hover:brightness-110 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+                >
+                  Start Shredding
+                </button>
+              </section>
+
+              {/* Right column: Persistent leaderboard */}
+              <section className="md:col-span-5 flex flex-col border-2 border-zinc-600/80 bg-zinc-950/85 p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="font-shredder text-base text-purple-200 leading-none">
+                    Leaderboard
+                  </h3>
+                  <div className="inline-flex border-2 border-zinc-500/75 bg-zinc-900 p-0.5 text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setLbScope("song")}
+                      className={`px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                        lbScope === "song"
+                          ? "bg-purple-600 text-white"
+                          : "text-zinc-400 hover:text-zinc-100"
+                      }`}
+                    >
+                      This Song
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLbScope("all")}
+                      className={`px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                        lbScope === "all"
+                          ? "bg-purple-600 text-white"
+                          : "text-zinc-400 hover:text-zinc-100"
+                      }`}
+                    >
+                      All
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto max-h-[126px] space-y-1.5 pr-1">
+                  {lbLoading ? (
+                    <div className="py-6 text-center text-xs text-zinc-400">
+                      Loading scores...
+                    </div>
+                  ) : visibleLeaderboard.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-zinc-400">
+                      No scores yet. Be the first to shred!
+                    </div>
+                  ) : (
+                    visibleLeaderboard.map((entry, idx) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-2 border-2 border-zinc-700/75 bg-zinc-900/85 px-2.5 py-1 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-5 text-center font-black tabular-nums ${
+                              idx === 0
+                                ? "text-purple-300"
+                                : idx === 1
+                                ? "text-zinc-200"
+                                : idx === 2
+                                ? "text-zinc-400"
+                                : "text-zinc-500"
+                            }`}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-zinc-100">
+                              {entry.name}
+                            </div>
+                            <div className="truncate text-[10px] text-zinc-400">
+                              {lbScope === "all"
+                                ? `${songTitleById.get(entry.songId) ?? entry.songId} • `
+                                : ""}
+                              {entry.accuracy.toFixed(1)}% • {entry.maxStreak}x
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="font-black tabular-nums text-purple-200">
+                            {entry.score.toLocaleString()}
+                          </span>
+                          <span
+                            className={`border-2 px-1.5 py-0.5 text-[10px] font-black ${GRADE_STYLES[entry.grade]}`}
+                          >
+                            {entry.grade}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="mt-2 pt-1.5 border-t-2 border-zinc-700/75 flex items-center justify-between text-[10px] text-zinc-400">
+                  <span>
+                    {lbStorage === "server"
+                      ? "Saved globally"
+                      : "Saved locally on this browser"}
+                  </span>
+                  <span>Hold 1–5 &amp; press Space</span>
+                </div>
+              </section>
+            </div>
           </div>
         </div>
       )}
@@ -1851,57 +1876,57 @@ function GuitarHeroOverlay({
             bottom: `${Math.max(115, layout.neckH + 46)}px`,
           }}
         >
-          <div className="my-auto w-full max-w-[780px] rounded-2xl border border-white/15 bg-[#090d1a]/92 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.7)] backdrop-blur-lg">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="my-auto w-full max-w-[780px] border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/94 p-5 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-zinc-700/80 pb-4">
               <div>
-                <div className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+                <div className="font-shredder text-xs sm:text-sm text-purple-300">
                   Song Complete
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-white">
+                <h3 className="font-shredder text-xl sm:text-2xl text-white">
                   {selectedSong.title}
                 </h3>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-zinc-400">
                   {selectedSong.artist} • {selectedSong.difficulty}
                 </p>
               </div>
               <div
-                className={`flex h-16 w-16 items-center justify-center rounded-2xl border-2 text-4xl font-black ${GRADE_STYLES[grade]}`}
+                className={`font-shredder flex h-16 w-16 items-center justify-center border-4 text-4xl ${GRADE_STYLES[grade]}`}
               >
                 {grade}
               </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <div className="text-[10px] uppercase tracking-wider text-white/55">
+              <div className="border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Score
                 </div>
-                <div className="text-xl font-black tabular-nums text-white">
+                <div className="font-shredder text-xl sm:text-2xl tabular-nums text-white">
                   {hud.score.toLocaleString()}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <div className="text-[10px] uppercase tracking-wider text-white/55">
+              <div className="border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Accuracy
                 </div>
                 <div className="text-xl font-black tabular-nums text-emerald-300">
                   {hud.accuracy.toFixed(1)}%
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <div className="text-[10px] uppercase tracking-wider text-white/55">
+              <div className="border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Max Streak
                 </div>
-                <div className="text-xl font-black tabular-nums text-amber-300">
+                <div className="text-xl font-black tabular-nums text-purple-300">
                   {hud.maxStreak}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                <div className="text-[10px] uppercase tracking-wider text-white/55">
+              <div className="border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                   Hits / Miss
                 </div>
-                <div className="text-sm font-bold tabular-nums text-white/90 pt-1">
-                  <span className="text-amber-200">{hud.perfect}</span>
+                <div className="text-sm font-bold tabular-nums text-zinc-200 pt-1">
+                  <span className="text-purple-200">{hud.perfect}</span>
                   {" / "}
                   <span className="text-sky-300">{hud.good}</span>
                   {" / "}
@@ -1922,12 +1947,12 @@ function GuitarHeroOverlay({
                 onChange={(e) => setPlayerName(e.target.value)}
                 disabled={saveState === "saving" || saveState === "saved"}
                 placeholder="Enter your name for the leaderboard"
-                className="flex-1 rounded-xl border border-white/20 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+                className="flex-1 border-2 border-zinc-500 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-purple-400 focus:outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={saveState === "saving" || saveState === "saved"}
-                className="rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-black uppercase tracking-[0.16em] text-black hover:bg-amber-300 disabled:opacity-60 transition-colors cursor-pointer"
+                className="border-2 border-purple-200 bg-purple-600 px-5 py-2.5 text-xs font-black uppercase tracking-[0.16em] text-white hover:bg-purple-500 disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {saveState === "saving"
                   ? "Saving..."
@@ -1941,7 +1966,7 @@ function GuitarHeroOverlay({
             )}
 
             {/* Updated top scores for this song */}
-            <div className="mt-4 max-h-[150px] overflow-y-auto space-y-1 pr-1">
+            <div className="mt-4 max-h-[150px] overflow-y-auto space-y-1.5 pr-1">
               {sortLeaderboard(
                 leaderboard.filter((entry) => entry.songId === selectedSong.id)
               )
@@ -1949,24 +1974,24 @@ function GuitarHeroOverlay({
                 .map((entry, idx) => (
                   <div
                     key={entry.id}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs ${
+                    className={`flex items-center justify-between border-2 px-3 py-1.5 text-xs ${
                       entry.id === savedEntryId
-                        ? "border-amber-400/80 bg-amber-400/20"
-                        : "border-white/10 bg-white/[0.03]"
+                        ? "border-purple-400 bg-purple-500/20"
+                        : "border-zinc-700/75 bg-zinc-950/75"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-5 font-black text-white/60 tabular-nums">
+                      <span className="w-5 font-black text-zinc-400 tabular-nums">
                         #{idx + 1}
                       </span>
-                      <span className="truncate font-semibold text-white">
+                      <span className="truncate font-semibold text-zinc-100">
                         {entry.name}
                       </span>
-                      <span className="text-[10px] text-white/50">
+                      <span className="text-[10px] text-zinc-400">
                         {entry.accuracy.toFixed(1)}%
                       </span>
                     </div>
-                    <span className="font-black tabular-nums text-amber-200">
+                    <span className="font-black tabular-nums text-purple-200">
                       {entry.score.toLocaleString()}
                     </span>
                   </div>
@@ -1977,21 +2002,21 @@ function GuitarHeroOverlay({
               <button
                 type="button"
                 onClick={() => startSong()}
-                className="flex-1 rounded-xl bg-white/15 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white hover:bg-white/25 transition-colors cursor-pointer"
+                className="flex-1 border-2 border-purple-200 bg-purple-600 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-white hover:bg-purple-500 transition-colors cursor-pointer"
               >
                 Play Again
               </button>
               <button
                 type="button"
                 onClick={returnToMenu}
-                className="flex-1 rounded-xl border border-white/20 bg-black/50 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
+                className="flex-1 border-2 border-zinc-400/75 bg-zinc-800 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-zinc-100 hover:border-purple-400 hover:bg-purple-950/80 hover:text-purple-200 transition-colors cursor-pointer"
               >
                 Song Select
               </button>
               <button
                 type="button"
                 onClick={beginClose}
-                className="rounded-xl border border-white/15 px-4 py-2.5 text-xs font-semibold text-white/75 hover:bg-white/10 transition-colors cursor-pointer"
+                className="border-2 border-zinc-600 bg-zinc-950 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-zinc-300 hover:border-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
                 Back Under Desk
               </button>

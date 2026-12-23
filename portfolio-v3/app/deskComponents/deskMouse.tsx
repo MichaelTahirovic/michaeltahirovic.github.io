@@ -4,8 +4,15 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 const DEFAULT_MOUSE_CABLE_D = "M 92 40.3 C -65 25, -140 -255, -560 -355";
 
+export interface RightHandKeyPose {
+  xPct: number;
+  yPct: number;
+  rotDeg: number;
+}
+
 export interface DeskMouseHandle {
   moveTo: (offsetX: number, offsetY: number) => void;
+  pressRightKey: (pose: RightHandKeyPose) => void;
 }
 
 const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
@@ -18,22 +25,27 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     const cableBorderPathRef = useRef<SVGPathElement>(null);
     const cableOuterPathRef = useRef<SVGPathElement>(null);
     const cableInnerPathRef = useRef<SVGPathElement>(null);
+
     const deskMouseCurrentRef = useRef({ x: 0, y: 0 });
     const deskMouseTargetRef = useRef({ x: 0, y: 0 });
+    const rightHandCurrentRef = useRef({ x: 0, y: 0, rot: 0, dip: 0 });
+    const rightHandTargetRef = useRef({ x: 0, y: 0, rot: 0, dip: 0 });
+    const handModeRef = useRef<"mouse" | "keyboard">("mouse");
+
     const deskMouseRafRef = useRef<number | null>(null);
+    const dipTimerRef = useRef<number | null>(null);
+    const idleTimerRef = useRef<number | null>(null);
 
-    useEffect(() => {
-      isZoomedOutRef.current = isZoomedOut;
-    }, [isZoomedOut]);
-
-    useEffect(() => {
-      return () => {
-        if (deskMouseRafRef.current !== null) {
-          window.cancelAnimationFrame(deskMouseRafRef.current);
-          deskMouseRafRef.current = null;
-        }
-      };
-    }, []);
+    const clearHandTimers = () => {
+      if (dipTimerRef.current !== null) {
+        window.clearTimeout(dipTimerRef.current);
+        dipTimerRef.current = null;
+      }
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+    };
 
     const applyDeskMouseOffset = (tx: number, ty: number) => {
       const rad = Math.PI / 180;
@@ -44,9 +56,6 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
 
       if (mouseImgRef.current) {
         mouseImgRef.current.style.transform = `translate3d(${localTx.toFixed(2)}px, ${localTy.toFixed(2)}px, 0)`;
-      }
-      if (rightHandRef.current) {
-        rightHandRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
       }
 
       const anchorWidth = mouseAnchorRef.current?.offsetWidth ?? 0;
@@ -61,46 +70,159 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
       cableInnerPathRef.current?.setAttribute("d", d);
     };
 
-    const moveTo = (offsetX: number, offsetY: number) => {
-      if (!isZoomedOutRef.current) return;
-      deskMouseTargetRef.current = { x: offsetX, y: offsetY };
+    const applyRightHandTransform = () => {
+      const el = rightHandRef.current;
+      if (!el) return;
+      const cur = rightHandCurrentRef.current;
+      const yWithDip = cur.y + cur.dip * 6;
+      const scale = 1 - cur.dip * 0.025;
+      el.style.transform = `translate3d(${cur.x.toFixed(2)}px, ${yWithDip.toFixed(2)}px, 0) rotate(${cur.rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+    };
 
+    const ensureRaf = () => {
       if (deskMouseRafRef.current !== null) return;
 
       const step = () => {
-        const cur = deskMouseCurrentRef.current;
-        const target = deskMouseTargetRef.current;
-        const dx = target.x - cur.x;
-        const dy = target.y - cur.y;
+        const mCur = deskMouseCurrentRef.current;
+        const mTarget = deskMouseTargetRef.current;
+        const mDx = mTarget.x - mCur.x;
+        const mDy = mTarget.y - mCur.y;
 
-        if (Math.hypot(dx, dy) < 0.1) {
-          cur.x = target.x;
-          cur.y = target.y;
-          applyDeskMouseOffset(cur.x, cur.y);
+        const hCur = rightHandCurrentRef.current;
+        const hTarget = rightHandTargetRef.current;
+        const hDx = hTarget.x - hCur.x;
+        const hDy = hTarget.y - hCur.y;
+        const hDrot = hTarget.rot - hCur.rot;
+        const hDdip = hTarget.dip - hCur.dip;
+
+        const mouseDone = Math.hypot(mDx, mDy) < 0.1;
+        const handDone =
+          Math.abs(hDx) < 0.15 &&
+          Math.abs(hDy) < 0.15 &&
+          Math.abs(hDrot) < 0.05 &&
+          Math.abs(hDdip) < 0.01;
+
+        if (mouseDone) {
+          mCur.x = mTarget.x;
+          mCur.y = mTarget.y;
+        } else {
+          mCur.x += mDx * 0.30;
+          mCur.y += mDy * 0.30;
+        }
+        applyDeskMouseOffset(mCur.x, mCur.y);
+
+        if (handDone) {
+          hCur.x = hTarget.x;
+          hCur.y = hTarget.y;
+          hCur.rot = hTarget.rot;
+          hCur.dip = hTarget.dip;
+        } else {
+          const handLerp = handModeRef.current === "keyboard" ? 0.36 : 0.28;
+          hCur.x += hDx * handLerp;
+          hCur.y += hDy * handLerp;
+          hCur.rot += hDrot * handLerp;
+          hCur.dip += hDdip * 0.45;
+        }
+        applyRightHandTransform();
+
+        if (mouseDone && handDone) {
           deskMouseRafRef.current = null;
           return;
         }
 
-        cur.x += dx * 0.30;
-        cur.y += dy * 0.30;
-        applyDeskMouseOffset(cur.x, cur.y);
         deskMouseRafRef.current = window.requestAnimationFrame(step);
       };
 
       deskMouseRafRef.current = window.requestAnimationFrame(step);
     };
 
-    useImperativeHandle(ref, () => ({ moveTo }));
+    useEffect(() => {
+      isZoomedOutRef.current = isZoomedOut;
+    }, [isZoomedOut]);
 
     useEffect(() => {
-      if (!isZoomedOut) {
+      return () => {
+        clearHandTimers();
         if (deskMouseRafRef.current !== null) {
           window.cancelAnimationFrame(deskMouseRafRef.current);
           deskMouseRafRef.current = null;
         }
+      };
+    }, []);
+
+    const moveTo = (offsetX: number, offsetY: number) => {
+      if (!isZoomedOutRef.current) return;
+      clearHandTimers();
+      handModeRef.current = "mouse";
+      deskMouseTargetRef.current = { x: offsetX, y: offsetY };
+      rightHandTargetRef.current = { x: offsetX, y: offsetY, rot: 0, dip: 0 };
+      ensureRaf();
+    };
+
+    const pressRightKey = (pose: RightHandKeyPose) => {
+      if (!isZoomedOutRef.current) return;
+      const el = rightHandRef.current;
+      if (!el) return;
+      const handWidth = el.offsetWidth;
+      const handHeight = el.offsetHeight;
+      if (handWidth <= 0 || handHeight <= 0) return;
+
+      const jitterX = (Math.random() - 0.5) * 5;
+      const jitterY = (Math.random() - 0.5) * 3;
+      const jitterRot = (Math.random() - 0.5) * 2;
+
+      handModeRef.current = "keyboard";
+      rightHandTargetRef.current = {
+        x: ((pose.xPct + jitterX) / 100) * handWidth,
+        y: ((pose.yPct + jitterY) / 100) * handHeight,
+        rot: pose.rotDeg + jitterRot,
+        dip: 1,
+      };
+      ensureRaf();
+
+      if (dipTimerRef.current !== null) {
+        window.clearTimeout(dipTimerRef.current);
+      }
+      dipTimerRef.current = window.setTimeout(() => {
+        dipTimerRef.current = null;
+        rightHandTargetRef.current.dip = 0;
+        ensureRaf();
+      }, 85);
+
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+      }
+      idleTimerRef.current = window.setTimeout(() => {
+        idleTimerRef.current = null;
+        handModeRef.current = "mouse";
+        rightHandTargetRef.current = {
+          x: deskMouseTargetRef.current.x,
+          y: deskMouseTargetRef.current.y,
+          rot: 0,
+          dip: 0,
+        };
+        ensureRaf();
+      }, 650);
+    };
+
+    useImperativeHandle(ref, () => ({ moveTo, pressRightKey }));
+
+    useEffect(() => {
+      if (!isZoomedOut) {
+        clearHandTimers();
+        if (deskMouseRafRef.current !== null) {
+          window.cancelAnimationFrame(deskMouseRafRef.current);
+          deskMouseRafRef.current = null;
+        }
+        handModeRef.current = "mouse";
         deskMouseCurrentRef.current = { x: 0, y: 0 };
         deskMouseTargetRef.current = { x: 0, y: 0 };
+        rightHandCurrentRef.current = { x: 0, y: 0, rot: 0, dip: 0 };
+        rightHandTargetRef.current = { x: 0, y: 0, rot: 0, dip: 0 };
         applyDeskMouseOffset(0, 0);
+        if (rightHandRef.current) {
+          rightHandRef.current.style.transform = "";
+        }
       }
     }, [isZoomedOut]);
 

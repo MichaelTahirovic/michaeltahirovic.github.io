@@ -22,6 +22,26 @@ export const OS_GAMES: readonly OsGameConfig[] = [
     externalUrl:
       "https://play.unity.com/en/games/3e705ac4-6ac1-4a83-b99a-dcbfc0bae2a5/cowboys-on-the-moon",
   },
+  {
+    id: "portfolio-project",
+    tabId: "tab-game-portfolio-project",
+    title: "Portfolio Project",
+    icon: "/media/desk/controller.png",
+    embedUrl:
+      "https://play.unity.com/api/v1/games/game/e70c8b82-f856-4797-8bc4-5ea2d0387d59/build/latest/frame",
+    externalUrl:
+      "https://play.unity.com/en/games/e70c8b82-f856-4797-8bc4-5ea2d0387d59/portfolio-project",
+  },
+  {
+    id: "2-player-car-obstacle-game",
+    tabId: "tab-game-2-player-car-obstacle-game",
+    title: "2 Player Car Obstacle Game",
+    icon: "/media/desk/controller.png",
+    embedUrl:
+      "https://play.unity.com/api/v1/games/game/ec60e3a6-4181-4835-8176-aca1bbc4497d/build/latest/frame",
+    externalUrl:
+      "https://play.unity.com/en/games/ec60e3a6-4181-4835-8176-aca1bbc4497d/2-player-car-obstacle-game",
+  },
 ];
 
 export default function GameEmbed({

@@ -709,7 +709,7 @@ function ScamPopupCard({
                     <p className="text-[10px] leading-snug text-zinc-800">
                       Your shopping cart, left shoe, and CRT monitor are now
                       insured for <strong>48 seconds</strong>. Monthly premium:{" "}
-                      <strong>3 Doritos</strong>.
+                      <strong>$3 billion dollars</strong>.
                     </p>
                   </>
                 ) : (
@@ -728,7 +728,7 @@ function ScamPopupCard({
                   onClick={() => onClose(popup.id)}
                   className="win98-bevel bg-[#d4d0c8] hover:bg-[#e5e2da] px-3 py-0.5 text-[10px] font-bold cursor-pointer"
                 >
-                  Hang Up
+                  Great
                 </button>
               </div>
             )}
@@ -841,8 +841,8 @@ function ScamPopupCard({
               <>
                 <p className="text-[10px] leading-snug">
                   Dearest Friend, I am <strong>Prince Michael IV</strong> of the
-                  MTOS Kingdom. I wish to wire <strong>$42,000,000</strong> in
-                  Dogecoin directly to your floppy disk!!
+                  Bosnian Kingdom. I wish to wire <strong>$42,000,000</strong> in
+                  Bitcoin directly to your floppy disk!!
                 </p>
                 <button
                   type="button"
@@ -903,11 +903,10 @@ function ScamPopupCard({
             ) : (
               <div className="win98-inset bg-white text-black p-2 space-y-1.5">
                 <p className="text-[11px] font-black text-red-700">
-                  GOTTEM!! 🕺🎵
+                  Gotta give this one up!
                 </p>
                 <p className="text-[10px] leading-snug text-zinc-800">
-                  Never gonna give you up, never gonna let you down. You really
-                  clicked on a stranger&apos;s browser history?
+                  You fell for the oldest tRick in the book.
                 </p>
                 <button
                   type="button"
@@ -948,8 +947,8 @@ function ScamPopupCard({
             ) : (
               <div className="win98-inset bg-white text-black p-2 space-y-1.5">
                 <p className="text-[10px] leading-snug text-zinc-800">
-                  JK there&apos;s only <strong>1 game</strong> in there right
-                  now (<em>Cowboys on the Moon</em>), go play it anyway!! 🤠🌙
+                  Actually there&apos;s only <strong>3 games</strong> in there right
+                  now, go play them anyway!!
                 </p>
                 <button
                   type="button"

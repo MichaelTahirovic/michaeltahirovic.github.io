@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Caveat, Geist, Geist_Mono, Michroma } from "next/font/google";
+import VisitorTracker from "./_computerScreen/components/visitorTracker";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <VisitorTracker />
         <div className="flex flex-1 flex-col">{children}</div>
       </body>
     </html>

@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  formatVisitorCount,
+  recordAndFetchVisitorCount,
+} from "@/app/_computerScreen/utils/visitorCounter";
 
 // ============================================================================
 // EDIT YOUR INFO HERE!
@@ -47,7 +51,6 @@ const PROFILE = {
     },
     { label: "EMAIL ME!!", href: "mailto:mtahirovic213@gmail.com", socialTabId: undefined },
   ],
-  visitorCount: "0001738",
 };
 
 const SKILL_COLORS = [
@@ -71,6 +74,19 @@ export default function AboutMePage({
   const [secondsLeft, setSecondsLeft] = useState(299);
   const [factIndex, setFactIndex] = useState<number | null>(null);
   const [showFakeCloseAlert, setShowFakeCloseAlert] = useState(false);
+  const [visitorCount, setVisitorCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void recordAndFetchVisitorCount().then((count) => {
+      if (!cancelled && count !== null) {
+        setVisitorCount(count);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Fake spam urgency countdown (loops back to 04:59 when it hits zero)
   useEffect(() => {
@@ -356,7 +372,7 @@ export default function AboutMePage({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 bg-black text-lime-400 font-mono px-2 py-0.5 win98-inset">
             <span className="text-zinc-400">VISITOR #</span>
-            <span className="font-bold tracking-widest">{PROFILE.visitorCount}</span>
+            <span className="font-bold tracking-widest">{formatVisitorCount(visitorCount)}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1">

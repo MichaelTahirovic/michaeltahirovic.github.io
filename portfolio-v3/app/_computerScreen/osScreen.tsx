@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
@@ -580,6 +580,11 @@ export default function OsScreen({
     [zoomScale]
   );
   const screenRef = useRef<HTMLDivElement>(null);
+  const [screenEl, setScreenEl] = useState<HTMLDivElement | null>(null);
+  const setScreenNode = useCallback((node: HTMLDivElement | null) => {
+    screenRef.current = node;
+    setScreenEl(node);
+  }, []);
   const cursorRef = useRef<HTMLImageElement>(null);
   const pointerCursorRef = useRef<HTMLImageElement>(null);
   const [isBooting, setIsBooting] = useState(true);
@@ -845,14 +850,18 @@ export default function OsScreen({
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const [topZ, setTopZ] = useState(14 + OS_GAMES.length);
-  const bringToFront = (id: string) => {
-    setTopZ((prev) => {
-      const next = prev + 1;
+  const topZRef = useRef(14 + OS_GAMES.length);
+  const allocateNextZ = useCallback(() => {
+    topZRef.current += 1;
+    return topZRef.current;
+  }, []);
+  const bringToFront = useCallback(
+    (id: string) => {
+      const next = allocateNextZ();
       setActiveZ((current) => ({ ...current, [id]: next }));
-      return next;
-    });
-  };
+    },
+    [allocateNextZ]
+  );
 
   // Open the tab when requested and reset it to proportional default bounds
   const didDragIconRef = useRef(false);
@@ -1227,7 +1236,7 @@ export default function OsScreen({
 
   return (
     <div
-      ref={screenRef}
+      ref={setScreenNode}
       onClickCapture={handleScreenClickCapture}
       onMouseMove={updateCursorPosition}
       onMouseEnter={updateCursorPosition}
@@ -1880,6 +1889,19 @@ export default function OsScreen({
                   );
                 })}
               </ReactGridLayout>
+              <ScamPopups
+                isActive={!isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
+                isPaused={
+                  isInteractionDisabled ||
+                  isGuitarGameActive ||
+                  OS_GAMES.some(
+                    (game) => Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId]
+                  )
+                }
+                onOpenTab={openTabWindow}
+                allocateNextZ={allocateNextZ}
+                overlayPortalTarget={screenEl}
+              />
             </div>
           </>
         )}
@@ -1890,17 +1912,6 @@ export default function OsScreen({
         onSelectTab={restoreTabFromDock}
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
-      />
-      <ScamPopups
-        isActive={!isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
-        isPaused={
-          isInteractionDisabled ||
-          isGuitarGameActive ||
-          OS_GAMES.some(
-            (game) => Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId]
-          )
-        }
-        onOpenTab={openTabWindow}
       />
       {!isPoweredOff && expandedPreviewFile && (
         <div

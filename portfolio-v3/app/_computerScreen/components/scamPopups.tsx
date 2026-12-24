@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
 type ScamPopupKind =
   | "million-dollars"
@@ -237,7 +238,7 @@ function ScamPopupCard({
     }
 
     const maxLeftPct = Math.max(0, 100 - (cardRect.width / containerRect.width) * 100);
-    const maxTopPct = Math.max(0, 100 - ((48 + 34) / containerRect.height) * 100);
+    const maxTopPct = Math.max(0, 100 - (34 / containerRect.height) * 100);
 
     dragRef.current = {
       pointerId: e.pointerId,
@@ -970,10 +971,14 @@ export default function ScamPopups({
   isActive,
   isPaused = false,
   onOpenTab,
+  allocateNextZ,
+  overlayPortalTarget,
 }: {
   isActive: boolean;
   isPaused?: boolean;
   onOpenTab: (tabId: string) => void;
+  allocateNextZ?: () => number;
+  overlayPortalTarget?: HTMLElement | null;
 }) {
   const [popups, setPopups] = useState<ScamPopupInstance[]>([]);
   const [showMoneyRain, setShowMoneyRain] = useState(false);
@@ -982,6 +987,11 @@ export default function ScamPopups({
   const topZRef = useRef(8010);
   const timersRef = useRef<number[]>([]);
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  const getNextZ = useCallback(() => {
+    if (allocateNextZ) return allocateNextZ();
+    return topZRef.current++;
+  }, [allocateNextZ]);
 
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -1014,13 +1024,13 @@ export default function ScamPopups({
         const leftPct = Math.round(5 + Math.random() * 47);
         const topPct = Math.round(5 + Math.random() * 33);
         const id = nextIdRef.current++;
-        const zIndex = topZRef.current++;
+        const zIndex = getNextZ();
         return [...prev, { id, kind, leftPct, topPct, zIndex }];
       });
     }, SPAWN_INTERVAL_MS);
 
     return () => window.clearInterval(intervalId);
-  }, [isActive, isPaused]);
+  }, [isActive, isPaused, getNextZ]);
 
   // Dismiss joke BSOD on Escape
   useEffect(() => {
@@ -1034,12 +1044,15 @@ export default function ScamPopups({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showRamBsod]);
 
-  const bringPopupToFront = useCallback((id: number) => {
-    const nextZ = topZRef.current++;
-    setPopups((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, zIndex: nextZ } : p))
-    );
-  }, []);
+  const bringPopupToFront = useCallback(
+    (id: number) => {
+      const nextZ = getNextZ();
+      setPopups((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, zIndex: nextZ } : p))
+      );
+    },
+    [getNextZ]
+  );
 
   const movePopup = useCallback(
     (id: number, leftPct: number, topPct: number) => {
@@ -1064,56 +1077,35 @@ export default function ScamPopups({
     scheduleTimer(() => setShowRamBsod(false), 6000);
   }, [scheduleTimer]);
 
-  const spawnExtraPopups = useCallback((count: number) => {
-    setPopups((prev) => {
-      const slotsLeft = MAX_CONCURRENT_POPUPS - prev.length;
-      const toSpawn = Math.min(count, slotsLeft);
-      if (toSpawn <= 0) return prev;
+  const spawnExtraPopups = useCallback(
+    (count: number) => {
+      setPopups((prev) => {
+        const slotsLeft = MAX_CONCURRENT_POPUPS - prev.length;
+        const toSpawn = Math.min(count, slotsLeft);
+        if (toSpawn <= 0) return prev;
 
-      const next = [...prev];
-      for (let i = 0; i < toSpawn; i++) {
-        const openKinds = new Set(next.map((p) => p.kind));
-        const available = ALL_POPUP_KINDS.filter((kind) => !openKinds.has(kind));
-        const pool = available.length > 0 ? available : ALL_POPUP_KINDS;
-        const kind = pool[Math.floor(Math.random() * pool.length)];
-        const leftPct = Math.round(5 + Math.random() * 47);
-        const topPct = Math.round(5 + Math.random() * 33);
-        const id = nextIdRef.current++;
-        const zIndex = topZRef.current++;
-        next.push({ id, kind, leftPct, topPct, zIndex });
-      }
-      return next;
-    });
-  }, []);
+        const next = [...prev];
+        for (let i = 0; i < toSpawn; i++) {
+          const openKinds = new Set(next.map((p) => p.kind));
+          const available = ALL_POPUP_KINDS.filter((kind) => !openKinds.has(kind));
+          const pool = available.length > 0 ? available : ALL_POPUP_KINDS;
+          const kind = pool[Math.floor(Math.random() * pool.length)];
+          const leftPct = Math.round(5 + Math.random() * 47);
+          const topPct = Math.round(5 + Math.random() * 33);
+          const id = nextIdRef.current++;
+          const zIndex = getNextZ();
+          next.push({ id, kind, leftPct, topPct, zIndex });
+        }
+        return next;
+      });
+    },
+    [getNextZ]
+  );
 
   if (!isActive || isPaused) return null;
 
-  return (
+  const fullscreenEffects = (
     <>
-      {/* Active Scam Popups Layer */}
-      {popups.length > 0 && (
-        <div
-          ref={overlayRef}
-          className="pointer-events-none absolute inset-0 z-[8000] overflow-hidden"
-        >
-          {popups.map((popup) => (
-            <ScamPopupCard
-              key={popup.id}
-              popup={popup}
-              containerRef={overlayRef}
-              onFocus={bringPopupToFront}
-              onMove={movePopup}
-              onClose={closePopup}
-              onOpenTab={onOpenTab}
-              onTriggerMoneyRain={triggerMoneyRain}
-              onTriggerRamBsod={triggerRamBsod}
-              onSpawnExtra={spawnExtraPopups}
-              scheduleTimer={scheduleTimer}
-            />
-          ))}
-        </div>
-      )}
-
       {/* Money Rain Celebration Overlay */}
       {showMoneyRain && (
         <div
@@ -1164,6 +1156,38 @@ export default function ScamPopups({
           </span>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {/* Active Scam Popups Layer (no z-index so cards interleave directly with normal tabs) */}
+      {popups.length > 0 && (
+        <div
+          ref={overlayRef}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {popups.map((popup) => (
+            <ScamPopupCard
+              key={popup.id}
+              popup={popup}
+              containerRef={overlayRef}
+              onFocus={bringPopupToFront}
+              onMove={movePopup}
+              onClose={closePopup}
+              onOpenTab={onOpenTab}
+              onTriggerMoneyRain={triggerMoneyRain}
+              onTriggerRamBsod={triggerRamBsod}
+              onSpawnExtra={spawnExtraPopups}
+              scheduleTimer={scheduleTimer}
+            />
+          ))}
+        </div>
+      )}
+
+      {overlayPortalTarget
+        ? createPortal(fullscreenEffects, overlayPortalTarget)
+        : fullscreenEffects}
     </>
   );
 }

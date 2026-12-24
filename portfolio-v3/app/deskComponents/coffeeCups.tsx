@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useDestruction } from "./destructionMode";
 import { useRoomLighting } from "./roomLighting";
 
 const BREAK_CHANCE = 0.25;
@@ -17,6 +18,14 @@ const BREAK_DURATION_MS = 1770;
 
 export default function CoffeeCups() {
   const { isZoomedOut } = useRoomLighting();
+  const {
+    isActive: isDestructionActive,
+    stages,
+    hitCounts,
+    hitObject,
+    notifyMugsBroken,
+  } = useDestruction();
+
   const [isBroken, setIsBroken] = useState(false);
   const [shakeCount, setShakeCount] = useState(0);
 
@@ -120,13 +129,25 @@ export default function CoffeeCups() {
     };
   }, []);
 
-  const handleClick = () => {
-    if (!isZoomedOut || isBroken) return;
+  const showBroken = isBroken || stages.mugs >= 1;
+  const canSmash = isDestructionActive && isZoomedOut;
+
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (!isZoomedOut) return;
+
+    if (isDestructionActive) {
+      hitObject("mugs", e.clientX, e.clientY);
+      return;
+    }
+
+    if (showBroken) return;
 
     if (Math.random() < BREAK_CHANCE) {
       stopClinkAudio();
       setIsBroken(true);
       setShakeCount(0);
+      notifyMugsBroken();
       playAudioSegment(
         breakAudioRef,
         BREAK_SFX_SRC,
@@ -153,76 +174,94 @@ export default function CoffeeCups() {
     }
   };
 
-  if (isBroken) {
+  if (showBroken) {
     return (
-      <div className="absolute top-[calc(64%+min(20.8vw,26.8vh))] -translate-y-full left-[107%] w-[23%] pointer-events-none select-none">
-        <svg
-          viewBox="0 0 240 80"
-          aria-hidden="true"
-          className="coffee-puddle-spread absolute left-[-16%] top-[64%] w-[124%] h-[32%] pointer-events-none select-none"
+      <div className="absolute top-[calc(60%+min(20.8vw,26.8vh))] -translate-y-full left-[101%] w-[23%] pointer-events-none select-none">
+        <div
+          key={hitCounts.mugs}
+          className={
+            canSmash && hitCounts.mugs > 0 ? "destruction-buckle" : ""
+          }
         >
-          <defs>
-            <radialGradient id="coffee-puddle-grad" cx="52%" cy="46%" r="54%">
-              <stop offset="0%" stopColor="#2c1306" stopOpacity="0.72" />
-              <stop offset="58%" stopColor="#4a240e" stopOpacity="0.56" />
-              <stop offset="88%" stopColor="#5c2f14" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#3b1b0a" stopOpacity="0.28" />
-            </radialGradient>
-          </defs>
-          <path
-            d="M 28 45 C 16 37, 30 23, 62 21 C 84 19, 98 11, 132 13 C 166 15, 198 20, 214 33 C 228 44, 216 58, 190 61 C 166 64, 152 72, 118 70 C 86 68, 72 60, 48 59 C 34 58, 36 50, 28 45 Z"
-            fill="url(#coffee-puddle-grad)"
+          <svg
+            viewBox="0 0 240 80"
+            aria-hidden="true"
+            className="coffee-puddle-spread absolute left-[-16%] top-[64%] w-[124%] h-[32%] pointer-events-none select-none"
+          >
+            <defs>
+              <radialGradient id="coffee-puddle-grad" cx="52%" cy="46%" r="54%">
+                <stop offset="0%" stopColor="#2c1306" stopOpacity="0.72" />
+                <stop offset="58%" stopColor="#4a240e" stopOpacity="0.56" />
+                <stop offset="88%" stopColor="#5c2f14" stopOpacity="0.42" />
+                <stop offset="100%" stopColor="#3b1b0a" stopOpacity="0.28" />
+              </radialGradient>
+            </defs>
+            <path
+              d="M 28 45 C 16 37, 30 23, 62 21 C 84 19, 98 11, 132 13 C 166 15, 198 20, 214 33 C 228 44, 216 58, 190 61 C 166 64, 152 72, 118 70 C 86 68, 72 60, 48 59 C 34 58, 36 50, 28 45 Z"
+              fill="url(#coffee-puddle-grad)"
+            />
+            <ellipse
+              cx="22"
+              cy="56"
+              rx="11"
+              ry="4.2"
+              transform="rotate(-8 22 56)"
+              fill="#46220d"
+              fillOpacity="0.5"
+            />
+            <ellipse
+              cx="222"
+              cy="54"
+              rx="8.5"
+              ry="3.4"
+              transform="rotate(10 222 54)"
+              fill="#46220d"
+              fillOpacity="0.5"
+            />
+            <ellipse
+              cx="78"
+              cy="72"
+              rx="9"
+              ry="3.2"
+              fill="#46220d"
+              fillOpacity="0.5"
+            />
+            <ellipse
+              cx="126"
+              cy="40"
+              rx="54"
+              ry="16"
+              fill="#230e04"
+              fillOpacity="0.34"
+            />
+            <path
+              d="M 68 30 C 96 22, 144 21, 178 29"
+              fill="none"
+              stroke="#f5d5b0"
+              strokeOpacity="0.14"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <img
+            src="/media/desk/brokenmug.png"
+            alt="Broken coffee mug"
+            draggable={false}
+            decoding="async"
+            className="relative z-10 block w-full h-auto object-contain pointer-events-none select-none"
           />
-          <ellipse
-            cx="22"
-            cy="56"
-            rx="11"
-            ry="4.2"
-            transform="rotate(-8 22 56)"
-            fill="#46220d"
-            fillOpacity="0.5"
+        </div>
+        {canSmash && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              hitObject("mugs", e.clientX, e.clientY);
+            }}
+            aria-label="Smash broken mug"
+            className="absolute inset-0 z-20 bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
           />
-          <ellipse
-            cx="222"
-            cy="54"
-            rx="8.5"
-            ry="3.4"
-            transform="rotate(10 222 54)"
-            fill="#46220d"
-            fillOpacity="0.5"
-          />
-          <ellipse
-            cx="78"
-            cy="72"
-            rx="9"
-            ry="3.2"
-            fill="#46220d"
-            fillOpacity="0.5"
-          />
-          <ellipse
-            cx="126"
-            cy="40"
-            rx="54"
-            ry="16"
-            fill="#230e04"
-            fillOpacity="0.34"
-          />
-          <path
-            d="M 68 30 C 96 22, 144 21, 178 29"
-            fill="none"
-            stroke="#f5d5b0"
-            strokeOpacity="0.14"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
-        <img
-          src="/media/desk/brokenmug.png"
-          alt="Broken coffee mug"
-          draggable={false}
-          decoding="async"
-          className="relative z-10 block w-full h-auto object-contain pointer-events-none select-none"
-        />
+        )}
       </div>
     );
   }
@@ -231,27 +270,41 @@ export default function CoffeeCups() {
     <div
       role="button"
       tabIndex={isZoomedOut ? 0 : -1}
-      aria-label="Coffee cups"
-      onClick={(e) => {
-        e.stopPropagation();
-        handleClick();
-      }}
+      aria-label={canSmash ? "Smash coffee cups" : "Coffee cups"}
+      onClick={handleClick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           e.stopPropagation();
-          handleClick();
+          if (isDestructionActive) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            hitObject(
+              "mugs",
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2
+            );
+          } else {
+            handleClick(e as unknown as React.MouseEvent<HTMLDivElement>);
+          }
         }
       }}
-      className={`absolute top-[calc(64%+min(19vw,24.5vh))] -translate-y-full left-[107%] w-[17%] select-none ${
+      className={`absolute top-[calc(60%+min(19vw,24.5vh))] -translate-y-full left-[105%] w-[17%] select-none ${
         isZoomedOut
           ? "pointer-events-auto cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80"
           : "pointer-events-none"
       }`}
     >
       <div
-        key={shakeCount}
-        className={shakeCount > 0 ? "coffee-cups-shake" : ""}
+        key={canSmash ? hitCounts.mugs : shakeCount}
+        className={
+          canSmash
+            ? hitCounts.mugs > 0
+              ? "destruction-buckle"
+              : ""
+            : shakeCount > 0
+            ? "coffee-cups-shake"
+            : ""
+        }
       >
         <img
           src="/media/desk/coffeecups.png"

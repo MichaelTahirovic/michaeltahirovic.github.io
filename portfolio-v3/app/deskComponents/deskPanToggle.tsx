@@ -13,7 +13,7 @@ export default function DeskPanToggle({
         type="button"
         onClick={onToggle}
         aria-label="Pan view back up to desk"
-        className="fixed top-0 inset-x-0 h-50% z-[250] group cursor-pointer focus:outline-none"
+        className="fixed top-0 inset-x-0 h-50% z-[380] group cursor-pointer focus:outline-none"
       >
         <div className="w-full h-full bg-black/35 backdrop-blur-[3px] border-b border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200">
           <svg
@@ -33,7 +33,7 @@ export default function DeskPanToggle({
       type="button"
       onClick={onToggle}
       aria-label="Pan view beneath desk"
-      className="fixed bottom-0 inset-x-0 h-50% z-[250] group cursor-pointer focus:outline-none"
+      className="fixed bottom-0 inset-x-0 h-50% z-[380] group cursor-pointer focus:outline-none"
     >
       <div className="w-full h-full bg-black/35 backdrop-blur-[3px] border-t border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200">
         <svg

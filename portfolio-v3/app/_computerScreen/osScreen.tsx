@@ -556,6 +556,7 @@ export default function OsScreen({
   isZoomedOut = false,
   bootCycle = 0,
   isPoweredOff = false,
+  isInteractionDisabled = false,
   onBeforeNavigate,
   onZoomedCursorMove,
 }: {
@@ -564,6 +565,7 @@ export default function OsScreen({
   isZoomedOut?: boolean;
   bootCycle?: number;
   isPoweredOff?: boolean;
+  isInteractionDisabled?: boolean;
   onBeforeNavigate?: () => void;
   onZoomedCursorMove?: (offsetX: number, offsetY: number) => void;
 }) {
@@ -612,7 +614,7 @@ export default function OsScreen({
   };
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isBooting || isPoweredOff) {
+    if (isBooting || isPoweredOff || isInteractionDisabled) {
       hideCursor();
       return;
     }
@@ -663,10 +665,10 @@ export default function OsScreen({
   };
 
   useEffect(() => {
-    if (isBooting || isPoweredOff) {
+    if (isBooting || isPoweredOff || isInteractionDisabled) {
       hideCursor();
     }
-  }, [isBooting, isPoweredOff]);
+  }, [isBooting, isPoweredOff, isInteractionDisabled]);
 
   // Fluid window/tab grid sizing (~20px small step for smooth, free placement)
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
@@ -1205,7 +1207,7 @@ export default function OsScreen({
   }, []);
 
   const handleScreenClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isBooting || isPoweredOff || didDragIconRef.current) return;
+    if (isBooting || isPoweredOff || isInteractionDisabled || didDragIconRef.current) return;
 
     const target = e.target as HTMLElement | null;
     const buttonEl = target?.closest(
@@ -1231,7 +1233,7 @@ export default function OsScreen({
       onMouseEnter={updateCursorPosition}
       onMouseLeave={hideCursor}
       className={`${
-        isPoweredOff ? "" : "os-custom-cursor "
+        isPoweredOff || isInteractionDisabled ? "" : "os-custom-cursor "
       }os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none`}
     >
       <img src="/media/osScreen/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
@@ -1892,6 +1894,7 @@ export default function OsScreen({
       <ScamPopups
         isActive={!isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
         isPaused={
+          isInteractionDisabled ||
           isGuitarGameActive ||
           OS_GAMES.some(
             (game) => Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId]

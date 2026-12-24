@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
+
+const KEYBOARD_CUTOUT_OPTS = { mode: "border" as const };
+const KEYBOARD_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/keyboard.png",
+  1: "/media/desk/Stage%201/stage1keyboard.jpeg",
+  2: "/media/desk/Stage%202/stage2keyboard.jpeg",
+};
 
 export interface KeyboardHandPose {
   xPct: number;
@@ -179,6 +188,16 @@ export default function DeskKeyboard({
   isZoomedOut: boolean;
   onRightHandKey?: (pose: KeyboardHandPose) => void;
 }) {
+  const { isActive: isDestructionActive, stages, hitCounts, hitObject } =
+    useDestruction();
+  const stage = stages.keyboard;
+  const cutout = useCutoutSrc(
+    stage > 0 ? KEYBOARD_SRCS[stage] : null,
+    KEYBOARD_CUTOUT_OPTS
+  );
+  const keyboardSrc = stage > 0 ? cutout ?? KEYBOARD_SRCS[0] : KEYBOARD_SRCS[0];
+  const canSmash = isDestructionActive && isZoomedOut;
+
   const leftHandRef = useRef<HTMLImageElement>(null);
   const onRightHandKeyRef = useRef(onRightHandKey);
   const currentRef = useRef({ x: 0, y: 0, rot: 0, dip: 0 });
@@ -222,7 +241,7 @@ export default function DeskKeyboard({
       }
     };
 
-    if (!isZoomedOut) {
+    if (!isZoomedOut || isDestructionActive) {
       resetHand();
       return;
     }
@@ -330,27 +349,49 @@ export default function DeskKeyboard({
       window.removeEventListener("keydown", handleKeyDown);
       resetHand();
     };
-  }, [isZoomedOut]);
+  }, [isZoomedOut, isDestructionActive]);
 
   return (
     <>
-      <img
-        src="/media/desk/keyboard.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        decoding="async"
-        className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 rotate-1 w-[70%] h-auto object-contain"
-      />
-      <img
-        ref={leftHandRef}
-        src="/media/desk/lefthand.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        decoding="async"
-        className="absolute top-[calc(53%+min(22vw,28.5vh))] left-[4%] w-[25%] h-auto object-contain will-change-transform"
-      />
+      <div className="absolute top-[calc(50%+min(18vw,23.5vh))] left-[42%] -translate-x-1/2 rotate-1 w-[70%] pointer-events-none select-none">
+        <div
+          key={hitCounts.keyboard}
+          className={
+            canSmash && hitCounts.keyboard > 0 ? "destruction-buckle" : ""
+          }
+        >
+          <img
+            src={keyboardSrc}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            decoding="async"
+            className="block w-full h-auto object-contain pointer-events-none select-none"
+          />
+        </div>
+        {canSmash && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              hitObject("keyboard", e.clientX, e.clientY);
+            }}
+            aria-label="Smash keyboard"
+            className="absolute inset-0 z-10 bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
+          />
+        )}
+      </div>
+      {!isDestructionActive && (
+        <img
+          ref={leftHandRef}
+          src="/media/desk/lefthand.png"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          className="absolute top-[calc(53%+min(22vw,28.5vh))] left-[4%] w-[25%] h-auto object-contain will-change-transform"
+        />
+      )}
     </>
   );
 }

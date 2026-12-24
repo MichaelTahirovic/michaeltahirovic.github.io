@@ -3,9 +3,14 @@
 interface RetroSpeakerGraph {
   ctx: AudioContext;
   inputBus: GainNode;
+  damageGain: GainNode;
   dryGain: GainNode;
   wetGain: GainNode;
   hissGain: GainNode;
+  highpass: BiquadFilterNode;
+  lowpassPre: BiquadFilterNode;
+  lowpassPost: BiquadFilterNode;
+  grainShaper: WaveShaperNode;
 }
 
 const ZOOM_OUT_RAMP_SECONDS = 0.55;
@@ -15,8 +20,65 @@ const HISS_TOGGLE_RAMP_SECONDS = 0.2;
 const HISS_LEVEL = 0.012;
 const WET_LEVEL = 0.62;
 
+type SpeakerDamageLevel = 0 | 1 | 2 | 3 | 4;
+
+const DAMAGE_PRESETS: Record<
+  SpeakerDamageLevel,
+  {
+    gain: number;
+    highpassHz: number;
+    lowpassPreHz: number;
+    lowpassPostHz: number;
+    drive: number;
+    hissMult: number;
+  }
+> = {
+  0: {
+    gain: 1.0,
+    highpassHz: 340,
+    lowpassPreHz: 3800,
+    lowpassPostHz: 4400,
+    drive: 2.4,
+    hissMult: 1.0,
+  },
+  1: {
+    gain: 0.85,
+    highpassHz: 480,
+    lowpassPreHz: 2800,
+    lowpassPostHz: 3200,
+    drive: 4.5,
+    hissMult: 2.2,
+  },
+  2: {
+    gain: 0.62,
+    highpassHz: 680,
+    lowpassPreHz: 1900,
+    lowpassPostHz: 2200,
+    drive: 9.0,
+    hissMult: 4.0,
+  },
+  3: {
+    gain: 0.34,
+    highpassHz: 860,
+    lowpassPreHz: 1300,
+    lowpassPostHz: 1500,
+    drive: 18.0,
+    hissMult: 5.8,
+  },
+  4: {
+    gain: 0.0,
+    highpassHz: 1000,
+    lowpassPreHz: 900,
+    lowpassPostHz: 900,
+    drive: 24.0,
+    hissMult: 0.0,
+  },
+};
+
 let graph: RetroSpeakerGraph | null = null;
 let lastEnabled = false;
+let lastAudioActive = false;
+let lastSpeakerDamageLevel: SpeakerDamageLevel = 0;
 const connectedSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const attachedElements = new Set<HTMLAudioElement>();
 const rawSfxBuffers = new Map<string, Promise<ArrayBuffer | null>>();
@@ -29,14 +91,17 @@ const getAudioContextConstructor = (): typeof AudioContext | null => {
   return win.AudioContext ?? win.webkitAudioContext ?? null;
 };
 
-const buildSpeakerGrainCurve = (samples = 2048): Float32Array<ArrayBuffer> => {
+const buildSpeakerGrainCurve = (
+  samples = 2048,
+  drive = 2.4
+): Float32Array<ArrayBuffer> => {
   const curve = new Float32Array(new ArrayBuffer(samples * 4));
-  const levels = 32;
+  const levels = drive >= 12 ? 8 : drive >= 6 ? 16 : 32;
 
   for (let i = 0; i < samples; i++) {
     const x = (i * 2) / samples - 1;
     // Soft small-cone overdrive mixed with 5-bit-like quantization grain
-    const driven = Math.tanh(x * 2.4);
+    const driven = Math.tanh(x * drive);
     const quantized = Math.round(driven * levels) / levels;
     curve[i] = driven * 0.55 + quantized * 0.45;
   }
@@ -78,10 +143,15 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   const inputBus = ctx.createGain();
   inputBus.gain.value = 1;
 
+  const preset = DAMAGE_PRESETS[lastSpeakerDamageLevel];
+  const damageGain = ctx.createGain();
+  damageGain.gain.value = preset.gain;
+  inputBus.connect(damageGain);
+
   // Path 1: Clean direct stereo path
   const dryGain = ctx.createGain();
   dryGain.gain.value = lastEnabled ? 0 : 1;
-  inputBus.connect(dryGain);
+  damageGain.connect(dryGain);
   dryGain.connect(ctx.destination);
 
   // Path 2: Early-2000s cheap beige plastic PC speaker chain (mono center-forward, quieter)
@@ -92,7 +162,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
 
   const highpass = ctx.createBiquadFilter();
   highpass.type = "highpass";
-  highpass.frequency.value = 340;
+  highpass.frequency.value = preset.highpassHz;
   highpass.Q.value = 0.85;
 
   const midPeak = ctx.createBiquadFilter();
@@ -103,16 +173,16 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
 
   const lowpassPre = ctx.createBiquadFilter();
   lowpassPre.type = "lowpass";
-  lowpassPre.frequency.value = 3800;
+  lowpassPre.frequency.value = preset.lowpassPreHz;
   lowpassPre.Q.value = 1.1;
 
   const grainShaper = ctx.createWaveShaper();
-  grainShaper.curve = buildSpeakerGrainCurve(2048);
+  grainShaper.curve = buildSpeakerGrainCurve(2048, preset.drive);
   grainShaper.oversample = "2x";
 
   const lowpassPost = ctx.createBiquadFilter();
   lowpassPost.type = "lowpass";
-  lowpassPost.frequency.value = 4400;
+  lowpassPost.frequency.value = preset.lowpassPostHz;
   lowpassPost.Q.value = 0.7;
 
   const wetGain = ctx.createGain();
@@ -141,7 +211,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   }
   forwardPanner.connect(ctx.destination);
 
-  inputBus.connect(monoSum);
+  damageGain.connect(monoSum);
   monoSum.connect(highpass);
   highpass.connect(midPeak);
   midPeak.connect(lowpassPre);
@@ -165,7 +235,18 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   hissGain.connect(forwardPanner);
   hissSource.start();
 
-  graph = { ctx, inputBus, dryGain, wetGain, hissGain };
+  graph = {
+    ctx,
+    inputBus,
+    damageGain,
+    dryGain,
+    wetGain,
+    hissGain,
+    highpass,
+    lowpassPre,
+    lowpassPost,
+    grainShaper,
+  };
   return graph;
 };
 
@@ -241,6 +322,24 @@ export const stopRetroSpeakerImmediately = (): void => {
   }
 };
 
+export const setSpeakerDamageLevel = (level: SpeakerDamageLevel): void => {
+  lastSpeakerDamageLevel = level;
+  if (!graph) return;
+
+  const preset = DAMAGE_PRESETS[level];
+  const now = graph.ctx.currentTime;
+
+  rampParam(graph.damageGain.gain, preset.gain, now, 0.14);
+  rampParam(graph.highpass.frequency, preset.highpassHz, now, 0.14);
+  rampParam(graph.lowpassPre.frequency, preset.lowpassPreHz, now, 0.14);
+  rampParam(graph.lowpassPost.frequency, preset.lowpassPostHz, now, 0.14);
+  graph.grainShaper.curve = buildSpeakerGrainCurve(2048, preset.drive);
+
+  const hissTarget =
+    lastEnabled && lastAudioActive ? HISS_LEVEL * preset.hissMult : 0;
+  rampParam(graph.hissGain.gain, hissTarget, now, 0.14);
+};
+
 export const setRetroSpeakerState = ({
   enabled,
   audioActive,
@@ -248,6 +347,7 @@ export const setRetroSpeakerState = ({
   enabled: boolean;
   audioActive: boolean;
 }): void => {
+  lastAudioActive = audioActive;
   if (!graph) {
     lastEnabled = enabled;
     return;
@@ -258,7 +358,8 @@ export const setRetroSpeakerState = ({
   }
 
   const now = graph.ctx.currentTime;
-  const hissTarget = enabled && audioActive ? HISS_LEVEL : 0;
+  const preset = DAMAGE_PRESETS[lastSpeakerDamageLevel];
+  const hissTarget = enabled && audioActive ? HISS_LEVEL * preset.hissMult : 0;
 
   if (enabled !== lastEnabled) {
     lastEnabled = enabled;

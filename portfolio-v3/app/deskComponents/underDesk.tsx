@@ -1,6 +1,7 @@
 "use client";
 
 import DeskLegs from "./deskLegs";
+import { useDestruction } from "./destructionMode";
 import DimensionPc from "./dimensionPc";
 import GarbageBin from "./garbageBin";
 import MessyCables from "./messyCables";
@@ -28,8 +29,13 @@ export default function UnderDesk({
 }) {
   const { isLampOn, isCrtOn, isPowerBarOn, togglePowerBar, togglePcPower } =
     useRoomLighting();
+  const { isActive: isDestructionActive, stages, hitCounts } = useDestruction();
   const isRoomDark = !isLampOn && !isCrtOn;
   const shadowMask = getUnderDeskShadowMask(isLampOn, isCrtOn);
+  const showPcLed = isPowerBarOn && isCrtOn && stages.dimensionpc < 2;
+  const allowControls = isUnderDesk && !isDestructionActive;
+  const cableBuckle = isDestructionActive && isUnderDesk && hitCounts.messycables > 0;
+  const pcBuckle = isDestructionActive && isUnderDesk && hitCounts.dimensionpc > 0;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-blue-900 pointer-events-none select-none">
@@ -77,8 +83,8 @@ export default function UnderDesk({
       {/* Centered under-desk items */}
       <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
         <div className="z-2">
-          <MessyCables />
-          <DimensionPc />
+          <MessyCables isUnderDesk={isUnderDesk} />
+          <DimensionPc isUnderDesk={isUnderDesk} />
           <RockBandGuitar isUnderDesk={isUnderDesk} />
         </div>
         <DeskLegs />
@@ -111,93 +117,110 @@ export default function UnderDesk({
         <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
           {/* Power bar master switch & red LED locked to MessyCables box */}
           <div className="absolute top-[30vh] left-[30%] -translate-x-1/2 h-[70vh] aspect-[640/480]">
-            {isPowerBarOn && (
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-[41.71%] top-[73.17%] -translate-x-1/2 -translate-y-1/2 w-[14%] aspect-square rounded-full ${
-                  isRoomDark ? "opacity-90" : "opacity-50"
-                }`}
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(255, 72, 72, 0.52) 0%, rgba(220, 38, 38, 0.16) 45%, transparent 75%)",
-                }}
-              />
-            )}
-            <button
-              type="button"
-              onClick={togglePowerBar}
-              disabled={!isUnderDesk}
-              aria-label={isPowerBarOn ? "Turn power bar off" : "Turn power bar on"}
-              aria-pressed={isPowerBarOn}
-              className={`absolute left-[41.71%] top-[73.17%] -translate-x-1/2 -translate-y-1/2 w-[4.5%] aspect-square rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300/80 ${
-                isUnderDesk
-                  ? "pointer-events-auto cursor-pointer active:scale-95"
-                  : "pointer-events-none"
+            <div
+              key={hitCounts.messycables}
+              className={`relative w-full h-full ${
+                cableBuckle ? "destruction-buckle" : ""
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`w-[31%] aspect-[1/1.5] rounded-[2px] transition-all duration-150 ${
-                  isPowerBarOn
-                    ? "bg-[#ff3b3b]"
-                    : "bg-[#3a1212] border border-red-950/80"
+              {isPowerBarOn && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-[41.71%] top-[73.17%] -translate-x-1/2 -translate-y-1/2 w-[14%] aspect-square rounded-full ${
+                    isRoomDark ? "opacity-90" : "opacity-50"
+                  }`}
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255, 72, 72, 0.52) 0%, rgba(220, 38, 38, 0.16) 45%, transparent 75%)",
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                onClick={togglePowerBar}
+                disabled={!allowControls}
+                aria-label={isPowerBarOn ? "Turn power bar off" : "Turn power bar on"}
+                aria-pressed={isPowerBarOn}
+                className={`absolute left-[41.71%] top-[73.17%] -translate-x-1/2 -translate-y-1/2 w-[4.5%] aspect-square rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300/80 ${
+                  allowControls
+                    ? "pointer-events-auto cursor-pointer active:scale-95"
+                    : "pointer-events-none"
                 }`}
-                style={{
-                  boxShadow: isPowerBarOn
-                    ? isRoomDark
-                      ? "0 0 8px 3px rgba(255, 59, 59, 0.92), 0 0 24px 9px rgba(239, 68, 68, 0.58)"
-                      : "0 0 5px 2px rgba(255, 59, 59, 0.72), 0 0 14px 4px rgba(239, 68, 68, 0.36)"
-                    : "none",
-                }}
-              />
-            </button>
+              >
+                {stages.messycables < 2 && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-[31%] aspect-[1/1.5] rounded-[2px] transition-all duration-150 ${
+                      isPowerBarOn
+                        ? "bg-[#ff3b3b]"
+                        : "bg-[#3a1212] border border-red-950/80"
+                    }`}
+                    style={{
+                      boxShadow: isPowerBarOn
+                        ? isRoomDark
+                          ? "0 0 8px 3px rgba(255, 59, 59, 0.92), 0 0 24px 9px rgba(239, 68, 68, 0.58)"
+                          : "0 0 5px 2px rgba(255, 59, 59, 0.72), 0 0 14px 4px rgba(239, 68, 68, 0.36)"
+                        : "none",
+                    }}
+                  />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Dimension PC power button (linked to CRT monitor power) locked to DimensionPc box */}
           <div className="absolute bottom-[9vh] right-[-12%] h-[62vh] aspect-[475/952]">
-            {isPowerBarOn && isCrtOn && (
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-[50.29%] top-[66.53%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
-                  isRoomDark ? "opacity-90" : "opacity-50"
-                }`}
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(74, 222, 128, 0.52) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
-                }}
-              />
-            )}
-            <button
-              type="button"
-              onClick={togglePcPower}
-              disabled={!isUnderDesk}
-              aria-label={
-                isCrtOn
-                  ? "Turn Dimension PC and monitor off"
-                  : "Turn Dimension PC and monitor on"
-              }
-              aria-pressed={isCrtOn}
-              className={`absolute left-[50.29%] top-[66.53%] -translate-x-1/2 -translate-y-1/2 w-[11%] aspect-square rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80 ${
-                isUnderDesk
-                  ? "pointer-events-auto cursor-pointer active:scale-95"
-                  : "pointer-events-none"
+            <div
+              key={hitCounts.dimensionpc}
+              className={`relative w-full h-full ${
+                pcBuckle ? "destruction-buckle" : ""
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`w-[29%] aspect-square rounded-full transition-all duration-150 ${
-                  isPowerBarOn && isCrtOn ? "bg-[#4dff88]" : "bg-[#102618]"
+              {showPcLed && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-[50.29%] top-[66.53%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
+                    isRoomDark ? "opacity-90" : "opacity-50"
+                  }`}
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(74, 222, 128, 0.52) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                onClick={togglePcPower}
+                disabled={!allowControls}
+                aria-label={
+                  isCrtOn
+                    ? "Turn Dimension PC and monitor off"
+                    : "Turn Dimension PC and monitor on"
+                }
+                aria-pressed={isCrtOn}
+                className={`absolute left-[50.29%] top-[66.53%] -translate-x-1/2 -translate-y-1/2 w-[11%] aspect-square rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80 ${
+                  allowControls
+                    ? "pointer-events-auto cursor-pointer active:scale-95"
+                    : "pointer-events-none"
                 }`}
-                style={{
-                  boxShadow:
-                    isPowerBarOn && isCrtOn
-                      ? isRoomDark
-                        ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 20px 7px rgba(34, 197, 94, 0.58)"
-                        : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 11px 3px rgba(34, 197, 94, 0.36)"
-                      : "none",
-                }}
-              />
-            </button>
+              >
+                {stages.dimensionpc < 2 && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-[29%] aspect-square rounded-full transition-all duration-150 ${
+                      showPcLed ? "bg-[#4dff88]" : "bg-[#102618]"
+                    }`}
+                    style={{
+                      boxShadow: showPcLed
+                        ? isRoomDark
+                          ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 20px 7px rgba(34, 197, 94, 0.58)"
+                          : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 11px 3px rgba(34, 197, 94, 0.36)"
+                        : "none",
+                    }}
+                  />
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -1,0 +1,1021 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
+import { setSpeakerDamageLevel } from "@/app/_computerScreen/utils/retroSpeakerAudio";
+import { preloadDeskCutouts } from "./cutoutImage";
+
+export const HAMMER_POSITION_CLASS =
+  "absolute top-[calc(57%+min(18.5vw,23.5vh))] left-[-24%] w-[19%] aspect-square -rotate-[18deg]";
+
+const PERSONAL_BEST_STORAGE_KEY = "mtos_destruction_best_ms_v1";
+
+function formatBestTime(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms) || ms < 0) return "--";
+  const totalHundredths = Math.round(ms / 10);
+  const hundredths = totalHundredths % 100;
+  const totalSeconds = Math.floor(totalHundredths / 100);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+    2,
+    "0"
+  )}.${String(hundredths).padStart(2, "0")}`;
+}
+
+function readStoredPersonalBest(): number | null {
+  try {
+    const raw = window.localStorage.getItem(PERSONAL_BEST_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 500 && parsed <= 86_400_000) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPersonalBest(ms: number): void {
+  try {
+    window.localStorage.setItem(PERSONAL_BEST_STORAGE_KEY, String(ms));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
+export type DestructibleId =
+  | "desk"
+  | "desklamp"
+  | "leftspeaker"
+  | "rightspeaker"
+  | "fan"
+  | "keyboard"
+  | "mouse"
+  | "whiteboard"
+  | "crt"
+  | "shelf"
+  | "mugs"
+  | "dimensionpc"
+  | "messycables"
+  | "guitar"
+  | "garbagecan";
+
+export const DESTRUCTIBLE_IDS: readonly DestructibleId[] = [
+  "desk",
+  "desklamp",
+  "leftspeaker",
+  "rightspeaker",
+  "fan",
+  "keyboard",
+  "mouse",
+  "whiteboard",
+  "crt",
+  "shelf",
+  "mugs",
+  "dimensionpc",
+  "messycables",
+  "guitar",
+  "garbagecan",
+] as const;
+
+export const MAX_DESTRUCTION_POINTS = DESTRUCTIBLE_IDS.length * 150;
+
+export type DamageStage = 0 | 1 | 2;
+export type RepairPhase = "idle" | "fading-in" | "black" | "fading-out";
+
+type StagesMap = Record<DestructibleId, DamageStage>;
+type HitCountsMap = Record<DestructibleId, number>;
+
+interface SwingState {
+  id: number;
+  targetX: number;
+  targetY: number;
+  phase: "ready" | "strike" | "return";
+}
+
+const BREAK_CHANCE = 0.1;
+const CERAMIC_BREAK_SFX_SRC =
+  "/soundEffects/freesound_community-breaking-ceramic-tile-71248.mp3";
+
+function createInitialStages(): StagesMap {
+  return {
+    desk: 0,
+    desklamp: 0,
+    leftspeaker: 0,
+    rightspeaker: 0,
+    fan: 0,
+    keyboard: 0,
+    mouse: 0,
+    whiteboard: 0,
+    crt: 0,
+    shelf: 0,
+    mugs: 0,
+    dimensionpc: 0,
+    messycables: 0,
+    guitar: 0,
+    garbagecan: 0,
+  };
+}
+
+function createInitialHitCounts(): HitCountsMap {
+  return {
+    desk: 0,
+    desklamp: 0,
+    leftspeaker: 0,
+    rightspeaker: 0,
+    fan: 0,
+    keyboard: 0,
+    mouse: 0,
+    whiteboard: 0,
+    crt: 0,
+    shelf: 0,
+    mugs: 0,
+    dimensionpc: 0,
+    messycables: 0,
+    guitar: 0,
+    garbagecan: 0,
+  };
+}
+
+type MaterialKind = "wood" | "glass" | "ceramic" | "metal" | "plastic";
+
+function getMaterialForId(id: DestructibleId): MaterialKind {
+  switch (id) {
+    case "desk":
+    case "shelf":
+    case "whiteboard":
+      return "wood";
+    case "crt":
+    case "desklamp":
+      return "glass";
+    case "mugs":
+      return "ceramic";
+    case "garbagecan":
+    case "fan":
+    case "dimensionpc":
+      return "metal";
+    default:
+      return "plastic";
+  }
+}
+
+export interface RepairPromptAnchor {
+  x: number;
+  y: number;
+}
+
+export interface DestructionContextValue {
+  isActive: boolean;
+  isZoomedOut: boolean;
+  stages: StagesMap;
+  hitCounts: HitCountsMap;
+  points: number;
+  maxPoints: number;
+  personalBestMs: number | null;
+  globalBestMs: number | null;
+  repairPhase: RepairPhase;
+  repairNonce: number;
+  showRepairPrompt: boolean;
+  repairPromptAnchor: RepairPromptAnchor | null;
+  swingState: SwingState | null;
+  activateDestruction: () => void;
+  toggleRepairPrompt: (anchor?: RepairPromptAnchor) => void;
+  confirmRepair: () => void;
+  hitObject: (id: DestructibleId, clientX: number, clientY: number) => void;
+  notifyMugsBroken: () => void;
+}
+
+const DEFAULT_VALUE: DestructionContextValue = {
+  isActive: false,
+  isZoomedOut: false,
+  stages: createInitialStages(),
+  hitCounts: createInitialHitCounts(),
+  points: 0,
+  maxPoints: MAX_DESTRUCTION_POINTS,
+  personalBestMs: null,
+  globalBestMs: null,
+  repairPhase: "idle",
+  repairNonce: 0,
+  showRepairPrompt: false,
+  repairPromptAnchor: null,
+  swingState: null,
+  activateDestruction: () => {},
+  toggleRepairPrompt: () => {},
+  confirmRepair: () => {},
+  hitObject: () => {},
+  notifyMugsBroken: () => {},
+};
+
+const DestructionContext = createContext<DestructionContextValue>(DEFAULT_VALUE);
+
+export function useDestruction(): DestructionContextValue {
+  return useContext(DestructionContext);
+}
+
+export function DestructionProvider({
+  isZoomedOut,
+  onRepairComplete,
+  children,
+}: {
+  isZoomedOut: boolean;
+  onRepairComplete?: () => void;
+  children: ReactNode;
+}) {
+  const [isActive, setIsActive] = useState(false);
+  const [stages, setStages] = useState<StagesMap>(createInitialStages);
+  const [hitCounts, setHitCounts] = useState<HitCountsMap>(
+    createInitialHitCounts
+  );
+  const [points, setPoints] = useState(0);
+  const [personalBestMs, setPersonalBestMs] = useState<number | null>(null);
+  const [globalBestMs, setGlobalBestMs] = useState<number | null>(null);
+  const [repairPhase, setRepairPhase] = useState<RepairPhase>("idle");
+  const [repairNonce, setRepairNonce] = useState(0);
+  const [showRepairPrompt, setShowRepairPrompt] = useState(false);
+  const [repairPromptAnchor, setRepairPromptAnchor] =
+    useState<RepairPromptAnchor | null>(null);
+  const [swingState, setSwingState] = useState<SwingState | null>(null);
+
+  const stagesRef = useRef<StagesMap>(stages);
+  const pointsRef = useRef(0);
+  const runStartTimeRef = useRef<number>(0);
+  const runCompletedRef = useRef(false);
+  const personalBestRef = useRef<number | null>(null);
+  const mugsBrokenNormalRef = useRef(false);
+  const swingIdRef = useRef(1);
+  const swingRafRef = useRef<number | null>(null);
+  const swingTimersRef = useRef<number[]>([]);
+  const repairTimersRef = useRef<number[]>([]);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const ceramicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ceramicStopTimerRef = useRef<number | null>(null);
+  const onRepairCompleteRef = useRef(onRepairComplete);
+
+  useEffect(() => {
+    stagesRef.current = stages;
+  }, [stages]);
+
+  useEffect(() => {
+    onRepairCompleteRef.current = onRepairComplete;
+  }, [onRepairComplete]);
+
+  // Progressively degrade OS audio as left/right speakers break (4 = completely muted)
+  useEffect(() => {
+    const level = Math.min(
+      4,
+      stages.leftspeaker + stages.rightspeaker
+    ) as 0 | 1 | 2 | 3 | 4;
+    setSpeakerDamageLevel(level);
+  }, [stages.leftspeaker, stages.rightspeaker]);
+
+  const clearSwingTimers = () => {
+    if (swingRafRef.current !== null) {
+      window.cancelAnimationFrame(swingRafRef.current);
+      swingRafRef.current = null;
+    }
+    swingTimersRef.current.forEach((id) => window.clearTimeout(id));
+    swingTimersRef.current = [];
+  };
+
+  const clearRepairTimers = () => {
+    repairTimersRef.current.forEach((id) => window.clearTimeout(id));
+    repairTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearSwingTimers();
+      clearRepairTimers();
+      if (ceramicStopTimerRef.current !== null) {
+        window.clearTimeout(ceramicStopTimerRef.current);
+      }
+      ceramicAudioRef.current?.pause();
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      setSpeakerDamageLevel(0);
+    };
+  }, []);
+
+  const playImpactSfx = useCallback((id: DestructibleId, brokeStage: boolean) => {
+    try {
+      const win = window as typeof globalThis & {
+        webkitAudioContext?: typeof AudioContext;
+      };
+      const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      let ctx = audioCtxRef.current;
+      if (!ctx) {
+        ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+      }
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+      }
+
+      const now = ctx.currentTime;
+      const mat = getMaterialForId(id);
+
+      // Low hammer thud oscillator
+      const thud = ctx.createOscillator();
+      const thudGain = ctx.createGain();
+      const baseFreq =
+        mat === "metal"
+          ? 240
+          : mat === "glass"
+          ? 320
+          : mat === "ceramic"
+          ? 280
+          : mat === "wood"
+          ? 130
+          : 175;
+      thud.type = mat === "metal" ? "triangle" : "sine";
+      thud.frequency.setValueAtTime(baseFreq * (brokeStage ? 1.18 : 1), now);
+      thud.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+
+      thudGain.gain.setValueAtTime(brokeStage ? 0.36 : 0.24, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      thud.connect(thudGain);
+      thudGain.connect(ctx.destination);
+      thud.start(now);
+      thud.stop(now + 0.18);
+
+      // Short noise burst for crunch / crack texture
+      const dur = brokeStage ? 0.24 : 0.085;
+      const bufferLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buffer = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferLen, 1.5);
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = mat === "glass" || mat === "ceramic" ? "highpass" : "bandpass";
+      filter.frequency.value =
+        mat === "glass"
+          ? 2600
+          : mat === "ceramic"
+          ? 2200
+          : mat === "metal"
+          ? 1650
+          : mat === "wood"
+          ? 650
+          : 1100;
+      filter.Q.value = mat === "metal" ? 2.4 : 1.0;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(brokeStage ? 0.32 : 0.16, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+    } catch {
+      // Ignore audio errors
+    }
+  }, []);
+
+  const playCeramicShatterSfx = useCallback(() => {
+    try {
+      let audio = ceramicAudioRef.current;
+      if (!audio) {
+        audio = new Audio(CERAMIC_BREAK_SFX_SRC);
+        audio.preload = "auto";
+        ceramicAudioRef.current = audio;
+      }
+      if (ceramicStopTimerRef.current !== null) {
+        window.clearTimeout(ceramicStopTimerRef.current);
+      }
+      audio.volume = 0.8;
+      const startSec = 0.88;
+      if (audio.readyState >= 1) {
+        audio.currentTime = startSec;
+      } else {
+        audio.addEventListener(
+          "loadedmetadata",
+          () => {
+            try {
+              audio!.currentTime = startSec;
+            } catch {
+              // Ignore seek error
+            }
+          },
+          { once: true }
+        );
+      }
+      void audio.play().catch(() => {});
+      ceramicStopTimerRef.current = window.setTimeout(() => {
+        ceramicStopTimerRef.current = null;
+        audio?.pause();
+      }, 1770);
+    } catch {
+      // Ignore audio errors
+    }
+  }, []);
+
+  const notifyMugsBroken = useCallback(() => {
+    mugsBrokenNormalRef.current = true;
+  }, []);
+
+  const activateDestruction = useCallback(() => {
+    if (repairPhase !== "idle") return;
+    preloadDeskCutouts();
+
+    const nextStages = createInitialStages();
+    let initialPoints = 0;
+    if (mugsBrokenNormalRef.current) {
+      nextStages.mugs = 1;
+      initialPoints = 150;
+    }
+
+    stagesRef.current = nextStages;
+    pointsRef.current = initialPoints;
+    runStartTimeRef.current = performance.now();
+    runCompletedRef.current = false;
+
+    const storedPersonal = readStoredPersonalBest();
+    personalBestRef.current = storedPersonal;
+    setPersonalBestMs(storedPersonal);
+
+    void fetch(apiUrl("/api/destruction-highscore"), { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { bestTimeMs?: unknown } | null) => {
+        if (
+          data &&
+          typeof data.bestTimeMs === "number" &&
+          Number.isInteger(data.bestTimeMs) &&
+          data.bestTimeMs >= 500
+        ) {
+          const fetchedBest = data.bestTimeMs;
+          setGlobalBestMs((prev) =>
+            prev === null ? fetchedBest : Math.min(prev, fetchedBest)
+          );
+        }
+      })
+      .catch(() => {});
+
+    setStages(nextStages);
+    setHitCounts(createInitialHitCounts());
+    setPoints(initialPoints);
+    setShowRepairPrompt(false);
+    setRepairPromptAnchor(null);
+    setSwingState(null);
+    setIsActive(true);
+  }, [repairPhase]);
+
+  const toggleRepairPrompt = useCallback(
+    (anchor?: RepairPromptAnchor) => {
+      if (!isActive || repairPhase !== "idle") return;
+      if (anchor) {
+        setRepairPromptAnchor(anchor);
+      }
+      setShowRepairPrompt((prev) => !prev);
+    },
+    [isActive, repairPhase]
+  );
+
+  const hitObject = useCallback(
+    (id: DestructibleId, clientX: number, clientY: number) => {
+      if (!isActive || repairPhase !== "idle") return;
+      setShowRepairPrompt(false);
+      setRepairPromptAnchor(null);
+
+      // Trigger object buckle animation
+      setHitCounts((prev) => ({ ...prev, [id]: prev[id] + 1 }));
+
+      // Restart hammer animation cleanly from resting hammerhold.png on every click
+      clearSwingTimers();
+      const swingId = swingIdRef.current++;
+      setSwingState({
+        id: swingId,
+        targetX: clientX,
+        targetY: clientY,
+        phase: "ready",
+      });
+      swingRafRef.current = window.requestAnimationFrame(() => {
+        swingRafRef.current = null;
+        setSwingState((cur) =>
+          cur && cur.id === swingId ? { ...cur, phase: "strike" } : cur
+        );
+      });
+      swingTimersRef.current = [
+        window.setTimeout(() => {
+          setSwingState((cur) =>
+            cur && cur.id === swingId ? { ...cur, phase: "return" } : cur
+          );
+        }, 115),
+        window.setTimeout(() => {
+          setSwingState((cur) => (cur && cur.id === swingId ? null : cur));
+        }, 250),
+      ];
+
+      // Fan always breaks into Stage 1 on its first hit; all other transitions use a non-stacking 10% roll
+      const currentStage = stagesRef.current[id];
+      const maxStage: DamageStage = id === "mugs" ? 1 : 2;
+      let brokeStage = false;
+      const shouldAdvance =
+        (id === "fan" && currentStage === 0) || Math.random() < BREAK_CHANCE;
+
+      if (currentStage < maxStage && shouldAdvance) {
+        brokeStage = true;
+        const nextStage = (currentStage + 1) as DamageStage;
+        const nextStages = { ...stagesRef.current, [id]: nextStage };
+        stagesRef.current = nextStages;
+        setStages(nextStages);
+
+        const reward =
+          id === "mugs" ? 150 : nextStage === 1 ? 50 : 100;
+        const nextPoints = Math.min(
+          MAX_DESTRUCTION_POINTS,
+          pointsRef.current + reward
+        );
+        pointsRef.current = nextPoints;
+        setPoints(nextPoints);
+
+        if (nextPoints >= MAX_DESTRUCTION_POINTS && !runCompletedRef.current) {
+          runCompletedRef.current = true;
+          const elapsedMs = Math.max(
+            500,
+            Math.round(performance.now() - runStartTimeRef.current)
+          );
+
+          if (
+            personalBestRef.current === null ||
+            elapsedMs < personalBestRef.current
+          ) {
+            personalBestRef.current = elapsedMs;
+            setPersonalBestMs(elapsedMs);
+            writeStoredPersonalBest(elapsedMs);
+          }
+
+          setGlobalBestMs((prev) =>
+            prev === null ? elapsedMs : Math.min(prev, elapsedMs)
+          );
+
+          void fetch(apiUrl("/api/destruction-highscore"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ timeMs: elapsedMs }),
+            cache: "no-store",
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { bestTimeMs?: unknown } | null) => {
+              if (
+                data &&
+                typeof data.bestTimeMs === "number" &&
+                Number.isInteger(data.bestTimeMs) &&
+                data.bestTimeMs >= 500
+              ) {
+                setGlobalBestMs(data.bestTimeMs);
+              }
+            })
+            .catch(() => {});
+        }
+
+        if (id === "mugs") {
+          mugsBrokenNormalRef.current = true;
+          playCeramicShatterSfx();
+        }
+      }
+
+      playImpactSfx(id, brokeStage);
+    },
+    [isActive, repairPhase, playImpactSfx, playCeramicShatterSfx]
+  );
+
+  const confirmRepair = useCallback(() => {
+    if (!isActive || repairPhase !== "idle") return;
+    setShowRepairPrompt(false);
+    setRepairPromptAnchor(null);
+    clearSwingTimers();
+    clearRepairTimers();
+    setSwingState(null);
+    setRepairPhase("fading-in");
+
+    repairTimersRef.current = [
+      window.setTimeout(() => {
+        setRepairPhase("black");
+        const cleanStages = createInitialStages();
+        stagesRef.current = cleanStages;
+        pointsRef.current = 0;
+        runCompletedRef.current = false;
+        setStages(cleanStages);
+        setHitCounts(createInitialHitCounts());
+        setPoints(0);
+        mugsBrokenNormalRef.current = false;
+        setIsActive(false);
+        setRepairNonce((n) => n + 1);
+        setSpeakerDamageLevel(0);
+        onRepairCompleteRef.current?.();
+      }, 640),
+      window.setTimeout(() => {
+        setRepairPhase("fading-out");
+      }, 1020),
+      window.setTimeout(() => {
+        setRepairPhase("idle");
+      }, 1680),
+    ];
+  }, [isActive, repairPhase]);
+
+  const value = useMemo<DestructionContextValue>(
+    () => ({
+      isActive,
+      isZoomedOut,
+      stages,
+      hitCounts,
+      points,
+      maxPoints: MAX_DESTRUCTION_POINTS,
+      personalBestMs,
+      globalBestMs,
+      repairPhase,
+      repairNonce,
+      showRepairPrompt,
+      repairPromptAnchor,
+      swingState,
+      activateDestruction,
+      toggleRepairPrompt,
+      confirmRepair,
+      hitObject,
+      notifyMugsBroken,
+    }),
+    [
+      isActive,
+      isZoomedOut,
+      stages,
+      hitCounts,
+      points,
+      personalBestMs,
+      globalBestMs,
+      repairPhase,
+      repairNonce,
+      showRepairPrompt,
+      repairPromptAnchor,
+      swingState,
+      activateDestruction,
+      toggleRepairPrompt,
+      confirmRepair,
+      hitObject,
+      notifyMugsBroken,
+    ]
+  );
+
+  return (
+    <DestructionContext.Provider value={value}>
+      {children}
+    </DestructionContext.Provider>
+  );
+}
+
+export function DeskHammer() {
+  const { isActive, isZoomedOut, repairPhase, activateDestruction } =
+    useDestruction();
+
+  if (!isZoomedOut || isActive) return null;
+
+  const canInteract = repairPhase === "idle";
+
+  return (
+    <div
+      className={`${HAMMER_POSITION_CLASS} z-[15] select-none pointer-events-none`}
+    >
+      <button
+        type="button"
+        disabled={!canInteract}
+        onClick={(e) => {
+          e.stopPropagation();
+          activateDestruction();
+        }}
+        aria-label="Pick up hammer"
+        className={`relative block w-full h-full bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80 ${
+          canInteract
+            ? "pointer-events-auto cursor-pointer transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97]"
+            : "pointer-events-none"
+        }`}
+      >
+        <img
+          src="/media/desk/hammer.png"
+          alt="Hammer"
+          draggable={false}
+          decoding="async"
+          className="block w-full h-full object-contain pointer-events-none select-none opacity-100"
+        />
+      </button>
+    </div>
+  );
+}
+
+export function GlowingHammerSilhouette() {
+  const { isActive, isZoomedOut, repairPhase, toggleRepairPrompt } =
+    useDestruction();
+
+  if (!isZoomedOut || !isActive) return null;
+
+  const canInteract = repairPhase === "idle";
+
+  return (
+    <div
+      className={`${HAMMER_POSITION_CLASS} select-none pointer-events-none`}
+    >
+      {/* Soft warm radial glow behind silhouette so it stands out in darkness */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-[18%] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(254, 240, 138, 0.38) 0%, rgba(250, 204, 21, 0.14) 45%, transparent 72%)",
+        }}
+      />
+      <button
+        type="button"
+        disabled={!canInteract}
+        onClick={(e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          toggleRepairPrompt({
+            x: rect.left + rect.width * 0.55,
+            y: rect.top + rect.height * 0.14,
+          });
+        }}
+        aria-label="Hammer silhouette — call Michael to fix stuff"
+        className={`relative block w-full h-full bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80 ${
+          canInteract
+            ? "pointer-events-auto cursor-pointer transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97]"
+            : "pointer-events-none"
+        }`}
+      >
+        <img
+          src="/media/desk/hammer.png"
+          alt=""
+          draggable={false}
+          decoding="async"
+          className="block w-full h-full object-contain pointer-events-none select-none brightness-0 opacity-85 drop-shadow-[0_0_5px_rgba(255,251,210,0.95)] drop-shadow-[0_0_14px_rgba(250,204,21,0.75)]"
+        />
+      </button>
+    </div>
+  );
+}
+
+export function DestructionOverlay() {
+  const {
+    isActive,
+    isZoomedOut,
+    points,
+    maxPoints,
+    personalBestMs,
+    globalBestMs,
+    repairPhase,
+    showRepairPrompt,
+    repairPromptAnchor,
+    confirmRepair,
+    swingState,
+  } = useDestruction();
+
+  const cursorRef = useRef<HTMLCanvasElement>(null);
+  const heldHammerRef = useRef<HTMLDivElement>(null);
+  const mousePosRef = useRef({ x: 0, y: 0 });
+  const [viewport, setViewport] = useState({ w: 1280, h: 720 });
+  const [isCursorVisible, setIsCursorVisible] = useState(false);
+
+  // Measure viewport so swing hammer aligns accurately across window sizes
+  useEffect(() => {
+    const update = () =>
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  // Hide system cursor while in destruction mode on desk/under-desk
+  useEffect(() => {
+    if (!isActive || !isZoomedOut) return;
+    document.documentElement.classList.add("destruction-cursor-none");
+    return () => {
+      document.documentElement.classList.remove("destruction-cursor-none");
+    };
+  }, [isActive, isZoomedOut]);
+
+  // Draw pixelated version of hammer.png into cursor canvas
+  useEffect(() => {
+    if (!isActive || !isZoomedOut) return;
+    const canvas = cursorRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const img = new Image();
+    img.onload = () => {
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+    img.src = "/media/desk/hammer.png";
+  }, [isActive, isZoomedOut]);
+
+  // Track pointer for pixelated hammer cursor & gentle parallax on resting hammer
+  useEffect(() => {
+    if (!isActive || !isZoomedOut) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      mousePosRef.current = { x: e.clientX, y: e.clientY };
+      setIsCursorVisible(true);
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${e.clientX - 28}px, ${e.clientY - 12}px, 0)`;
+      }
+      if (heldHammerRef.current) {
+        const px = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 18;
+        const py = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 12;
+        heldHammerRef.current.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      }
+    };
+
+    const handlePointerLeave = () => {
+      setIsCursorVisible(false);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerleave", handlePointerLeave);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerleave", handlePointerLeave);
+    };
+  }, [isActive, isZoomedOut]);
+
+  const showActiveUi = isActive && isZoomedOut;
+  const hammerW = Math.min(680, Math.max(380, viewport.w * 0.44));
+  const hammerH = hammerW * 0.75; // 2304x1728 = 4:3
+
+  // Rest position on the right side of the screen
+  const restLeft = viewport.w - hammerW * 0.94;
+  const restTop = viewport.h - hammerH * 0.92;
+
+  // Strike position aims hammerswing.png steel head (50.5% X, 45.5% Y) right at click point
+  const isReady = swingState?.phase === "ready";
+  const isStriking = swingState?.phase === "strike";
+  const swingLeft = swingState ? swingState.targetX - hammerW * 0.505 : restLeft;
+  const swingTop = swingState ? swingState.targetY - hammerH * 0.455 : restTop;
+  const hammerTransition = isReady
+    ? "none"
+    : isStriking
+    ? "left 55ms cubic-bezier(0.15, 0.95, 0.25, 1), top 55ms cubic-bezier(0.15, 0.95, 0.25, 1)"
+    : "left 125ms cubic-bezier(0.32, 0, 0.2, 1), top 125ms cubic-bezier(0.32, 0, 0.2, 1)";
+
+  const showCurtain = repairPhase !== "idle";
+  const curtainOpaque =
+    repairPhase === "fading-in" || repairPhase === "black";
+
+  return (
+    <>
+      {showActiveUi && (
+        <>
+          {/* Points Meter HUD */}
+          <div
+            aria-live="polite"
+            className="pointer-events-none select-none fixed top-4 left-4 z-[410] bg-zinc-950/90 border-2 border-white px-3.5 py-1.5 font-mono text-[#facc15] shadow-[4px_4px_0_rgba(0,0,0,0.85)]"
+          >
+            <div className="text-sm sm:text-base font-black tracking-wider">
+              {points}/{maxPoints}
+            </div>
+            <div className="mt-1 pt-1 border-t border-white/25 text-[10px] sm:text-[11px] font-bold tracking-wider leading-tight text-zinc-200 space-y-0.5">
+              <div>
+                PERSONAL:{" "}
+                <span className="text-[#facc15]">
+                  {formatBestTime(personalBestMs)}
+                </span>
+              </div>
+              <div>
+                GLOBAL:{" "}
+                <span className="text-[#facc15]">
+                  {formatBestTime(globalBestMs)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 8-bit comic speech bubble repair prompt (rendered above CRT bezel & clamped inside viewport) */}
+          {showRepairPrompt && repairPhase === "idle" && repairPromptAnchor && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                confirmRepair();
+              }}
+              style={{
+                left: `${Math.max(16, Math.min(repairPromptAnchor.x - 42, viewport.w - 290)).toFixed(1)}px`,
+                top: `${Math.max(72, repairPromptAnchor.y - 68).toFixed(1)}px`,
+                boxShadow:
+                  "0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000, 6px 6px 0 0 rgba(0,0,0,0.55)",
+              }}
+              className="pointer-events-auto fixed z-[415] bg-white hover:bg-[#fef08a] text-black px-3.5 py-2.5 font-mono text-[12px] sm:text-[13px] font-black uppercase tracking-wider leading-tight whitespace-nowrap cursor-pointer active:translate-y-[2px] transition-colors"
+            >
+              Call Michael to fix stuff?
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[24%] -bottom-[10px] w-[10px] h-[10px] bg-white"
+                style={{
+                  boxShadow: "-4px 0 0 0 #000, 4px 0 0 0 #000, 0 4px 0 0 #000",
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[18%] -bottom-[18px] w-[8px] h-[8px] bg-white"
+                style={{
+                  boxShadow:
+                    "-3px 0 0 0 #000, 3px 0 0 0 #000, 0 3px 0 0 #000",
+                }}
+              />
+            </button>
+          )}
+
+          {/* First-person held / swinging hammer */}
+          <div
+            ref={heldHammerRef}
+            aria-hidden="true"
+            className="pointer-events-none select-none fixed inset-0 z-[420] overflow-hidden will-change-transform"
+          >
+            <img
+              src={
+                isStriking
+                  ? "/media/desk/hammerswing.png"
+                  : "/media/desk/hammerhold.png"
+              }
+              alt=""
+              draggable={false}
+              style={{
+                width: `${hammerW.toFixed(1)}px`,
+                height: `${hammerH.toFixed(1)}px`,
+                left: `${(isStriking ? swingLeft : restLeft).toFixed(1)}px`,
+                top: `${(isStriking ? swingTop : restTop).toFixed(1)}px`,
+                transition: hammerTransition,
+              }}
+              className="fixed max-w-none object-contain pointer-events-none select-none drop-shadow-[0_12px_22px_rgba(0,0,0,0.55)]"
+            />
+          </div>
+
+          {/* Brief comic impact starburst flash at strike point */}
+          {swingState && swingState.phase === "strike" && (
+            <svg
+              key={swingState.id}
+              viewBox="0 0 80 80"
+              aria-hidden="true"
+              style={{
+                left: `${swingState.targetX}px`,
+                top: `${swingState.targetY}px`,
+              }}
+              className="destruction-impact-pop pointer-events-none select-none fixed z-[425] w-16 h-16"
+            >
+              <polygon
+                points="40,2 49,24 72,14 58,34 78,44 54,48 64,72 42,56 32,78 28,54 6,58 22,40 4,22 28,28 24,4"
+                fill="#fef08a"
+                stroke="#ea580c"
+                strokeWidth="3"
+              />
+            </svg>
+          )}
+
+          {/* Pixelated hammer cursor */}
+          <canvas
+            ref={cursorRef}
+            width={24}
+            height={24}
+            aria-hidden="true"
+            style={{
+              opacity: isCursorVisible ? 1 : 0,
+              willChange: "transform",
+            }}
+            className="pointer-events-none select-none fixed top-0 left-0 z-[9998] w-10 h-10 [image-rendering:pixelated] drop-shadow-[0_2px_2px_rgba(0,0,0,0.65)]"
+          />
+        </>
+      )}
+
+      {/* Fade-to-black repair curtain */}
+      {showCurtain && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-[10000] bg-black transition-opacity duration-[600ms] ease-in-out ${
+            curtainOpaque
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+          }`}
+        />
+      )}
+    </>
+  );
+}

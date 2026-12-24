@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
 import {
   createUnderDeskWorld,
   releaseGrab,
@@ -11,6 +13,13 @@ import {
   updateGrabPointer,
   type UnderDeskWorld,
 } from "./underDeskPhysics";
+
+const BIN_CUTOUT_OPTS = { mode: "all-white" as const };
+const BIN_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/garbagebin.png",
+  1: "/media/desk/Stage%201/stage1garbagecan.jpeg",
+  2: "/media/desk/Stage%202/stage2garbagecan.jpeg",
+};
 
 const PAPER_BALL_SRCS = [
   "/media/desk/paperball1.png",
@@ -34,6 +43,22 @@ function isWorldSettled(world: UnderDeskWorld): boolean {
 }
 
 export default function GarbageBin({ isActive }: { isActive: boolean }) {
+  const {
+    isActive: isDestructionActive,
+    isZoomedOut,
+    stages,
+    hitCounts,
+    hitObject,
+  } = useDestruction();
+
+  const binStage = stages.garbagecan;
+  const binCutout = useCutoutSrc(
+    binStage > 0 ? BIN_SRCS[binStage] : null,
+    BIN_CUTOUT_OPTS
+  );
+  const binSrc = binStage > 0 ? binCutout ?? BIN_SRCS[0] : BIN_SRCS[0];
+  const canSmash = isDestructionActive && isZoomedOut && isActive;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const binBackRef = useRef<HTMLDivElement>(null);
   const binBodyHitRef = useRef<HTMLDivElement>(null);
@@ -161,9 +186,9 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     };
   }, [applyWorldToDom, wakePhysicsLoop]);
 
-  // Wake physics loop when entering under-desk view; pause when leaving
+  // Wake physics loop when entering under-desk view; pause when leaving or in destruction mode
   useEffect(() => {
-    if (!isActive) {
+    if (!isActive || isDestructionActive) {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -188,7 +213,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
         rafRef.current = null;
       }
     };
-  }, [isActive, applyWorldToDom, wakePhysicsLoop]);
+  }, [isActive, isDestructionActive, applyWorldToDom, wakePhysicsLoop]);
 
   const toWorldPoint = (clientX: number, clientY: number) => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -259,25 +284,46 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
         aria-hidden="true"
         className="absolute top-0 left-0 z-10 will-change-transform pointer-events-none"
       >
-        <img
-          src="/media/desk/garbagebin.png"
-          alt=""
-          draggable={false}
-          decoding="async"
-          className="w-full h-full object-contain pointer-events-none select-none"
-        />
+        <div
+          key={hitCounts.garbagecan}
+          className={`w-full h-full ${
+            canSmash && hitCounts.garbagecan > 0 ? "destruction-buckle" : ""
+          }`}
+        >
+          <img
+            src={binSrc}
+            alt=""
+            draggable={false}
+            decoding="async"
+            className={`w-full h-full object-contain pointer-events-none select-none ${
+              binStage === 2 ? "translate-y-[12%]" : ""
+            }`}
+          />
+        </div>
       </div>
 
-      {/* Bin main body hit target (grabs can when not clicking a ball or bottom strip) */}
+      {/* Bin main body hit target (grabs can normally, smashes in destruction mode) */}
       <div
         ref={binBodyHitRef}
         className="absolute top-0 left-0 z-[15] will-change-transform pointer-events-none"
       >
-        <div
-          role="presentation"
-          onPointerDown={handleBinPointerDown}
-          className="absolute top-[10%] left-[9%] w-[82%] h-[82%] pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
-        />
+        {canSmash ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              hitObject("garbagecan", e.clientX, e.clientY);
+            }}
+            aria-label="Smash garbage can"
+            className="absolute top-[6%] left-[6%] w-[88%] h-[90%] z-30 bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
+          />
+        ) : (
+          <div
+            role="presentation"
+            onPointerDown={handleBinPointerDown}
+            className="absolute top-[10%] left-[9%] w-[82%] h-[82%] pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
+          />
+        )}
       </div>
 
       {/* 3 interactive paper balls (2 inside bin, 1 on floor by default) */}
@@ -290,9 +336,13 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
           src={src}
           alt={`Crumpled paper ball ${index + 1}`}
           draggable={false}
-          onPointerDown={handleBallPointerDown(index)}
+          onPointerDown={isDestructionActive ? undefined : handleBallPointerDown(index)}
           decoding="async"
-          className="absolute top-0 left-0 z-20 object-contain will-change-transform pointer-events-auto cursor-grab active:cursor-grabbing touch-none select-none"
+          className={`absolute top-0 left-0 z-20 object-contain will-change-transform select-none ${
+            isDestructionActive
+              ? "pointer-events-none"
+              : "pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
+          }`}
         />
       ))}
 
@@ -301,12 +351,14 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
         ref={binBottomHitRef}
         className="absolute top-0 left-0 z-[35] will-change-transform pointer-events-none"
       >
-        <div
-          role="presentation"
-          onPointerDown={handleBinPointerDown}
-          aria-label="Grab bottom of garbage bin"
-          className="absolute top-[82%] left-[14%] w-[72%] h-[16%] pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
-        />
+        {!isDestructionActive && (
+          <div
+            role="presentation"
+            onPointerDown={handleBinPointerDown}
+            aria-label="Grab bottom of garbage bin"
+            className="absolute top-[82%] left-[14%] w-[72%] h-[16%] pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
+          />
+        )}
       </div>
     </div>
   );

@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
 import { usePreview3D } from "./preview3D";
 import { useRoomLighting } from "./roomLighting";
+
+const WHITEBOARD_CUTOUT_OPTS = { mode: "border" as const };
+const WHITEBOARD_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/whiteboard.png",
+  1: "/media/desk/Stage%201/stage1whiteboard.jpeg",
+  2: "/media/desk/Stage%202/stage2whiteboard.jpeg",
+};
 
 const BOARD_ROTATE_RAD = (-1 * Math.PI) / 180;
 const BOARD_COS = Math.cos(BOARD_ROTATE_RAD);
@@ -21,6 +30,18 @@ function clamp(v: number, min: number, max: number): number {
 export default function DeskWhiteboard() {
   const { isZoomedOut } = useRoomLighting();
   const { open3DPreview } = usePreview3D();
+  const { isActive: isDestructionActive, stages, hitCounts, hitObject } =
+    useDestruction();
+
+  const stage = stages.whiteboard;
+  const cutout = useCutoutSrc(
+    stage > 0 ? WHITEBOARD_SRCS[stage] : null,
+    WHITEBOARD_CUTOUT_OPTS
+  );
+  const boardSrc = stage > 0 ? cutout ?? WHITEBOARD_SRCS[0] : WHITEBOARD_SRCS[0];
+  const canSmash = isDestructionActive && isZoomedOut;
+  const allowNormalUi = isZoomedOut && !isDestructionActive;
+
   const boardRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLDivElement>(null);
   const posRef = useRef({ x: INITIAL_NOTE_POS.x, y: INITIAL_NOTE_POS.y });
@@ -36,7 +57,7 @@ export default function DeskWhiteboard() {
   }, [isDragging]);
 
   const handleNotePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isZoomedOut) return;
+    if (!allowNormalUi) return;
     const board = boardRef.current;
     const note = noteRef.current;
     if (!board || !note) return;
@@ -88,7 +109,7 @@ export default function DeskWhiteboard() {
   const handleTeddyPreview = (
     target: HTMLElement
   ) => {
-    if (!isZoomedOut) return;
+    if (!allowNormalUi) return;
     const rect = target.getBoundingClientRect();
     open3DPreview({
       id: "teddy-photo",
@@ -153,117 +174,140 @@ export default function DeskWhiteboard() {
       className="absolute top-[10%] left-[78%] w-[48%] aspect-[6029/4125] rotate-[1deg] origin-[0%_0%] pointer-events-none select-none"
       style={{ containerType: "inline-size" }}
     >
-      <img
-        src="/media/desk/whiteboard.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        decoding="async"
-        className="w-full h-full object-contain pointer-events-none select-none"
-      />
-
-      {/* To-Do list (top-left, dark blue dry-erase marker) */}
-      <div className="absolute top-[15%] left-[12%] -rotate-[1.5deg] font-handwriting leading-[1.08] text-[#1b365d]/85 pointer-events-none select-none">
-        <div className="text-[5.2cqw] font-bold border-b border-[#1b365d]/70 inline-block mb-[1.2cqw]">
-          To-Do:
-        </div>
-        <ul className="text-[4cqw] font-medium space-y-[0.3cqw]">
-          <li>- Make awesome website</li>
-          <li>- Catch rare fish</li>
-          <li>- Apply to jobs</li>
-          <li>- Build Rome in a day</li>
-        </ul>
-      </div>
-
-      {/* How to make money text */}
-      <div className="absolute top-[59%] left-[12%] -rotate-[-1deg] font-handwriting text-[3.8cqw] font-medium text-green-800 pointer-events-none select-none">
-        How to make a<br/>bunch of money?? $$
-      </div>
-
-      {/* Hidden text underneath the sticky note */}
-      <div className="absolute top-[56%] left-[47%] -rotate-[2deg] font-handwriting text-[3.8cqw] font-medium text-[#374151]/85 pointer-events-none select-none">
-        put secret here
-      </div>
-
-      {/* Taped photo of Teddy (upper-right) — click for 3D Preview */}
       <div
-        role="button"
-        tabIndex={isZoomedOut ? 0 : -1}
-        aria-label="Inspect Teddy photo in 3D"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleTeddyPreview(e.currentTarget);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            e.stopPropagation();
-            handleTeddyPreview(e.currentTarget);
-          }
-        }}
-        className={`absolute top-[13%] left-[78%] w-[16.5%] aspect-[3/4] rotate-[3deg] transition-transform duration-150 select-none ${
-          isZoomedOut
-            ? "pointer-events-auto cursor-pointer hover:scale-[1.05] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80"
-            : "pointer-events-none"
+        key={hitCounts.whiteboard}
+        className={`relative w-full h-full ${
+          canSmash && hitCounts.whiteboard > 0 ? "destruction-buckle" : ""
         }`}
       >
-        <div className="relative w-full h-full bg-[#f8f7f4] p-[0.6cqw] border border-black/10 shadow-[0_2px_5px_rgba(0,0,0,0.18)]">
-          <div className="relative w-full h-full overflow-hidden">
-            <img
-              src="/media/desk/teddy.jpg"
-              alt="Teddy"
-              draggable={false}
-              decoding="async"
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 max-w-none w-[133.34%] h-full object-cover pointer-events-none select-none"
-            />
-          </div>
-        </div>
-        {/* Diagonal tape strips across top-left and top-right corners */}
         <img
-          src="/media/desk/tape.png"
+          src={boardSrc}
           alt=""
           aria-hidden="true"
           draggable={false}
           decoding="async"
-          className="absolute -top-[14%] right-[18%] w-[44%] h-auto -scale-x-100 rotate-[45deg] pointer-events-none select-none"
-        />
-      </div>
-
-      {/* Draggable sticky note holding the Shopping List */}
-      <div
-        ref={noteRef}
-        role="presentation"
-        onPointerDown={handleNotePointerDown}
-        style={{
-          left: `${INITIAL_NOTE_POS.x}%`,
-          top: `${INITIAL_NOTE_POS.y}%`,
-        }}
-        className={`absolute w-[32%] aspect-square rotate-[1.5deg] origin-center transition-transform duration-150 ${
-          isDragging ? "scale-[1.03]" : "scale-100"
-        } ${
-          isZoomedOut
-            ? "pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
-            : "pointer-events-none"
-        }`}
-      >
-        <img
-          src="/media/desk/stickynote.png"
-          alt="Shopping list sticky note"
-          draggable={false}
-          decoding="async"
           className="w-full h-full object-contain pointer-events-none select-none"
         />
-        <div className="absolute top-[24%] left-[15%] right-[13%] font-handwriting leading-[1.06] text-[#1b2416]/90 pointer-events-none select-none">
-          <div className="text-[3.7cqw] font-bold border-b border-[#1b2416]/60 inline-block mb-[0.7cqw]">
-            Shopping List:
-          </div>
-          <ul className="text-[3.1cqw] font-medium space-y-[0.2cqw]">
-            <li>- Loaf of bread</li>
-            <li>- Container of milk</li>
-            <li>- Joe Dirt DVD</li>
-          </ul>
-        </div>
+
+        {stage < 2 && (
+          <>
+            {/* To-Do list (top-left, dark blue dry-erase marker) */}
+            <div className="absolute top-[15%] left-[12%] -rotate-[1.5deg] font-handwriting leading-[1.08] text-[#1b365d]/85 pointer-events-none select-none">
+              <div className="text-[5.2cqw] font-bold border-b border-[#1b365d]/70 inline-block mb-[1.2cqw]">
+                To-Do:
+              </div>
+              <ul className="text-[4cqw] font-medium space-y-[0.3cqw]">
+                <li>- Make awesome website</li>
+                <li>- Catch rare fish</li>
+                <li>- Apply to jobs</li>
+                <li>- Build Rome in a day</li>
+              </ul>
+            </div>
+
+            {/* How to make money text */}
+            <div className="absolute top-[59%] left-[12%] -rotate-[-1deg] font-handwriting text-[3.8cqw] font-medium text-green-800 pointer-events-none select-none">
+              How to make a<br/>bunch of money?? $$
+            </div>
+
+            {/* Hidden text underneath the sticky note */}
+            <div className="absolute top-[56%] left-[47%] -rotate-[2deg] font-handwriting text-[3.8cqw] font-medium text-[#374151]/85 pointer-events-none select-none">
+              put secret here
+            </div>
+
+            {/* Taped photo of Teddy (upper-right) — click for 3D Preview */}
+            <div
+              role="button"
+              tabIndex={allowNormalUi ? 0 : -1}
+              aria-label="Inspect Teddy photo in 3D"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleTeddyPreview(e.currentTarget);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleTeddyPreview(e.currentTarget);
+                }
+              }}
+              className={`absolute top-[13%] left-[78%] w-[16.5%] aspect-[3/4] rotate-[3deg] transition-transform duration-150 select-none ${
+                allowNormalUi
+                  ? "pointer-events-auto cursor-pointer hover:scale-[1.05] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80"
+                  : "pointer-events-none"
+              }`}
+            >
+              <div className="relative w-full h-full bg-[#f8f7f4] p-[0.6cqw] border border-black/10 shadow-[0_2px_5px_rgba(0,0,0,0.18)]">
+                <div className="relative w-full h-full overflow-hidden">
+                  <img
+                    src="/media/desk/teddy.jpg"
+                    alt="Teddy"
+                    draggable={false}
+                    decoding="async"
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 max-w-none w-[133.34%] h-full object-cover pointer-events-none select-none"
+                  />
+                </div>
+              </div>
+              {/* Diagonal tape strips across top-left and top-right corners */}
+              <img
+                src="/media/desk/tape.png"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                className="absolute -top-[14%] right-[18%] w-[44%] h-auto -scale-x-100 rotate-[45deg] pointer-events-none select-none"
+              />
+            </div>
+
+            {/* Draggable sticky note holding the Shopping List */}
+            <div
+              ref={noteRef}
+              role="presentation"
+              onPointerDown={handleNotePointerDown}
+              style={{
+                left: `${INITIAL_NOTE_POS.x}%`,
+                top: `${INITIAL_NOTE_POS.y}%`,
+              }}
+              className={`absolute w-[32%] aspect-square rotate-[1.5deg] origin-center transition-transform duration-150 ${
+                isDragging ? "scale-[1.03]" : "scale-100"
+              } ${
+                allowNormalUi
+                  ? "pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
+                  : "pointer-events-none"
+              }`}
+            >
+              <img
+                src="/media/desk/stickynote.png"
+                alt="Shopping list sticky note"
+                draggable={false}
+                decoding="async"
+                className="w-full h-full object-contain pointer-events-none select-none"
+              />
+              <div className="absolute top-[24%] left-[15%] right-[13%] font-handwriting leading-[1.06] text-[#1b2416]/90 pointer-events-none select-none">
+                <div className="text-[3.7cqw] font-bold border-b border-[#1b2416]/60 inline-block mb-[0.7cqw]">
+                  Shopping List:
+                </div>
+                <ul className="text-[3.1cqw] font-medium space-y-[0.2cqw]">
+                  <li>- Loaf of bread</li>
+                  <li>- Container of milk</li>
+                  <li>- Joe Dirt DVD</li>
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
       </div>
+
+      {canSmash && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            hitObject("whiteboard", e.clientX, e.clientY);
+          }}
+          aria-label="Smash whiteboard"
+          className="absolute inset-0 z-20 bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
+        />
+      )}
     </div>
   );
 }

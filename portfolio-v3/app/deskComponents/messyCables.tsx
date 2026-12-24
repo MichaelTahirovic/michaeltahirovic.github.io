@@ -1,3 +1,8 @@
+"use client";
+
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
+
 interface CableSpec {
   d: string;
   width: number;
@@ -61,70 +66,60 @@ const UNDER_DESK_CABLES: CableSpec[] = [
   },
 
   // Scattered additional cables underneath the desk
-  // Left speaker drop behind left shelf into bundle
   {
     d: "M 90 -195 C 68 -45, 95 120, 210 225",
     width: 5.5,
     base: "#161619",
     highlight: "#2f2f35",
   },
-  // Sagging under-desk U-loop between shelf and right cords
   {
     d: "M 355 -195 C 375 -85, 475 -65, 510 -195",
     width: 4.5,
     base: "#151518",
     highlight: "#2e2e34",
   },
-  // Muted Cat5 blue Ethernet cable draping down near baseboard trim behind Dimension PC
   {
     d: "M 520 -195 C 510 20, 575 265, 685 268 S 780 235, 830 215",
     width: 5.5,
     base: "#2b4560",
     highlight: "#466c91",
   },
-  // Beige monitor/VGA cord drooping from desk underside into back of Dimension PC
   {
     d: "M 585 -195 C 595 -40, 650 115, 795 118",
     width: 8.5,
     base: "#6e685f",
     highlight: "#9a9388",
   },
-  // Black peripheral cord drooping into upper-back of Dimension PC
   {
     d: "M 640 -195 C 655 -70, 710 30, 810 45",
     width: 6.5,
     base: "#161619",
     highlight: "#303036",
   },
-  // Right speaker drop into top-back of Dimension PC
   {
     d: "M 725 -195 C 735 -90, 760 -15, 805 18",
     width: 5,
     base: "#18181b",
     highlight: "#34343a",
   },
-  // Heavy black PC power cord sweeping across carpet from surge protector behind Dimension PC
   {
     d: "M 430 355 C 535 425, 665 395, 815 295",
     width: 9,
     base: "#111113",
     highlight: "#2c2c31",
   },
-  // Tangled gray/off-white cord spilling across carpet toward Dimension PC
   {
     d: "M 490 330 C 565 345, 615 435, 705 405 S 770 365, 815 350",
     width: 5.5,
     base: "#6a6762",
     highlight: "#938f88",
   },
-  // Loose dark cord coiled across left-foreground carpet
   {
     d: "M 195 365 C 120 405, 55 375, 15 415 S -55 445, -110 420",
     width: 6.5,
     base: "#141417",
     highlight: "#2e2e34",
   },
-  // Loose dark cord peeking out behind right side of Dimension PC onto carpet
   {
     d: "M 940 315 C 975 335, 995 365, 1025 385",
     width: 6,
@@ -133,7 +128,29 @@ const UNDER_DESK_CABLES: CableSpec[] = [
   },
 ];
 
-export default function MessyCables() {
+const CABLES_CUTOUT_OPTS = { mode: "all-white" as const };
+const CABLES_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/messycables.png",
+  1: "/media/desk/Stage%201/stage1messycables.jpeg",
+  2: "/media/desk/Stage%202/stage2messycables.jpeg",
+};
+
+export default function MessyCables({
+  isUnderDesk = false,
+}: {
+  isUnderDesk?: boolean;
+}) {
+  const { isActive, isZoomedOut, stages, hitCounts, hitObject } =
+    useDestruction();
+
+  const stage = stages.messycables;
+  const cutout = useCutoutSrc(
+    stage > 0 ? CABLES_SRCS[stage] : null,
+    CABLES_CUTOUT_OPTS
+  );
+  const src = stage > 0 ? cutout ?? CABLES_SRCS[0] : CABLES_SRCS[0];
+  const canSmash = isActive && isZoomedOut && isUnderDesk;
+
   return (
     <div className="absolute top-[30vh] left-[30%] -translate-x-1/2 h-[70vh] aspect-[640/480] pointer-events-none select-none">
       <svg
@@ -162,14 +179,33 @@ export default function MessyCables() {
           ))}
         </g>
       </svg>
-      <img
-        src="/media/desk/messycables.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        decoding="async"
-        className="relative block w-full h-full object-contain pointer-events-none select-none"
-      />
+      <div
+        key={hitCounts.messycables}
+        className={`relative w-full h-full ${
+          canSmash && hitCounts.messycables > 0 ? "destruction-buckle" : ""
+        }`}
+      >
+        <img
+          src={src}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          className="relative block w-full h-full object-contain pointer-events-none select-none"
+        />
+      </div>
+
+      {canSmash && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            hitObject("messycables", e.clientX, e.clientY);
+          }}
+          aria-label="Smash power bar and cables"
+          className="absolute left-[18%] top-[52%] w-[58%] h-[36%] z-[40] bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
+        />
+      )}
     </div>
   );
 }

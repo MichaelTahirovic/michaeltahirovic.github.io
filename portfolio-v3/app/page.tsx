@@ -3,9 +3,15 @@
 import { useState, useEffect, useRef } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import OsScreen from "./_computerScreen/osScreen";
+import CrtDamageOverlay from "./deskComponents/crtDamageOverlay";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
 import DeskPanToggle from "./deskComponents/deskPanToggle";
 import DeskShelf from "./deskComponents/deskShelf";
+import {
+  DestructionOverlay,
+  DestructionProvider,
+  useDestruction,
+} from "./deskComponents/destructionMode";
 import { Preview3DProvider } from "./deskComponents/preview3D";
 import {
   RoomLightAtmosphere,
@@ -144,6 +150,30 @@ function CrtSvgFilter({ isZoomedOut }: { isZoomedOut: boolean }) {
 export default function Home() {
   DefaultLoadPosition();
 
+  const [isZoomedOut, setIsZoomedOut] = useState(false);
+
+  return (
+    <DestructionProvider isZoomedOut={isZoomedOut}>
+      <HomeContent isZoomedOut={isZoomedOut} setIsZoomedOut={setIsZoomedOut} />
+      <DestructionOverlay />
+    </DestructionProvider>
+  );
+}
+
+function HomeContent({
+  isZoomedOut,
+  setIsZoomedOut,
+}: {
+  isZoomedOut: boolean;
+  setIsZoomedOut: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  const {
+    isActive: isDestructionActive,
+    stages,
+    hitCounts,
+    hitObject,
+  } = useDestruction();
+
   const [isLocked, setIsLocked] = useState(true);
 
   // Safely lock/unlock body scroll according to isLocked
@@ -158,7 +188,6 @@ export default function Home() {
   }, [isLocked]);
 
   // Handler for escaping matrix
-  const [isZoomedOut, setIsZoomedOut] = useState(false);
   const [isUnderDesk, setIsUnderDesk] = useState(false);
   const [isPowerBarOn, setIsPowerBarOn] = useState(true);
   const [isLampOn, setIsLampOn] = useState(true);
@@ -170,6 +199,16 @@ export default function Home() {
   const wasPcOnBeforePowerCutRef = useRef(true);
   const isZoomedOutRef = useRef(isZoomedOut);
   const deskRef = useRef<DeskHandle>(null);
+  const crtMonitorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hitCounts.crt <= 0 || !isDestructionActive) return;
+    const el = crtMonitorRef.current;
+    if (!el) return;
+    el.classList.remove("destruction-buckle");
+    void el.offsetWidth;
+    el.classList.add("destruction-buckle");
+  }, [hitCounts.crt, isDestructionActive]);
   const roomAmbientRef = useRef<{
     ctx: AudioContext;
     gain: GainNode;
@@ -419,11 +458,18 @@ export default function Home() {
     });
   };
 
-  const effectiveLampOn = isPowerBarOn && isLampOn;
+  const effectivePowerBarOn = isPowerBarOn && stages.messycables < 2;
+  const effectiveLampOn = effectivePowerBarOn && isLampOn && stages.desklamp < 2;
   const isMonitorOff =
-    !isPowerBarOn || powerState === "off" || powerState === "turning-off";
+    !effectivePowerBarOn ||
+    stages.crt >= 2 ||
+    powerState === "off" ||
+    powerState === "turning-off";
   const isCrtLightOn =
-    isPowerBarOn && (powerState === "on" || powerState === "turning-on");
+    effectivePowerBarOn &&
+    stages.crt < 2 &&
+    (powerState === "on" || powerState === "turning-on");
+  const canSmashCrt = isDestructionActive && isZoomedOut && !isUnderDesk;
 
   return (
     <>
@@ -451,10 +497,10 @@ export default function Home() {
           <RoomLightingProvider
             isLampOn={effectiveLampOn}
             isCrtOn={isCrtLightOn}
-            isPowerBarOn={isPowerBarOn}
+            isPowerBarOn={effectivePowerBarOn}
             isZoomedOut={isZoomedOut}
             onToggleLamp={() => {
-              if (!isPowerBarOn) return;
+              if (!effectivePowerBarOn || isDestructionActive) return;
               setIsLampOn((prev) => !prev);
             }}
             onTogglePowerBar={handlePowerBarToggle}
@@ -479,18 +525,26 @@ export default function Home() {
             <div>
               {/* Desk */}
               <Desk ref={deskRef} isZoomedOut={isZoomedOut} />
-              <div className="pointer-events-none select-none absolute inset-x-0 top-0 h-[60vh] overflow-hidden">
+              <div className="pointer-events-none select-none absolute inset-x-0 top-0 z-[6] h-[60vh] overflow-hidden">
                 <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
                   <DeskShelf />
                 </div>
               </div>
-              <TransformComponent
-                wrapperClass={isZoomedOut ? "!pointer-events-none" : ""}
-                contentClass={isZoomedOut ? "!pointer-events-none" : ""}
+              <div
+                className={`relative z-[50] ${
+                  isZoomedOut ? "pointer-events-none" : ""
+                }`}
               >
+                <TransformComponent
+                  wrapperClass={isZoomedOut ? "!pointer-events-none" : ""}
+                  contentClass={isZoomedOut ? "!pointer-events-none" : ""}
+                >
                 <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-400 ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 bg-gray-700/0 pointer-events-none" : "delay-900 bg-gray-700"}`}>
                   {/* Computer screen container */}
-                  <div className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2 pointer-events-none" : "delay-300 w-screen h-screen translate-y-0"}`}>
+                  <div
+                    ref={crtMonitorRef}
+                    className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2 pointer-events-none" : "delay-300 w-screen h-screen translate-y-0"}`}
+                  >
                     <div
                       style={{ filter: "url(#crt-curve)" }}
                       className={`absolute bg-[#050608] overflow-hidden pointer-events-auto transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
@@ -512,6 +566,7 @@ export default function Home() {
                           isZoomedOut={isZoomedOut}
                           bootCycle={bootCycle}
                           isPoweredOff={isMonitorOff}
+                          isInteractionDisabled={isDestructionActive}
                           onBeforeNavigate={stopRoomAmbient}
                           onZoomedCursorMove={(offsetX, offsetY) =>
                             deskRef.current?.onZoomedCursorMove(offsetX, offsetY)
@@ -536,6 +591,20 @@ export default function Home() {
                           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.06)_0%,rgba(5,6,8,0.85)_55%,#020305_100%)]"
                         />
                       )}
+
+                      <CrtDamageOverlay stage={stages.crt} />
+
+                      {canSmashCrt && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            hitObject("crt", e.clientX, e.clientY);
+                          }}
+                          aria-label="Smash CRT monitor"
+                          className="absolute inset-0 z-[10003] bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
+                        />
+                      )}
                     </div>
                     <div
                       style={{
@@ -558,13 +627,13 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={handlePowerToggle}
-                        disabled={!isZoomedOut}
+                        disabled={!isZoomedOut || isDestructionActive}
                         aria-label={
                           isMonitorOff ? "Turn monitor on" : "Turn monitor off"
                         }
                         aria-pressed={isCrtLightOn}
                         className={`absolute left-[31.35%] top-[82.55%] -translate-x-1/2 -translate-y-1/2 w-[2.9%] aspect-square rounded-full flex items-center justify-center transition-all duration-150 ${
-                          isZoomedOut
+                          isZoomedOut && !isDestructionActive
                             ? "pointer-events-auto cursor-pointer active:scale-95"
                             : "pointer-events-none"
                         }`}
@@ -574,6 +643,7 @@ export default function Home() {
                   </div>
                 </div>
               </TransformComponent>
+              </div>
               <RoomLightAtmosphere />
             </div>
               </div>

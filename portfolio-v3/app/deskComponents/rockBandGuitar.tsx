@@ -1,17 +1,37 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
 import GuitarHeroGame, { type GuitarRestingPose } from "./guitarHeroGame";
+
+const GUITAR_CUTOUT_OPTS = { mode: "border" as const };
+const GUITAR_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/rockbandguitar.png",
+  1: "/media/desk/Stage%201/stage1guitar.jpeg",
+  2: "/media/desk/Stage%202/stage2guitar.jpeg",
+};
 
 export default function RockBandGuitar({
   isUnderDesk = false,
 }: {
   isUnderDesk?: boolean;
 }) {
+  const { isActive: isDestructionActive, isZoomedOut, stages, hitCounts, hitObject } =
+    useDestruction();
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isShredding, setIsShredding] = useState(false);
   const [restingPose, setRestingPose] = useState<GuitarRestingPose | null>(null);
+
+  const stage = stages.guitar;
+  const cutout = useCutoutSrc(
+    stage > 0 ? GUITAR_SRCS[stage] : null,
+    GUITAR_CUTOUT_OPTS
+  );
+  const src = stage > 0 ? cutout ?? GUITAR_SRCS[0] : GUITAR_SRCS[0];
+  const canSmash = isDestructionActive && isZoomedOut && isUnderDesk;
 
   const measureRestingPose = useCallback((): GuitarRestingPose | null => {
     const el = wrapperRef.current;
@@ -26,13 +46,13 @@ export default function RockBandGuitar({
     };
   }, []);
 
-  // Reset pop-up when panning back up to the desk
+  // Reset pop-up when panning back up to the desk or entering destruction mode
   useEffect(() => {
-    if (!isUnderDesk && showPrompt) {
+    if ((!isUnderDesk || isDestructionActive) && showPrompt) {
       const id = window.requestAnimationFrame(() => setShowPrompt(false));
       return () => window.cancelAnimationFrame(id);
     }
-  }, [isUnderDesk, showPrompt]);
+  }, [isUnderDesk, isDestructionActive, showPrompt]);
 
   // Dismiss "Click to shred" pop-up when clicking outside the guitar
   useEffect(() => {
@@ -51,13 +71,17 @@ export default function RockBandGuitar({
     return () => window.removeEventListener("pointerdown", handleOutsideClick);
   }, [showPrompt, isShredding]);
 
-  const handleGuitarClick = () => {
+  const handleGuitarClick = (e: React.MouseEvent<HTMLElement>) => {
     if (!isUnderDesk || isShredding) return;
+    if (isDestructionActive) {
+      hitObject("guitar", e.clientX, e.clientY);
+      return;
+    }
     setShowPrompt(true);
   };
 
   const handleShredClick = () => {
-    if (!isUnderDesk) return;
+    if (!isUnderDesk || isDestructionActive) return;
     setRestingPose(measureRestingPose());
     setShowPrompt(false);
     setIsShredding(true);
@@ -75,29 +99,45 @@ export default function RockBandGuitar({
           isShredding ? "opacity-0" : "opacity-100"
         }`}
       >
-        <img
-          src="/media/desk/rockbandguitar.png"
-          alt="Rock Band guitar"
-          draggable={false}
-          decoding="async"
-          className="block w-full h-full object-contain pointer-events-none select-none"
-        />
+        <div
+          key={hitCounts.guitar}
+          className={`relative w-full h-full ${
+            canSmash && hitCounts.guitar > 0 ? "destruction-buckle" : ""
+          }`}
+        >
+          <img
+            src={src}
+            alt="Rock Band guitar"
+            draggable={false}
+            decoding="async"
+            className="block w-full h-full object-contain pointer-events-none select-none"
+          />
+        </div>
 
         {/* Click target matching the guitar body & neck silhouette */}
         {isUnderDesk && !isShredding && (
           <div
             role="button"
             tabIndex={0}
-            aria-label="Rock Band guitar"
+            aria-label={canSmash ? "Smash Rock Band guitar" : "Rock Band guitar"}
             onClick={(e) => {
               e.stopPropagation();
-              handleGuitarClick();
+              handleGuitarClick(e);
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 e.stopPropagation();
-                handleGuitarClick();
+                if (isDestructionActive) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  hitObject(
+                    "guitar",
+                    rect.left + rect.width / 2,
+                    rect.top + rect.height / 2
+                  );
+                } else {
+                  setShowPrompt(true);
+                }
               }
             }}
             className="absolute left-[7%] top-[21%] w-[86%] h-[58%] pointer-events-auto cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 rounded-xl"
@@ -105,7 +145,7 @@ export default function RockBandGuitar({
         )}
 
         {/* Counter-rotated "Click to shred" pop-up directly on the guitar */}
-        {isUnderDesk && showPrompt && !isShredding && (
+        {isUnderDesk && showPrompt && !isShredding && !isDestructionActive && (
           <button
             type="button"
             onClick={(e) => {
@@ -119,7 +159,7 @@ export default function RockBandGuitar({
         )}
       </div>
 
-      {isShredding && (
+      {isShredding && !isDestructionActive && (
         <GuitarHeroGame
           initialPose={restingPose}
           getRestingPose={measureRestingPose}

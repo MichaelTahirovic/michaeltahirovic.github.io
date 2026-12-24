@@ -6,6 +6,7 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
+import { GlowingHammerSilhouette, useDestruction } from "./destructionMode";
 
 export const TABLE_LAMP_POSITION_CLASS =
   "absolute top-[calc(55%+min(18vw,23vh))] -translate-y-full left-[-25%] w-[45%] aspect-[414/448]";
@@ -103,8 +104,14 @@ function getShadowMaskBackground(isLampOn: boolean, isCrtOn: boolean): string {
 export function RoomLightAtmosphere() {
   const { isLampOn, isCrtOn, isPowerBarOn, isZoomedOut, toggleLamp } =
     useRoomLighting();
+  const { isActive: isDestructionActive, stages, hitCounts } = useDestruction();
   const isRoomDark = !isLampOn && !isCrtOn;
   const shadowMask = getShadowMaskBackground(isLampOn, isCrtOn);
+  const showLeftSpeakerLed = isPowerBarOn && stages.leftspeaker < 2;
+  const showRightSpeakerLed = isPowerBarOn && stages.rightspeaker < 2;
+  const canToggleLamp = isZoomedOut && !isDestructionActive;
+  const leftLedBuckle = isDestructionActive && isZoomedOut && hitCounts.leftspeaker > 0;
+  const rightLedBuckle = isDestructionActive && isZoomedOut && hitCounts.rightspeaker > 0;
 
   return (
     <div
@@ -164,75 +171,100 @@ export function RoomLightAtmosphere() {
         )}
       </div>
 
-      {/* Self-glowing speaker green LEDs layered ABOVE the shadow filter (off when power bar is off) */}
-      {isPowerBarOn && (
+      {/* Self-glowing speaker green LEDs layered ABOVE the shadow filter (off when power bar is off or speaker destroyed) */}
+      {(showLeftSpeakerLed || showRightSpeakerLed) && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[155] overflow-hidden"
         >
           <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
             {/* Left speaker green LED */}
-            <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[9%] w-[13.5%] aspect-[403/614]">
-              <div
-                className="absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
-                style={{
-                  boxShadow: isRoomDark
-                    ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
-                    : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
-                }}
-              />
-              <div
-                className={`absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
-                  isRoomDark ? "opacity-90" : "opacity-50"
-                }`}
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
-                }}
-              />
-            </div>
+            {showLeftSpeakerLed && (
+              <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[9%] w-[13.5%] aspect-[403/614]">
+                <div
+                  key={hitCounts.leftspeaker}
+                  className={`relative w-full h-full ${
+                    leftLedBuckle ? "destruction-buckle" : ""
+                  }`}
+                >
+                  <div
+                    className="absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
+                    style={{
+                      boxShadow: isRoomDark
+                        ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
+                        : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
+                    }}
+                  />
+                  <div
+                    className={`absolute left-[51.02%] top-[78.70%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
+                      isRoomDark ? "opacity-90" : "opacity-50"
+                    }`}
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Right speaker green LED */}
-            <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[76%] w-[13.2%] aspect-[386/602]">
-              <div
-                className="absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
-                style={{
-                  boxShadow: isRoomDark
-                    ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
-                    : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
-                }}
-              />
-              <div
-                className={`absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
-                  isRoomDark ? "opacity-90" : "opacity-50"
-                }`}
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
-                }}
-              />
-            </div>
+            {showRightSpeakerLed && (
+              <div className="absolute top-[calc(50%+min(17vw,22vh))] -translate-y-full left-[76%] w-[13.2%] aspect-[386/602]">
+                <div
+                  key={hitCounts.rightspeaker}
+                  className={`relative w-full h-full ${
+                    rightLedBuckle ? "destruction-buckle" : ""
+                  }`}
+                >
+                  <div
+                    className="absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[3.4%] aspect-square rounded-full bg-[#4dff88]"
+                    style={{
+                      boxShadow: isRoomDark
+                        ? "0 0 6px 2px rgba(77, 255, 136, 0.92), 0 0 18px 6px rgba(34, 197, 94, 0.58)"
+                        : "0 0 4px 1px rgba(77, 255, 136, 0.72), 0 0 10px 3px rgba(34, 197, 94, 0.35)",
+                    }}
+                  />
+                  <div
+                    className={`absolute left-[47.90%] top-[78.62%] -translate-x-1/2 -translate-y-1/2 w-[26%] aspect-square rounded-full ${
+                      isRoomDark ? "opacity-90" : "opacity-50"
+                    }`}
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(74, 222, 128, 0.5) 0%, rgba(34, 197, 94, 0.14) 45%, transparent 75%)",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Clickable top/head of the lamp (always active when zoomed out, even in the dark) */}
+      {/* Clickable top/head of the lamp (always active when zoomed out, disabled during destruction mode) */}
       <div className="pointer-events-none absolute inset-0 z-[160] overflow-hidden">
         <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
           <div className={TABLE_LAMP_POSITION_CLASS}>
             <button
               type="button"
               onClick={toggleLamp}
-              disabled={!isZoomedOut}
+              disabled={!canToggleLamp}
               aria-label={isLampOn ? "Turn table lamp off" : "Turn table lamp on"}
               aria-pressed={isLampOn}
               className={`absolute left-[58%] top-[0%] w-[42%] h-[40%] rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 ${
-                isZoomedOut
+                canToggleLamp
                   ? "pointer-events-auto cursor-pointer active:scale-[0.98]"
                   : "pointer-events-none"
               }`}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Glowing hammer silhouette layered above shadow mask so it stays visible in darkness */}
+      <div className="pointer-events-none absolute inset-0 z-[165] overflow-hidden">
+        <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
+          <GlowingHammerSilhouette />
         </div>
       </div>
     </div>

@@ -1,14 +1,17 @@
 "use client";
 
+import { useDestruction } from "./destructionMode";
 import { usePreview3D } from "./preview3D";
 import { useRoomLighting } from "./roomLighting";
 
 export default function FalloutPoster() {
   const { open3DPreview } = usePreview3D();
   const { isZoomedOut } = useRoomLighting();
+  const { isActive: isDestructionActive } = useDestruction();
+  const allowPreview = isZoomedOut && !isDestructionActive;
 
   const handlePreview = (el: HTMLElement) => {
-    if (!isZoomedOut) return;
+    if (!allowPreview) return;
     const rect = el.getBoundingClientRect();
     open3DPreview({
       id: "fallout-poster",
@@ -50,7 +53,7 @@ export default function FalloutPoster() {
   return (
     <div
       role="button"
-      tabIndex={isZoomedOut ? 0 : -1}
+      tabIndex={allowPreview ? 0 : -1}
       aria-label="Inspect Fallout poster in 3D"
       onClick={(e) => {
         e.stopPropagation();
@@ -64,7 +67,7 @@ export default function FalloutPoster() {
         }
       }}
       className={`absolute top-[2%] left-[0%] w-[28%] rotate-[1.5deg] origin-[0%_0%] select-none ${
-        isZoomedOut
+        allowPreview
           ? "pointer-events-auto cursor-pointer transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/80"
           : "pointer-events-none"
       }`}

@@ -1,8 +1,16 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { useCutoutSrc } from "./cutoutImage";
+import { useDestruction } from "./destructionMode";
 
 const DEFAULT_MOUSE_CABLE_D = "M 92 40.3 C -65 25, -140 -255, -560 -355";
+const MOUSE_CUTOUT_OPTS = { mode: "border" as const };
+const MOUSE_SRCS: Record<0 | 1 | 2, string> = {
+  0: "/media/desk/mouse.png",
+  1: "/media/desk/Stage%201/stage1mouse.jpeg",
+  2: "/media/desk/Stage%202/stage2mouse.jpeg",
+};
 
 export interface RightHandKeyPose {
   xPct: number;
@@ -17,6 +25,17 @@ export interface DeskMouseHandle {
 
 const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
   function DeskMouse({ isZoomedOut }, ref) {
+    const { isActive: isDestructionActive, stages, hitCounts, hitObject } =
+      useDestruction();
+    const isDestructionActiveRef = useRef(isDestructionActive);
+    const stage = stages.mouse;
+    const cutout = useCutoutSrc(
+      stage > 0 ? MOUSE_SRCS[stage] : null,
+      MOUSE_CUTOUT_OPTS
+    );
+    const mouseSrc = stage > 0 ? cutout ?? MOUSE_SRCS[0] : MOUSE_SRCS[0];
+    const canSmash = isDestructionActive && isZoomedOut;
+
     const isZoomedOutRef = useRef(isZoomedOut);
     const mouseAnchorRef = useRef<HTMLDivElement>(null);
     const mouseImgRef = useRef<HTMLImageElement>(null);
@@ -141,6 +160,10 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     }, [isZoomedOut]);
 
     useEffect(() => {
+      isDestructionActiveRef.current = isDestructionActive;
+    }, [isDestructionActive]);
+
+    useEffect(() => {
       return () => {
         clearHandTimers();
         if (deskMouseRafRef.current !== null) {
@@ -151,7 +174,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     }, []);
 
     const moveTo = (offsetX: number, offsetY: number) => {
-      if (!isZoomedOutRef.current) return;
+      if (!isZoomedOutRef.current || isDestructionActiveRef.current) return;
       clearHandTimers();
       handModeRef.current = "mouse";
       deskMouseTargetRef.current = { x: offsetX, y: offsetY };
@@ -160,7 +183,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     };
 
     const pressRightKey = (pose: RightHandKeyPose) => {
-      if (!isZoomedOutRef.current) return;
+      if (!isZoomedOutRef.current || isDestructionActiveRef.current) return;
       const el = rightHandRef.current;
       if (!el) return;
       const handWidth = el.offsetWidth;
@@ -208,7 +231,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
     useImperativeHandle(ref, () => ({ moveTo, pressRightKey }));
 
     useEffect(() => {
-      if (!isZoomedOut) {
+      if (!isZoomedOut || isDestructionActive) {
         clearHandTimers();
         if (deskMouseRafRef.current !== null) {
           window.cancelAnimationFrame(deskMouseRafRef.current);
@@ -224,7 +247,7 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
           rightHandRef.current.style.transform = "";
         }
       }
-    }, [isZoomedOut]);
+    }, [isZoomedOut, isDestructionActive]);
 
     return (
       <>
@@ -232,65 +255,87 @@ const DeskMouse = forwardRef<DeskMouseHandle, { isZoomedOut: boolean }>(
           ref={mouseAnchorRef}
           className="absolute top-[calc(50%+min(18.5vw,24vh))] left-[80%] -rotate-1 w-[13.75%] aspect-[572/786]"
         >
-          <svg
-            viewBox="0 0 572 786"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+          {stage < 2 && (
+            <svg
+              viewBox="0 0 572 786"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+            >
+              {/* Lightweight offset stroke shadow instead of SVG feDropShadow filter */}
+              <path
+                ref={cableShadowPathRef}
+                d={DEFAULT_MOUSE_CABLE_D}
+                transform="translate(0, 14)"
+                fill="none"
+                stroke="rgba(0,0,0,0.28)"
+                strokeWidth={10}
+                strokeLinecap="round"
+              />
+              <path
+                ref={cableBorderPathRef}
+                d={DEFAULT_MOUSE_CABLE_D}
+                fill="none"
+                stroke="#d6d6d693"
+                strokeWidth={13.5}
+                strokeLinecap="butt"
+              />
+              <path
+                ref={cableOuterPathRef}
+                d={DEFAULT_MOUSE_CABLE_D}
+                fill="none"
+                stroke="#1e1e21"
+                strokeWidth={8.5}
+                strokeLinecap="round"
+              />
+              <path
+                ref={cableInnerPathRef}
+                d={DEFAULT_MOUSE_CABLE_D}
+                fill="none"
+                stroke="#08080a"
+                strokeWidth={4.8}
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+          <div
+            key={hitCounts.mouse}
+            className={`relative w-full h-full ${
+              canSmash && hitCounts.mouse > 0 ? "destruction-buckle" : ""
+            }`}
           >
-            {/* Lightweight offset stroke shadow instead of SVG feDropShadow filter */}
-            <path
-              ref={cableShadowPathRef}
-              d={DEFAULT_MOUSE_CABLE_D}
-              transform="translate(0, 14)"
-              fill="none"
-              stroke="rgba(0,0,0,0.28)"
-              strokeWidth={10}
-              strokeLinecap="round"
+            <img
+              ref={mouseImgRef}
+              src={mouseSrc}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              decoding="async"
+              className="relative block w-full h-full object-contain will-change-transform"
             />
-            <path
-              ref={cableBorderPathRef}
-              d={DEFAULT_MOUSE_CABLE_D}
-              fill="none"
-              stroke="#d6d6d693"
-              strokeWidth={13.5}
-              strokeLinecap="butt"
+          </div>
+          {canSmash && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                hitObject("mouse", e.clientX, e.clientY);
+              }}
+              aria-label="Smash mouse"
+              className="absolute inset-0 z-10 bg-transparent border-0 p-0 pointer-events-auto cursor-pointer focus:outline-none"
             />
-            <path
-              ref={cableOuterPathRef}
-              d={DEFAULT_MOUSE_CABLE_D}
-              fill="none"
-              stroke="#1e1e21"
-              strokeWidth={8.5}
-              strokeLinecap="round"
-            />
-            <path
-              ref={cableInnerPathRef}
-              d={DEFAULT_MOUSE_CABLE_D}
-              fill="none"
-              stroke="#08080a"
-              strokeWidth={4.8}
-              strokeLinecap="round"
-            />
-          </svg>
+          )}
+        </div>
+        {!isDestructionActive && (
           <img
-            ref={mouseImgRef}
-            src="/media/desk/mouse.png"
+            ref={rightHandRef}
+            src="/media/desk/righthand.png"
             alt=""
             aria-hidden="true"
             draggable={false}
             decoding="async"
-            className="relative block w-full h-full object-contain will-change-transform"
+            className="absolute top-[calc(50%+min(23vw,30vh))] left-[78%] w-[25%] h-auto object-contain will-change-transform"
           />
-        </div>
-        <img
-          ref={rightHandRef}
-          src="/media/desk/righthand.png"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          decoding="async"
-          className="absolute top-[calc(50%+min(23vw,30vh))] left-[78%] w-[25%] h-auto object-contain will-change-transform"
-        />
+        )}
       </>
     );
   }

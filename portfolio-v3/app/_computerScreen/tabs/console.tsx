@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  GAMES_DIRECTORY,
+  getGamesDirectory,
   RECYCLE_BIN_DIRECTORY,
   type FileExplorerDirectory,
   type FileExplorerEntry,
@@ -23,6 +23,8 @@ interface ConsoleProps {
   onClose: () => void;
   scamsDisabled?: boolean;
   onSetScamsDisabled?: (disabled: boolean) => void;
+  adamModeEnabled?: boolean;
+  onEnableAdamMode?: () => void;
 }
 
 type LineKind = "system" | "command" | "output" | "success" | "info" | "error";
@@ -53,16 +55,11 @@ interface DesktopDirectoryRoot {
   directory: FileExplorerDirectory;
 }
 
-const DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
+const BASE_DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
   {
     tabId: "tab-8",
     aliases: ["recycle bin", "recycle", "trash", "bin", "tab-8"],
     directory: RECYCLE_BIN_DIRECTORY,
-  },
-  {
-    tabId: "tab-10",
-    aliases: ["games", "game", "tab-10"],
-    directory: GAMES_DIRECTORY,
   },
 ];
 
@@ -195,10 +192,13 @@ const COMMAND_NAMES = [
 const normalizeToken = (value: string) =>
   value.trim().toLowerCase().replace(/^['"]|['"]$/g, "").replace(/\.exe$/i, "");
 
-const findDesktopDirectory = (segment: string): DesktopDirectoryRoot | undefined => {
+const findDesktopDirectory = (
+  directories: readonly DesktopDirectoryRoot[],
+  segment: string
+): DesktopDirectoryRoot | undefined => {
   const normalized = normalizeToken(segment);
   if (!normalized) return undefined;
-  return DESKTOP_DIRECTORIES.find(
+  return directories.find(
     (entry) =>
       entry.directory.name.toLowerCase() === normalized ||
       entry.directory.id.toLowerCase() === normalized ||
@@ -247,7 +247,20 @@ export default function ConsolePage({
   onClose,
   scamsDisabled = false,
   onSetScamsDisabled,
+  adamModeEnabled = false,
+  onEnableAdamMode,
 }: ConsoleProps) {
+  const desktopDirectories = useMemo<DesktopDirectoryRoot[]>(
+    () => [
+      ...BASE_DESKTOP_DIRECTORIES,
+      {
+        tabId: "tab-10",
+        aliases: ["games", "game", "tab-10"],
+        directory: getGamesDirectory(adamModeEnabled),
+      },
+    ],
+    [adamModeEnabled]
+  );
   const nextIdRef = useRef(INITIAL_LINES.length + 1);
   const [lines, setLines] = useState<TerminalLine[]>(() =>
     INITIAL_LINES.map((line, index) => ({ ...line, id: index + 1 }))
@@ -263,7 +276,7 @@ export default function ConsolePage({
   const currentDir = dirStack[dirStack.length - 1] ?? null;
   const activeRootEntry =
     dirStack.length > 0
-      ? DESKTOP_DIRECTORIES.find((d) => d.directory.id === dirStack[0].id) ?? null
+      ? desktopDirectories.find((d) => d.directory.id === dirStack[0].id) ?? null
       : null;
   const currentPath =
     dirStack.length === 0
@@ -365,6 +378,31 @@ export default function ConsolePage({
     if (verb === "exit") {
       appendLines([echoEntry, { kind: "info", text: "Closing Console..." }]);
       onClose();
+      return;
+    }
+
+    if (verb === "adammode") {
+      if (adamModeEnabled) {
+        appendLines([
+          echoEntry,
+          {
+            kind: "info",
+            text: "Adam Mode is already active. Check the Games folder!",
+          },
+        ]);
+      } else {
+        onEnableAdamMode?.();
+        if (dirStack[0]?.id === "games") {
+          setDirStack([getGamesDirectory(true)]);
+        }
+        appendLines([
+          echoEntry,
+          {
+            kind: "success",
+            text: "ADAM MODE ACTIVATED. 5 secret games unlocked in Games!",
+          },
+        ]);
+      }
       return;
     }
 
@@ -524,7 +562,7 @@ export default function ConsolePage({
 
         const top = nextStack[nextStack.length - 1];
         if (!top) {
-          const rootMatch = findDesktopDirectory(seg);
+          const rootMatch = findDesktopDirectory(desktopDirectories, seg);
           if (rootMatch) {
             nextStack.push(rootMatch.directory);
             continue;
@@ -578,7 +616,7 @@ export default function ConsolePage({
 
       setDirStack(nextStack);
       if (nextStack.length > 0) {
-        const nextRoot = DESKTOP_DIRECTORIES.find(
+        const nextRoot = desktopDirectories.find(
           (d) => d.directory.id === nextStack[0].id
         );
         if (nextRoot) {
@@ -718,7 +756,7 @@ export default function ConsolePage({
               .filter((item) => item.kind === "directory")
               .map((item) => item.name),
           ]
-        : DESKTOP_DIRECTORIES.map((entry) => entry.directory.name);
+        : desktopDirectories.map((entry) => entry.directory.name);
       const dirMatch = dirOptions.find((name) =>
         name.toLowerCase().startsWith(partial)
       );

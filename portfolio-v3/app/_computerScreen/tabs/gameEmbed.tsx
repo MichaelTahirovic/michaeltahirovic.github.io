@@ -1,48 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
+import {
+  ADAM_MODE_GAMES,
+  OS_GAMES,
+  STANDARD_OS_GAMES,
+  type OsGameConfig,
+} from "@/app/_computerScreen/utils/gamesCatalog";
 
-export interface OsGameConfig {
-  id: string;
-  tabId: string;
-  title: string;
-  icon: string;
-  embedUrl: string;
-  externalUrl: string;
-}
-
-export const OS_GAMES: readonly OsGameConfig[] = [
-  {
-    id: "cowboys-on-the-moon",
-    tabId: "tab-game-cowboys-on-the-moon",
-    title: "Cowboys on the Moon",
-    icon: "/media/desk/controller.png",
-    embedUrl:
-      "https://play.unity.com/api/v1/games/game/3e705ac4-6ac1-4a83-b99a-dcbfc0bae2a5/build/latest/frame",
-    externalUrl:
-      "https://play.unity.com/en/games/3e705ac4-6ac1-4a83-b99a-dcbfc0bae2a5/cowboys-on-the-moon",
-  },
-  {
-    id: "portfolio-project",
-    tabId: "tab-game-portfolio-project",
-    title: "Portfolio Project",
-    icon: "/media/desk/controller.png",
-    embedUrl:
-      "https://play.unity.com/api/v1/games/game/e70c8b82-f856-4797-8bc4-5ea2d0387d59/build/latest/frame",
-    externalUrl:
-      "https://play.unity.com/en/games/e70c8b82-f856-4797-8bc4-5ea2d0387d59/portfolio-project",
-  },
-  {
-    id: "2-player-car-obstacle-game",
-    tabId: "tab-game-2-player-car-obstacle-game",
-    title: "2 Player Car Obstacle Game",
-    icon: "/media/desk/controller.png",
-    embedUrl:
-      "https://play.unity.com/api/v1/games/game/ec60e3a6-4181-4835-8176-aca1bbc4497d/build/latest/frame",
-    externalUrl:
-      "https://play.unity.com/en/games/ec60e3a6-4181-4835-8176-aca1bbc4497d/2-player-car-obstacle-game",
-  },
-];
+export { ADAM_MODE_GAMES, OS_GAMES, STANDARD_OS_GAMES, type OsGameConfig };
 
 export default function GameEmbed({
   game,
@@ -57,17 +24,51 @@ export default function GameEmbed({
 }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [loadMuted, setLoadMuted] = useState(false);
+  const isMutedRef = useRef(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const postAudioEvent = useCallback(
+    (event: "mute.enable" | "mute.disable" | "audio.resume") => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      try {
+        win.postMessage({ event }, window.location.origin);
+      } catch {
+        // Ignore cross-origin or detached frame errors
+      }
+    },
+    []
+  );
+
+  const handleToggleMute = () => {
+    const next = !isMutedRef.current;
+    isMutedRef.current = next;
+    setIsMuted(next);
+    postAudioEvent(next ? "mute.enable" : "mute.disable");
+  };
 
   const handleReload = () => {
     setLoaded(false);
+    setLoadMuted(isMutedRef.current);
     setRefreshKey((prev) => prev + 1);
   };
+
+  const iframeSrc = apiUrl(
+    `/api/unity-game/${encodeURIComponent(game.unityGameId)}${
+      loadMuted ? "?muted=1" : ""
+    }`
+  );
 
   return (
     <div
       onMouseDown={(e) => {
         e.stopPropagation();
         onFocusWindow?.();
+        if (!isMutedRef.current) {
+          postAudioEvent("audio.resume");
+        }
       }}
       className="flex flex-col w-full h-full bg-[#ece9d8] text-black overflow-hidden"
     >
@@ -85,6 +86,20 @@ export default function GameEmbed({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={handleToggleMute}
+            aria-pressed={isMuted}
+            title={isMuted ? `Unmute ${game.title}` : `Mute ${game.title}`}
+            className={`win98-bevel px-2 py-0.5 text-[11px] font-bold cursor-pointer shrink-0 ${
+              isMuted
+                ? "bg-red-100 hover:bg-red-200 text-red-900"
+                : "bg-[#ece9d8] hover:bg-white text-black"
+            }`}
+          >
+            {isMuted ? "🔇 Muted" : "🔊 Sound"}
+          </button>
           <button
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
@@ -117,12 +132,16 @@ export default function GameEmbed({
         )}
         {!isPoweredOff && (
           <iframe
+            ref={iframeRef}
             key={refreshKey}
-            src={game.embedUrl}
+            src={iframeSrc}
             title={game.title}
-            allow="autoplay; fullscreen; gamepad; pointer-lock"
+            allow="autoplay *; fullscreen *; gamepad *; pointer-lock *"
             allowFullScreen
-            onLoad={() => setLoaded(true)}
+            onLoad={() => {
+              setLoaded(true);
+              postAudioEvent(isMutedRef.current ? "mute.enable" : "mute.disable");
+            }}
             className={`block w-full h-full border-0 bg-black ${
               isInteracting ? "pointer-events-none" : ""
             }`}

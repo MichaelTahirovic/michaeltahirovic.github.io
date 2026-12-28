@@ -22,7 +22,7 @@ import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import FileExplorer, {
-  GAMES_DIRECTORY,
+  getGamesDirectory,
   RECYCLE_BIN_DIRECTORY,
   type FileExplorerFile,
   type FileExplorerNavCommand,
@@ -1001,6 +1001,11 @@ export default function OsScreen({
   const [expandedPreviewFile, setExpandedPreviewFile] =
     useState<FileExplorerFile | null>(null);
   const [scamsDisabled, setScamsDisabled] = useState(false);
+  const [adamModeEnabled, setAdamModeEnabled] = useState(false);
+  const gamesDirectory = useMemo(
+    () => getGamesDirectory(adamModeEnabled),
+    [adamModeEnabled]
+  );
   const [isGuitarGameActive, setIsGuitarGameActive] = useState(false);
 
   useEffect(() => {
@@ -1623,6 +1628,8 @@ export default function OsScreen({
                       onClose={() => closeTab("tab-5")}
                       scamsDisabled={scamsDisabled}
                       onSetScamsDisabled={setScamsDisabled}
+                      adamModeEnabled={adamModeEnabled}
+                      onEnableAdamMode={() => setAdamModeEnabled(true)}
                     />
                   </Tab>
                 </div>
@@ -1804,7 +1811,7 @@ export default function OsScreen({
                     closeTab={closeTab}
                   >
                     <FileExplorer
-                      root={GAMES_DIRECTORY}
+                      root={gamesDirectory}
                       isOpen={Boolean(openTabs["tab-10"])}
                       externalNav={fileExplorerNavs["tab-10"] ?? null}
                       onOpenTab={openTabWindow}

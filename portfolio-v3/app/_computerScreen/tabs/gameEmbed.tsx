@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
 import {
   ADAM_MODE_GAMES,
@@ -10,6 +10,11 @@ import {
 } from "@/app/_computerScreen/utils/gamesCatalog";
 
 export { ADAM_MODE_GAMES, OS_GAMES, STANDARD_OS_GAMES, type OsGameConfig };
+
+interface MtosGameFrameWindow extends Window {
+  __mtosApplyMute?: (muted: boolean) => void;
+  __mtosResumeAudio?: () => void;
+}
 
 export default function GameEmbed({
   game,
@@ -26,31 +31,110 @@ export default function GameEmbed({
   const [loaded, setLoaded] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [loadMuted, setLoadMuted] = useState(false);
+  const [isAudioSuspended, setIsAudioSuspended] = useState(false);
   const isMutedRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const postAudioEvent = useCallback(
-    (event: "mute.enable" | "mute.disable" | "audio.resume") => {
+    (event: "mute.enable" | "mute.disable" | "audio.resume" | "audio.query") => {
       const win = iframeRef.current?.contentWindow;
       if (!win) return;
       try {
-        win.postMessage({ event }, window.location.origin);
+        win.postMessage({ event }, "*");
       } catch {
-        // Ignore cross-origin or detached frame errors
+        // Ignore detached frame errors
       }
     },
     []
   );
 
+  // Try synchronous same-origin call first so browser user-activation is preserved
+  // (critical for Safari/Firefox), falling back to postMessage if cross-origin.
+  const syncApplyMute = useCallback(
+    (muted: boolean) => {
+      const win = iframeRef.current?.contentWindow as MtosGameFrameWindow | null;
+      if (!win) return;
+      try {
+        if (typeof win.__mtosApplyMute === "function") {
+          win.__mtosApplyMute(muted);
+          return;
+        }
+      } catch {
+        // Cross-origin frame — fall back to postMessage
+      }
+      postAudioEvent(muted ? "mute.enable" : "mute.disable");
+    },
+    [postAudioEvent]
+  );
+
+  const syncResumeAudio = useCallback(() => {
+    const win = iframeRef.current?.contentWindow as MtosGameFrameWindow | null;
+    if (!win) return;
+    try {
+      if (typeof win.__mtosResumeAudio === "function") {
+        win.__mtosResumeAudio();
+        return;
+      }
+    } catch {
+      // Cross-origin frame — fall back to postMessage
+    }
+    postAudioEvent("audio.resume");
+  }, [postAudioEvent]);
+
+  // Listen for live audio state reports from the game iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win || event.source !== win) return;
+      const data = event.data as { event?: unknown; state?: unknown } | null;
+      if (data && typeof data === "object" && data.event === "mtos.audioState") {
+        setIsAudioSuspended(data.state === "suspended");
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  // Any user gesture in the parent OS (even while the game is still downloading)
+  // synchronously unlocks the iframe's pre-warmed AudioContext.
+  useEffect(() => {
+    if (isPoweredOff || isMuted) return;
+
+    const unlock = () => {
+      if (!isMutedRef.current) {
+        syncResumeAudio();
+      }
+    };
+
+    window.addEventListener("pointerdown", unlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("keydown", unlock, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("pointerdown", unlock, { capture: true });
+      window.removeEventListener("keydown", unlock, { capture: true });
+    };
+  }, [isPoweredOff, isMuted, syncResumeAudio]);
+
   const handleToggleMute = () => {
+    if (!isMutedRef.current && isAudioSuspended) {
+      syncResumeAudio();
+      return;
+    }
     const next = !isMutedRef.current;
     isMutedRef.current = next;
     setIsMuted(next);
-    postAudioEvent(next ? "mute.enable" : "mute.disable");
+    syncApplyMute(next);
   };
 
   const handleReload = () => {
     setLoaded(false);
+    setIsAudioSuspended(false);
     setLoadMuted(isMutedRef.current);
     setRefreshKey((prev) => prev + 1);
   };
@@ -61,13 +145,15 @@ export default function GameEmbed({
     }`
   );
 
+  const showEnablePrompt = !isMuted && isAudioSuspended;
+
   return (
     <div
       onMouseDown={(e) => {
         e.stopPropagation();
         onFocusWindow?.();
         if (!isMutedRef.current) {
-          postAudioEvent("audio.resume");
+          syncResumeAudio();
         }
       }}
       className="flex flex-col w-full h-full bg-[#ece9d8] text-black overflow-hidden"
@@ -91,14 +177,26 @@ export default function GameEmbed({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={handleToggleMute}
             aria-pressed={isMuted}
-            title={isMuted ? `Unmute ${game.title}` : `Mute ${game.title}`}
+            title={
+              isMuted
+                ? `Unmute ${game.title}`
+                : showEnablePrompt
+                ? `Click to enable sound for ${game.title}`
+                : `Mute ${game.title}`
+            }
             className={`win98-bevel px-2 py-0.5 text-[11px] font-bold cursor-pointer shrink-0 ${
               isMuted
                 ? "bg-red-100 hover:bg-red-200 text-red-900"
+                : showEnablePrompt
+                ? "bg-amber-200 hover:bg-amber-100 text-amber-950"
                 : "bg-[#ece9d8] hover:bg-white text-black"
             }`}
           >
-            {isMuted ? "🔇 Muted" : "🔊 Sound"}
+            {isMuted
+              ? "🔇 Muted"
+              : showEnablePrompt
+              ? "🔊 Enable Sound"
+              : "🔊 Sound"}
           </button>
           <button
             type="button"
@@ -140,7 +238,8 @@ export default function GameEmbed({
             allowFullScreen
             onLoad={() => {
               setLoaded(true);
-              postAudioEvent(isMutedRef.current ? "mute.enable" : "mute.disable");
+              syncApplyMute(isMutedRef.current);
+              postAudioEvent("audio.query");
             }}
             className={`block w-full h-full border-0 bg-black ${
               isInteracting ? "pointer-events-none" : ""

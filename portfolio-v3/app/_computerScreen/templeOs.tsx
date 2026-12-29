@@ -494,6 +494,11 @@ const GOD_WORD_POOL: readonly string[] = [
   "sovereign",
   "oracle",
   "scribe",
+  "michael",
+  "burger",
+  "sigma",
+  "chi",
+  "game",
 ];
 
 const INITIAL_GOD_WORD =

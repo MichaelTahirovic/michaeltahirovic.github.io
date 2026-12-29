@@ -7,6 +7,7 @@ import {
   type FileExplorerDirectory,
   type FileExplorerEntry,
 } from "@/app/_computerScreen/tabs/fileExplorer";
+import { useDestruction } from "@/app/deskComponents/destructionMode";
 
 interface ConsoleProps {
   isVisible: boolean;
@@ -271,6 +272,7 @@ export default function ConsolePage({
   onTriggerTempleMode,
   onExitTempleMode,
 }: ConsoleProps) {
+  const { isHammerUnlocked, unlockHammer } = useDestruction();
   const desktopDirectories = useMemo<DesktopDirectoryRoot[]>(
     () => [
       ...BASE_DESKTOP_DIRECTORIES,
@@ -447,6 +449,28 @@ export default function ConsolePage({
           {
             kind: "success",
             text: "Rebuilding OS as Michael's Temple V5.4...",
+          },
+        ]);
+      }
+      return;
+    }
+
+    if (verb === "hammertime") {
+      if (isHammerUnlocked) {
+        appendLines([
+          echoEntry,
+          {
+            kind: "info",
+            text: "The hammer is already waiting on the desk.",
+          },
+        ]);
+      } else {
+        unlockHammer();
+        appendLines([
+          echoEntry,
+          {
+            kind: "success",
+            text: "STOP. HAMMER TIME! A hammer has appeared on the desk.",
           },
         ]);
       }

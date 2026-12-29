@@ -189,6 +189,7 @@ export interface RepairPromptAnchor {
 
 export interface DestructionContextValue {
   isActive: boolean;
+  isHammerUnlocked: boolean;
   isZoomedOut: boolean;
   stages: StagesMap;
   hitCounts: HitCountsMap;
@@ -203,6 +204,7 @@ export interface DestructionContextValue {
   repairPromptAnchor: RepairPromptAnchor | null;
   swingState: SwingState | null;
   activateDestruction: () => void;
+  unlockHammer: () => void;
   toggleRepairPrompt: (anchor?: RepairPromptAnchor) => void;
   confirmRepair: () => void;
   hitObject: (id: DestructibleId, clientX: number, clientY: number) => void;
@@ -211,6 +213,7 @@ export interface DestructionContextValue {
 
 const DEFAULT_VALUE: DestructionContextValue = {
   isActive: false,
+  isHammerUnlocked: false,
   isZoomedOut: false,
   stages: createInitialStages(),
   hitCounts: createInitialHitCounts(),
@@ -225,6 +228,7 @@ const DEFAULT_VALUE: DestructionContextValue = {
   repairPromptAnchor: null,
   swingState: null,
   activateDestruction: () => {},
+  unlockHammer: () => {},
   toggleRepairPrompt: () => {},
   confirmRepair: () => {},
   hitObject: () => {},
@@ -247,6 +251,7 @@ export function DestructionProvider({
   children: ReactNode;
 }) {
   const [isActive, setIsActive] = useState(false);
+  const [isHammerUnlocked, setIsHammerUnlocked] = useState(false);
   const [stages, setStages] = useState<StagesMap>(createInitialStages);
   const [hitCounts, setHitCounts] = useState<HitCountsMap>(
     createInitialHitCounts
@@ -460,8 +465,12 @@ export function DestructionProvider({
     setStages((prev) => (prev.mugs >= 1 ? prev : { ...prev, mugs: 1 }));
   }, []);
 
+  const unlockHammer = useCallback(() => {
+    setIsHammerUnlocked(true);
+  }, []);
+
   const activateDestruction = useCallback(() => {
-    if (repairPhase !== "idle") return;
+    if (!isHammerUnlocked || repairPhase !== "idle") return;
     preloadDeskCutouts();
 
     const nextStages = createInitialStages();
@@ -506,7 +515,7 @@ export function DestructionProvider({
     setRepairPromptAnchor(null);
     setSwingState(null);
     setIsActive(true);
-  }, [repairPhase]);
+  }, [isHammerUnlocked, repairPhase]);
 
   const toggleRepairPrompt = useCallback(
     (anchor?: RepairPromptAnchor) => {
@@ -693,6 +702,7 @@ export function DestructionProvider({
   const value = useMemo<DestructionContextValue>(
     () => ({
       isActive,
+      isHammerUnlocked,
       isZoomedOut,
       stages,
       hitCounts,
@@ -707,6 +717,7 @@ export function DestructionProvider({
       repairPromptAnchor,
       swingState,
       activateDestruction,
+      unlockHammer,
       toggleRepairPrompt,
       confirmRepair,
       hitObject,
@@ -714,6 +725,7 @@ export function DestructionProvider({
     }),
     [
       isActive,
+      isHammerUnlocked,
       isZoomedOut,
       stages,
       hitCounts,
@@ -727,6 +739,7 @@ export function DestructionProvider({
       repairPromptAnchor,
       swingState,
       activateDestruction,
+      unlockHammer,
       toggleRepairPrompt,
       confirmRepair,
       hitObject,
@@ -742,10 +755,15 @@ export function DestructionProvider({
 }
 
 export function DeskHammer() {
-  const { isActive, isZoomedOut, repairPhase, activateDestruction } =
-    useDestruction();
+  const {
+    isActive,
+    isHammerUnlocked,
+    isZoomedOut,
+    repairPhase,
+    activateDestruction,
+  } = useDestruction();
 
-  if (!isZoomedOut || isActive) return null;
+  if (!isZoomedOut || isActive || !isHammerUnlocked) return null;
 
   const canInteract = repairPhase === "idle";
 

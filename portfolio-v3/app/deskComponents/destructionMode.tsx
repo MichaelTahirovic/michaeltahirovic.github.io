@@ -456,6 +456,8 @@ export function DestructionProvider({
 
   const notifyMugsBroken = useCallback(() => {
     mugsBrokenNormalRef.current = true;
+    stagesRef.current = { ...stagesRef.current, mugs: 1 };
+    setStages((prev) => (prev.mugs >= 1 ? prev : { ...prev, mugs: 1 }));
   }, []);
 
   const activateDestruction = useCallback(() => {
@@ -464,7 +466,7 @@ export function DestructionProvider({
 
     const nextStages = createInitialStages();
     let initialPoints = 0;
-    if (mugsBrokenNormalRef.current) {
+    if (mugsBrokenNormalRef.current || stagesRef.current.mugs >= 1) {
       nextStages.mugs = 1;
       initialPoints = 150;
     }

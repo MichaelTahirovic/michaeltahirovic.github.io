@@ -129,6 +129,12 @@ export default function CoffeeCups() {
     };
   }, []);
 
+  useEffect(() => {
+    if (isBroken) {
+      notifyMugsBroken();
+    }
+  }, [isBroken, notifyMugsBroken]);
+
   const showBroken = isBroken || stages.mugs >= 1;
   const canSmash = isDestructionActive && isZoomedOut;
 

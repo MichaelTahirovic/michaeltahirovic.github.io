@@ -287,6 +287,7 @@ export interface DestructionContextValue {
   confirmRepair: () => void;
   hitObject: (id: DestructibleId, clientX: number, clientY: number) => void;
   notifyMugsBroken: () => void;
+  notifyFanBroken: () => void;
 }
 
 const DEFAULT_VALUE: DestructionContextValue = {
@@ -313,6 +314,7 @@ const DEFAULT_VALUE: DestructionContextValue = {
   confirmRepair: () => {},
   hitObject: () => {},
   notifyMugsBroken: () => {},
+  notifyFanBroken: () => {},
 };
 
 const DestructionContext = createContext<DestructionContextValue>(DEFAULT_VALUE);
@@ -349,12 +351,14 @@ export function DestructionProvider({
     useState<RepairPromptAnchor | null>(null);
   const [swingState, setSwingState] = useState<SwingState | null>(null);
 
+  const isActiveRef = useRef(false);
   const stagesRef = useRef<StagesMap>(stages);
   const pointsRef = useRef(0);
   const runStartTimeRef = useRef<number>(0);
   const runCompletedRef = useRef(false);
   const personalBestRef = useRef<number | null>(null);
   const mugsBrokenNormalRef = useRef(false);
+  const fanBrokenNormalRef = useRef(false);
   const swingIdRef = useRef(1);
   const popupIdRef = useRef(1);
   const swingRafRef = useRef<number | null>(null);
@@ -381,6 +385,10 @@ export function DestructionProvider({
   const ceramicAudioRef = useRef<HTMLAudioElement | null>(null);
   const ceramicStopTimerRef = useRef<number | null>(null);
   const onRepairCompleteRef = useRef(onRepairComplete);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
 
   useEffect(() => {
     stagesRef.current = stages;
@@ -705,6 +713,25 @@ export function DestructionProvider({
     setStages((prev) => (prev.mugs >= 1 ? prev : { ...prev, mugs: 1 }));
   }, []);
 
+  const notifyFanBroken = useCallback(() => {
+    fanBrokenNormalRef.current = true;
+    const prevFanStage = stagesRef.current.fan;
+    if (prevFanStage >= 2) return;
+
+    const remainingPoints = prevFanStage === 0 ? 150 : 100;
+    stagesRef.current = { ...stagesRef.current, fan: 2 };
+    setStages((prev) => (prev.fan >= 2 ? prev : { ...prev, fan: 2 }));
+
+    if (isActiveRef.current) {
+      const nextPoints = Math.min(
+        MAX_DESTRUCTION_POINTS,
+        pointsRef.current + remainingPoints
+      );
+      pointsRef.current = nextPoints;
+      setPoints(nextPoints);
+    }
+  }, []);
+
   const unlockHammer = useCallback(() => {
     setIsHammerUnlocked(true);
   }, []);
@@ -718,7 +745,11 @@ export function DestructionProvider({
     let initialPoints = 0;
     if (mugsBrokenNormalRef.current || stagesRef.current.mugs >= 1) {
       nextStages.mugs = 1;
-      initialPoints = 150;
+      initialPoints += 150;
+    }
+    if (fanBrokenNormalRef.current || stagesRef.current.fan >= 2) {
+      nextStages.fan = 2;
+      initialPoints += 150;
     }
 
     stagesRef.current = nextStages;
@@ -958,6 +989,7 @@ export function DestructionProvider({
         setHitCounts(createInitialHitCounts());
         setPoints(0);
         mugsBrokenNormalRef.current = false;
+        fanBrokenNormalRef.current = false;
         setIsActive(false);
         setRepairNonce((n) => n + 1);
         setSpeakerDamageLevel(0);
@@ -997,6 +1029,7 @@ export function DestructionProvider({
       confirmRepair,
       hitObject,
       notifyMugsBroken,
+      notifyFanBroken,
     }),
     [
       isActive,
@@ -1021,6 +1054,7 @@ export function DestructionProvider({
       confirmRepair,
       hitObject,
       notifyMugsBroken,
+      notifyFanBroken,
     ]
   );
 

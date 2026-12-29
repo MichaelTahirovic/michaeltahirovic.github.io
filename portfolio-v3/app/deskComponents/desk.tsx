@@ -81,8 +81,8 @@ const Desk = forwardRef<DeskHandle, { isZoomedOut: boolean }>(function Desk(
         <div className="relative w-[min(92vw,120vh)] h-full mx-auto">
           <DeskSpeakers />
           <TableLamp />
-          <DeskFan />
-          <CoffeeCups key={repairNonce} />
+          <DeskFan key={`fan-${repairNonce}`} />
+          <CoffeeCups key={`cups-${repairNonce}`} />
           <DeskKeyboard
             isZoomedOut={isZoomedOut}
             onRightHandKey={(pose) => deskMouseRef.current?.pressRightKey(pose)}

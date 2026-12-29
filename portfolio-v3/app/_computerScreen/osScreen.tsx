@@ -2050,6 +2050,7 @@ export default function OsScreen({
         onSelectTab={restoreTabFromDock}
         onOpenSocialTab={openSocialTab}
         onZoomOutStart={triggerZoomOutSnow}
+        isZoomedOut={isZoomedOut}
       />
       {!isPoweredOff && expandedPreviewFile && (
         <div

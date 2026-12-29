@@ -1001,6 +1001,7 @@ function TempleSplashModal({ onClose }: { onClose: () => void }) {
 
 function TempleTopBar({
   menuOpen,
+  isZoomedOut,
   onToggleMenu,
   onCloseMenu,
   onOpenTab,
@@ -1017,6 +1018,7 @@ function TempleTopBar({
   onSelectTask,
 }: {
   menuOpen: boolean;
+  isZoomedOut: boolean;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
   onOpenTab: (tabId: string) => void;
@@ -1034,7 +1036,6 @@ function TempleTopBar({
 }) {
   const { zoomOut, resetTransform } = useControls();
   const [clockText, setClockText] = useState("");
-  const [zoomedOut, setZoomedOut] = useState(false);
   const isTransitioningRef = useRef(false);
 
   useEffect(() => {
@@ -1059,8 +1060,7 @@ function TempleTopBar({
   const handleDeskToggle = async () => {
     if (isTransitioningRef.current) return;
     isTransitioningRef.current = true;
-    const nextZoomedOut = !zoomedOut;
-    setZoomedOut(nextZoomedOut);
+    const nextZoomedOut = !isZoomedOut;
     onCloseMenu();
 
     if (nextZoomedOut) {
@@ -1153,7 +1153,7 @@ function TempleTopBar({
                   }}
                   className="w-full text-left px-2 py-1 hover:bg-[#0000cc] hover:text-[#ffff55] cursor-pointer font-bold"
                 >
-                  {zoomedOut ? "Zoom Into Monitor" : "Zoom Out to Desk"}
+                  {isZoomedOut ? "Zoom Into Monitor" : "Zoom Out to Desk"}
                 </button>
                 <button
                   type="button"
@@ -1223,7 +1223,7 @@ function TempleTopBar({
           }}
           className="px-1.5 py-[1px] bg-[#00aaaa] hover:bg-[#55ffff] text-[#000000] text-[10px] font-black cursor-pointer"
         >
-          {zoomedOut ? "ZOOM IN" : "DESK"}
+          {isZoomedOut ? "ZOOM IN" : "DESK"}
         </button>
         <span className="hidden sm:inline text-[#e0e0e0]">CTRL SHIFT</span>
         <button
@@ -1443,6 +1443,7 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
       {/* Authentic Solid Blue TempleOS Top Menu Bar */}
       <TempleTopBar
         menuOpen={menuOpen}
+        isZoomedOut={isZoomedOut}
         onToggleMenu={() => setMenuOpen((prev) => !prev)}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenTab={openTempleTabWindow}

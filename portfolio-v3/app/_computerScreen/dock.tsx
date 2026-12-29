@@ -114,21 +114,25 @@ export interface DockTabItem {
 function HomeButton({
   escapeMatrix,
   onZoomOutStart,
+  isZoomedOut = false,
 }: {
   escapeMatrix?: () => void;
   onZoomOutStart?: () => void;
+  isZoomedOut?: boolean;
 }) {
-  const { zoomOut, zoomIn, resetTransform } = useControls();
-  const [zoomedOut, setZoomedOut] = useState(false);
+  const { zoomOut, resetTransform } = useControls();
   const isTransitioningRef = useRef(false);
+  const zoomLabel = isZoomedOut ? "Zoom Into Monitor" : "Zoom Out to Desk";
 
   return (
     <button
+      type="button"
+      title={zoomLabel}
+      aria-label={zoomLabel}
       onClick={async () => {
         if (isTransitioningRef.current) return;
         isTransitioningRef.current = true;
-        const nextZoomedOut = !zoomedOut;
-        setZoomedOut(nextZoomedOut);
+        const nextZoomedOut = !isZoomedOut;
 
         if (nextZoomedOut) {
           onZoomOutStart?.();
@@ -157,16 +161,22 @@ export default function Dock({
   onSelectTab,
   onOpenSocialTab,
   onZoomOutStart,
+  isZoomedOut = false,
 }: {
   onMatrixEscape?: () => void;
   dockItems?: DockTabItem[];
   onSelectTab?: (tabId: string) => void;
   onOpenSocialTab?: (tabId: string) => void;
   onZoomOutStart?: () => void;
+  isZoomedOut?: boolean;
 }) {
   return (
     <div className="absolute flex flex-row items-center gap-3 pl-4 pr-4 pt-2 pb-2 bottom-0 z-30 w-full h-20 bg-blue-400/80 border-t border-white/40">
-      <HomeButton escapeMatrix={onMatrixEscape} onZoomOutStart={onZoomOutStart} />
+      <HomeButton
+        escapeMatrix={onMatrixEscape}
+        onZoomOutStart={onZoomOutStart}
+        isZoomedOut={isZoomedOut}
+      />
 
       {dockItems.length > 0 && (
         <div className="h-12 w-[1px] bg-white/35 shrink-0" aria-hidden="true" />

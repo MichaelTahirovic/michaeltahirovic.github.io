@@ -59,7 +59,7 @@ const ALL_POPUP_KINDS: readonly ScamPopupKind[] = [
 ];
 
 const SPAWN_INTERVAL_MS = 10_000;
-const SPAWN_CHANCE = 0.25;
+const SPAWN_CHANCE = 0.15;
 const MAX_CONCURRENT_POPUPS = 7;
 
 const FISH_CATCHES: readonly string[] = [
@@ -131,51 +131,51 @@ const POPUP_META: Record<
 > = {
   "million-dollars": {
     windowTitle: "WINNER_ALERT.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#990000] via-[#ff00aa] to-[#b45309]",
+    titleBarClass: "bg-[#b91c1c]",
   },
   "get-employed": {
     windowTitle: "INSTANT_CAREER_PRO.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#065f46] via-[#16a34a] to-[#ca8a04]",
+    titleBarClass: "bg-[#047857]",
   },
   "download-ram": {
     windowTitle: "TURBO_RAM_BOOSTER_98.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#000080] via-[#0284c7] to-[#06b6d4]",
+    titleBarClass: "bg-[#000080]",
   },
   "rare-fish": {
     windowTitle: "BASS_RADAR_2004.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#1e3a8a] via-[#0f766e] to-[#2563eb]",
+    titleBarClass: "bg-[#0f766e]",
   },
   "virus-alert": {
     windowTitle: "MTOS_DEFENDER_PRO_FREE.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#7f1d1d] via-[#dc2626] to-[#111827]",
+    titleBarClass: "bg-[#b91c1c]",
   },
   "free-ipod": {
     windowTitle: "FREE_IPOD_SURVEY_2004.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#581c87] via-[#9333ea] to-[#ec4899]",
+    titleBarClass: "bg-[#7e22ce]",
   },
   "extended-warranty": {
     windowTitle: "URGENT_VOICEMAIL_99.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#c2410c] via-[#ea580c] to-[#991b1b]",
+    titleBarClass: "bg-[#c2410c]",
   },
   "popup-blocker": {
     windowTitle: "SUPER_POPUP_STOPPER.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#000080] via-[#1d4ed8] to-[#b45309]",
+    titleBarClass: "bg-[#1d4ed8]",
   },
   "iq-test": {
     windowTitle: "GENIUS_CHECKER_PRO.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#6b21a8] via-[#9333ea] to-[#ca8a04]",
+    titleBarClass: "bg-[#6b21a8]",
   },
   "nigerian-prince": {
     windowTitle: "ROYAL_TREASURY_MAIL.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#7f1d1d] via-[#b45309] to-[#ca8a04]",
+    titleBarClass: "bg-[#92400e]",
   },
   "secret-leak": {
     windowTitle: "TOP_SECRET_LEAK_2004.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#991b1b] via-[#111827] to-[#b45309]",
+    titleBarClass: "bg-[#991b1b]",
   },
   "free-games": {
     windowTitle: "COOL_MATH_EXTREME.EXE",
-    titleBarClass: "bg-gradient-to-r from-[#312e81] via-[#4f46e5] to-[#16a34a]",
+    titleBarClass: "bg-[#3730a3]",
   },
 };
 
@@ -393,7 +393,7 @@ function ScamPopupCard({
         {popup.kind === "million-dollars" && (
           <>
             {phase !== "done" ? (
-              <div className="border-2 border-dashed border-yellow-300 bg-gradient-to-br from-red-600 via-fuchsia-600 to-red-700 p-2 space-y-1.5">
+              <div className="border-2 border-dashed border-yellow-300 bg-red-600 p-2 space-y-1.5">
                 <p className="text-[10px] font-black uppercase px-1.5 py-0.5 inline-block border border-black animate-spam-flash">
                   ★ 1,000,000TH VISITOR ★
                 </p>
@@ -450,7 +450,7 @@ function ScamPopupCard({
         {popup.kind === "get-employed" && (
           <>
             {phase !== "done" ? (
-              <div className="border-2 border-dashed border-yellow-200 bg-gradient-to-br from-emerald-700 to-green-600 p-2 space-y-1.5 text-white">
+              <div className="border-2 border-dashed border-yellow-200 bg-emerald-700 p-2 space-y-1.5 text-white">
                 <h3
                   className="text-base font-black uppercase text-yellow-300 drop-shadow-[1px_1px_0_#000]"
                   style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -493,7 +493,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "download-ram" && (
-          <div className="border-2 border-cyan-300 bg-gradient-to-br from-blue-950 via-blue-800 to-cyan-700 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-cyan-300 bg-blue-900 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-cyan-200 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -529,7 +529,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "rare-fish" && (
-          <div className="border-2 border-dashed border-cyan-200 bg-gradient-to-br from-blue-900 to-teal-700 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-cyan-200 bg-teal-800 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-yellow-200 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -617,7 +617,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "free-ipod" && (
-          <div className="border-2 border-dashed border-pink-200 bg-gradient-to-br from-purple-700 via-fuchsia-600 to-pink-600 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-pink-200 bg-fuchsia-700 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-yellow-200 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -668,7 +668,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "extended-warranty" && (
-          <div className="border-2 border-dashed border-yellow-300 bg-gradient-to-br from-orange-700 via-red-700 to-orange-800 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-yellow-300 bg-orange-700 p-2 space-y-1.5 text-white">
             {phase !== "done" ? (
               <>
                 <h3
@@ -737,7 +737,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "popup-blocker" && (
-          <div className="border-2 border-yellow-300 bg-gradient-to-br from-blue-950 via-blue-800 to-amber-700 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-yellow-300 bg-blue-900 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-yellow-300 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -784,7 +784,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "iq-test" && (
-          <div className="border-2 border-dashed border-yellow-300 bg-gradient-to-br from-purple-900 via-fuchsia-800 to-amber-600 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-yellow-300 bg-purple-800 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-yellow-200 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -831,7 +831,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "nigerian-prince" && (
-          <div className="border-2 border-yellow-300 bg-gradient-to-br from-red-950 via-red-800 to-amber-700 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-yellow-300 bg-red-900 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-yellow-300 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}
@@ -876,7 +876,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "secret-leak" && (
-          <div className="border-2 border-dashed border-yellow-300 bg-gradient-to-br from-zinc-950 via-red-950 to-zinc-900 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-yellow-300 bg-zinc-900 p-2 space-y-1.5 text-white">
             {phase !== "done" ? (
               <>
                 <p className="text-[10px] font-black uppercase px-1.5 py-0.5 inline-block border border-black animate-spam-flash">
@@ -922,7 +922,7 @@ function ScamPopupCard({
         )}
 
         {popup.kind === "free-games" && (
-          <div className="border-2 border-dashed border-lime-300 bg-gradient-to-br from-indigo-900 via-violet-800 to-emerald-700 p-2 space-y-1.5 text-white">
+          <div className="border-2 border-dashed border-lime-300 bg-indigo-800 p-2 space-y-1.5 text-white">
             <h3
               className="text-sm font-black uppercase text-lime-300 drop-shadow-[1px_1px_0_#000]"
               style={{ fontFamily: 'Impact, "Arial Black", sans-serif' }}

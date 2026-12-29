@@ -405,7 +405,7 @@ export default function ConsolePage({
       return;
     }
 
-    if (verb === "adammode") {
+    if (verb === "adamball") {
       if (adamModeEnabled) {
         appendLines([
           echoEntry,

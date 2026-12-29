@@ -531,15 +531,15 @@ function HomeContent({
                 </div>
               </div>
               <div
-                className={`relative z-[50] ${
-                  isZoomedOut ? "pointer-events-none" : ""
+                className={`relative ${
+                  isZoomedOut ? "z-[50] pointer-events-none" : "z-[170]"
                 }`}
               >
                 <TransformComponent
                   wrapperClass={isZoomedOut ? "!pointer-events-none" : ""}
                   contentClass={isZoomedOut ? "!pointer-events-none" : ""}
                 >
-                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors duration-400 ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 bg-gray-700/0 pointer-events-none" : "delay-900 bg-gray-700"}`}>
+                <div className={`flex flex-col items-center justify-center h-screen w-screen z-100 transition-colors ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-300 duration-400 bg-gray-700/0 pointer-events-none" : "delay-800 duration-300 bg-gray-700"}`}>
                   {/* Computer screen container */}
                   <div
                     ref={crtMonitorRef}

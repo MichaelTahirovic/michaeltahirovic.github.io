@@ -115,7 +115,13 @@ export function RoomLightAtmosphere() {
 
   return (
     <div
-      className={`pointer-events-none select-none absolute inset-0 overflow-hidden transition-opacity duration-500 ease-in-out ${
+      style={{
+        transitionProperty: "opacity",
+        transitionTimingFunction: "ease-in-out",
+        transitionDuration: isZoomedOut ? "500ms" : "150ms",
+        transitionDelay: isZoomedOut ? "0ms" : "1750ms",
+      }}
+      className={`pointer-events-none select-none absolute inset-0 z-[140] overflow-hidden ${
         isZoomedOut ? "opacity-100" : "opacity-0"
       }`}
     >

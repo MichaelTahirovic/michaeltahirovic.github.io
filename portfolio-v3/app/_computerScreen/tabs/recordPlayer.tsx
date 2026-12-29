@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   attachAudioToRetroSpeaker,
   detachAudioFromRetroSpeaker,
@@ -35,20 +35,23 @@ export const PLAYLIST: readonly Track[] = [
     isDefault: true,
   },
   {
-    id: "hampsterdance",
-    title: "Whistle Stop (Hampster Dance)",
-    artist: "Original",
-    src: "/music/hampsterdance-song-whistle-stop-original.mp3",
-    tag: "Y2K Classic",
-    labelColor: "#e11d48",
-  },
-  {
     id: "game-8-bit",
     title: "Game 8-Bit On",
     artist: "Moodmode",
     src: "/music/moodmode-game-8-bit-on-278083.mp3",
     tag: "8-Bit",
     labelColor: "#2563eb",
+  },
+];
+
+export const DEFAULT_HIDDEN_TRACKS: readonly Track[] = [
+  {
+    id: "hampsterdance",
+    title: "Whistle Stop (Hampster Dance)",
+    artist: "Original",
+    src: "/music/hiddenMusic/hampsterdance-song-whistle-stop-original.mp3",
+    tag: "Hidden Track",
+    labelColor: "#e11d48",
   },
 ];
 
@@ -62,6 +65,8 @@ interface RecordPlayerProps {
   isBooting?: boolean;
   isZoomedOut?: boolean;
   isMaximized?: boolean;
+  isHiddenMusicUnlocked?: boolean;
+  hiddenTracks?: readonly Track[];
   onFocusWindow?: () => void;
   onControlsCollapsedChange?: (collapsed: boolean) => void;
 }
@@ -147,6 +152,8 @@ export default function RecordPlayerPage({
   isBooting = false,
   isZoomedOut = false,
   isMaximized = false,
+  isHiddenMusicUnlocked = false,
+  hiddenTracks,
   onFocusWindow,
   onControlsCollapsedChange,
 }: RecordPlayerProps) {
@@ -200,8 +207,25 @@ export default function RecordPlayerPage({
   const isMutedRef = useRef(isMuted);
   const durationRef = useRef(duration);
 
-  const currentTrack = PLAYLIST[currentIndex] ?? PLAYLIST[0];
-  const crateTracks = PLAYLIST.map((track, index) => ({ track, index })).filter(
+  const activePlaylist = useMemo<readonly Track[]>(() => {
+    if (!isHiddenMusicUnlocked) return PLAYLIST;
+    const extras =
+      hiddenTracks && hiddenTracks.length > 0
+        ? hiddenTracks
+        : DEFAULT_HIDDEN_TRACKS;
+    const seenSrc = new Set(PLAYLIST.map((t) => t.src));
+    const merged: Track[] = [...PLAYLIST];
+    for (const track of extras) {
+      if (!seenSrc.has(track.src)) {
+        seenSrc.add(track.src);
+        merged.push(track);
+      }
+    }
+    return merged;
+  }, [isHiddenMusicUnlocked, hiddenTracks]);
+
+  const currentTrack = activePlaylist[currentIndex] ?? activePlaylist[0];
+  const crateTracks = activePlaylist.map((track, index) => ({ track, index })).filter(
     ({ index }) => index !== currentIndex
   );
 
@@ -450,7 +474,7 @@ export default function RecordPlayerPage({
 
   const swapToRecord = useCallback(
     (index: number) => {
-      if (index < 0 || index >= PLAYLIST.length) return;
+      if (index < 0 || index >= activePlaylist.length) return;
 
       if (index === currentIndex) {
         const audio = audioRef.current;
@@ -484,15 +508,15 @@ export default function RecordPlayerPage({
 
       swapTimersRef.current.push(outTimer);
     },
-    [currentIndex, attemptPlay, clearSwapTimers, stopScratchAudio]
+    [activePlaylist.length, currentIndex, attemptPlay, clearSwapTimers, stopScratchAudio]
   );
 
   const handleNext = useCallback(() => {
     const nextIdx = isShuffle
-      ? pickRandomIndex(currentIndex, PLAYLIST.length)
-      : (currentIndex + 1) % PLAYLIST.length;
+      ? pickRandomIndex(currentIndex, activePlaylist.length)
+      : (currentIndex + 1) % activePlaylist.length;
     swapToRecord(nextIdx);
-  }, [currentIndex, isShuffle, swapToRecord]);
+  }, [activePlaylist.length, currentIndex, isShuffle, swapToRecord]);
 
   const handlePrev = () => {
     const audio = audioRef.current;
@@ -505,13 +529,13 @@ export default function RecordPlayerPage({
     const prevIdx =
       historyRef.current.length > 0
         ? (historyRef.current.pop() as number)
-        : (currentIndex - 1 + PLAYLIST.length) % PLAYLIST.length;
+        : (currentIndex - 1 + activePlaylist.length) % activePlaylist.length;
     swapToRecord(prevIdx);
   };
 
   const handleShuffleNow = () => {
     setIsShuffle(true);
-    swapToRecord(pickRandomIndex(currentIndex, PLAYLIST.length));
+    swapToRecord(pickRandomIndex(currentIndex, activePlaylist.length));
   };
 
   const handleEnded = () => {

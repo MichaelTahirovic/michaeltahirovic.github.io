@@ -30,6 +30,7 @@ export interface GuitarSongChart {
   durationSec: number;
   accentColor: string;
   description: string;
+  hidden?: boolean;
   notes: readonly GuitarNote[];
 }
 
@@ -250,12 +251,13 @@ export const GUITAR_SONGS: readonly GuitarSongChart[] = [
     id: "hampsterdance",
     title: "Whistle Stop (Hampster Dance)",
     artist: "Original",
-    src: "/music/hampsterdance-song-whistle-stop-original.mp3",
+    src: "/music/hiddenMusic/hampsterdance-song-whistle-stop-original.mp3",
     difficulty: "HARD",
     bpm: 126,
     durationSec: 155.53,
     accentColor: "#f43f5e",
     description: "Fast-picking runs, chorus climbs & bouncy double-stops.",
+    hidden: true,
     notes: expandNotes(HAMPSTERDANCE_PATTERN),
   },
 ];

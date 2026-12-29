@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { LeaderboardEntry } from "@/app/api/guitar-leaderboard/route";
+import { useHiddenMusicUnlocked } from "@/app/_computerScreen/utils/hiddenMusicStore";
 import {
   GUITAR_GEOMETRY,
   GUITAR_SONGS,
@@ -305,11 +306,25 @@ function GuitarHeroOverlay({
   const getRestingPoseRef = useRef(getRestingPose);
   const onCloseRef = useRef(onClose);
 
+  const isHiddenMusicUnlocked = useHiddenMusicUnlocked();
+  const availableSongs = useMemo(
+    () =>
+      isHiddenMusicUnlocked
+        ? GUITAR_SONGS
+        : GUITAR_SONGS.filter((s) => !s.hidden),
+    [isHiddenMusicUnlocked]
+  );
+
   const selectedSong = useMemo(
     () =>
-      GUITAR_SONGS.find((s) => s.id === selectedSongId) ?? GUITAR_SONGS[0],
-    [selectedSongId]
+      availableSongs.find((s) => s.id === selectedSongId) ?? availableSongs[0],
+    [availableSongs, selectedSongId]
   );
+  const availableSongsRef = useRef<readonly GuitarSongChart[]>(availableSongs);
+
+  useEffect(() => {
+    availableSongsRef.current = availableSongs;
+  }, [availableSongs]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -841,23 +856,24 @@ function GuitarHeroOverlay({
       }
 
       if (phaseRef.current === "menu") {
+        const songs = availableSongsRef.current;
         if (e.key === "ArrowLeft") {
           e.preventDefault();
-          const idx = GUITAR_SONGS.findIndex(
+          const idx = songs.findIndex(
             (s) => s.id === selectedSongRef.current.id
           );
           if (idx > 0) {
-            setSelectedSongId(GUITAR_SONGS[idx - 1].id);
+            setSelectedSongId(songs[idx - 1].id);
           }
           return;
         }
         if (e.key === "ArrowRight") {
           e.preventDefault();
-          const idx = GUITAR_SONGS.findIndex(
+          const idx = songs.findIndex(
             (s) => s.id === selectedSongRef.current.id
           );
-          if (idx !== -1 && idx < GUITAR_SONGS.length - 1) {
-            setSelectedSongId(GUITAR_SONGS[idx + 1].id);
+          if (idx !== -1 && idx < songs.length - 1) {
+            setSelectedSongId(songs[idx + 1].id);
           }
           return;
         }
@@ -1397,9 +1413,11 @@ function GuitarHeroOverlay({
     const filtered =
       lbScope === "song"
         ? leaderboard.filter((entry) => entry.songId === selectedSong.id)
-        : leaderboard;
+        : leaderboard.filter((entry) =>
+            availableSongs.some((s) => s.id === entry.songId)
+          );
     return sortLeaderboard(filtered).slice(0, 10);
-  }, [lbScope, leaderboard, selectedSong.id]);
+  }, [availableSongs, lbScope, leaderboard, selectedSong.id]);
 
   const songTitleById = useMemo(() => {
     const map = new Map<GuitarSongId, string>();
@@ -1712,7 +1730,7 @@ function GuitarHeroOverlay({
           <div className="my-auto flex w-full max-w-[920px] flex-col gap-3 border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/92 p-3.5 sm:p-4 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
             {/* Top: Horizontal draggable & scrollable vinyl record carousel */}
             <GuitarRecordCarousel
-              songs={GUITAR_SONGS}
+              songs={availableSongs}
               selectedSongId={selectedSong.id}
               onSelectSong={setSelectedSongId}
               onDoubleClickSelected={(song) => startSong(song)}

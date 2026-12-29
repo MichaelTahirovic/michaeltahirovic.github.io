@@ -6,6 +6,7 @@ import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
 import WelcomePopup from "./components/welcomePopup";
 import ScamPopups from "./components/scamPopups";
+import TreeSquirrelEasterEgg from "./components/treeSquirrelEasterEgg";
 import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
 import {
   TempleBootScreen,
@@ -23,7 +24,10 @@ import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import EmploymentPage from "@/app/_computerScreen/tabs/employment";
 import EducationPage from "@/app/_computerScreen/tabs/education";
 import ConsolePage from "@/app/_computerScreen/tabs/console";
-import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
+import RecordPlayerPage, {
+  DEFAULT_HIDDEN_TRACKS,
+  type Track,
+} from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import FileExplorer, {
@@ -34,6 +38,11 @@ import FileExplorer, {
 } from "@/app/_computerScreen/tabs/fileExplorer";
 import GameEmbed, { OS_GAMES } from "@/app/_computerScreen/tabs/gameEmbed";
 import SocialEmbed, { type SocialPlatform } from "@/app/_computerScreen/tabs/socialEmbed";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
+import {
+  unlockHiddenMusic,
+  useHiddenMusicUnlocked,
+} from "@/app/_computerScreen/utils/hiddenMusicStore";
 import {
   playRetroUiSound,
   preloadRetroUiSound,
@@ -601,6 +610,12 @@ export default function OsScreen({
   const pointerCursorRef = useRef<HTMLDivElement>(null);
   const [isBooting, setIsBooting] = useState(true);
   const [isTempleMode, setIsTempleMode] = useState(false);
+  const isHiddenMusicUnlocked = useHiddenMusicUnlocked();
+  const [hiddenTracks, setHiddenTracks] = useState<readonly Track[]>(
+    DEFAULT_HIDDEN_TRACKS
+  );
+  const [foundMusicPopupId, setFoundMusicPopupId] = useState<number | null>(null);
+  const foundMusicTimerRef = useRef<number | null>(null);
   const [bootMode, setBootMode] = useState<"mtos" | "temple">("mtos");
   const [localBootCycle, setLocalBootCycle] = useState(0);
   const templeTransitionTimersRef = useRef<number[]>([]);
@@ -616,13 +631,17 @@ export default function OsScreen({
   const tvSnowTimersRef = useRef<number[]>([]);
 
   useEffect(() => {
-    return () => {
+      return () => {
       tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
       tvSnowTimersRef.current = [];
       templeTransitionTimersRef.current.forEach((timerId) =>
         window.clearTimeout(timerId)
       );
       templeTransitionTimersRef.current = [];
+      if (foundMusicTimerRef.current !== null) {
+        window.clearTimeout(foundMusicTimerRef.current);
+        foundMusicTimerRef.current = null;
+      }
       if (welcomeDismissTimerRef.current !== null) {
         window.clearTimeout(welcomeDismissTimerRef.current);
         welcomeDismissTimerRef.current = null;
@@ -710,9 +729,10 @@ export default function OsScreen({
 
     const target = e.target as HTMLElement | null;
     const isPointer = Boolean(
-      target?.closest(
-        'button, a, [role="button"], input[type="button"], input[type="submit"], select, label[for], [class*="cursor-pointer"]'
-      )
+      !target?.closest('[data-no-pointer-cursor="true"]') &&
+        target?.closest(
+          'button, a, [role="button"], input[type="button"], input[type="submit"], select, label[for], [class*="cursor-pointer"]'
+        )
     );
 
     if (isPointer) {
@@ -758,7 +778,7 @@ export default function OsScreen({
     const rafId = window.requestAnimationFrame(update);
     const observer = new ResizeObserver(update);
     observer.observe(containerEl);
-    return () => {
+      return () => {
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
     };
@@ -1029,7 +1049,7 @@ export default function OsScreen({
         openTabWindowRef.current("tab-6");
       }, 950);
 
-      return () => window.clearTimeout(timer);
+        return () => window.clearTimeout(timer);
     }
 
     // First visit of the session: wait for the 700ms boot screen fade-out before popping up the welcome prompt
@@ -1037,7 +1057,7 @@ export default function OsScreen({
       setWelcomeStage("showing");
     }, 750);
 
-    return () => window.clearTimeout(promptTimer);
+      return () => window.clearTimeout(promptTimer);
   }, [isBooting, isPoweredOff, welcomeStage]);
 
   const markWelcomeSeen = () => {
@@ -1092,7 +1112,7 @@ export default function OsScreen({
       setIsGuitarGameActive(Boolean(detail?.active));
     };
     window.addEventListener("mtos:shred-mode", handleShredMode);
-    return () => window.removeEventListener("mtos:shred-mode", handleShredMode);
+      return () => window.removeEventListener("mtos:shred-mode", handleShredMode);
   }, []);
   const navNonceRef = useRef(1);
 
@@ -1106,7 +1126,7 @@ export default function OsScreen({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
   }, [expandedPreviewFile]);
 
   const syncFileExplorerFromConsole = (tabId: string, pathIds: string[]) => {
@@ -1317,6 +1337,43 @@ export default function OsScreen({
     playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.45);
   };
 
+  const handleUnlockHiddenMusic = useCallback(() => {
+    unlockHiddenMusic();
+    void fetch(apiUrl("/api/hidden-music"), { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { tracks?: unknown } | null) => {
+        if (!data || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          return;
+        }
+        const validTracks = data.tracks.filter(
+          (item): item is Track =>
+            typeof item === "object" &&
+            item !== null &&
+            typeof (item as Track).id === "string" &&
+            typeof (item as Track).title === "string" &&
+            typeof (item as Track).artist === "string" &&
+            typeof (item as Track).src === "string" &&
+            typeof (item as Track).tag === "string" &&
+            typeof (item as Track).labelColor === "string"
+        );
+        if (validTracks.length > 0) {
+          setHiddenTracks(validTracks);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleVinylCollected = useCallback(() => {
+    if (foundMusicTimerRef.current !== null) {
+      window.clearTimeout(foundMusicTimerRef.current);
+    }
+    setFoundMusicPopupId((id) => (id ?? 0) + 1);
+    foundMusicTimerRef.current = window.setTimeout(() => {
+      foundMusicTimerRef.current = null;
+      setFoundMusicPopupId(null);
+    }, 1500);
+  }, []);
+
   return (
     <div
       ref={setScreenNode}
@@ -1342,6 +1399,8 @@ export default function OsScreen({
           scamsDisabled={scamsDisabled}
           isGuitarGameActive={isGuitarGameActive}
           adamModeEnabled={adamModeEnabled}
+          isHiddenMusicUnlocked={isHiddenMusicUnlocked}
+          hiddenTracks={hiddenTracks}
           gamesDirectory={gamesDirectory}
           openTabs={openTabs}
           minimizedTabs={minimizedTabs}
@@ -1378,13 +1437,27 @@ export default function OsScreen({
           <img
             src="/media/osScreen/pixel-background.png"
             alt=""
-            className="[image-rendering:pixelated] absolute w-full h-full"
+            className="[image-rendering:pixelated] absolute w-full h-full pointer-events-none select-none"
           />
-          <div ref={setContainerEl} className="relative w-full mb-20 flex-1 overflow-hidden">
+          <TreeSquirrelEasterEgg
+            isEnabled={
+              !isBooting &&
+              !isPoweredOff &&
+              !isInteractionDisabled &&
+              welcomeStage === "done"
+            }
+            isUnlocked={isHiddenMusicUnlocked}
+            onUnlockHiddenMusic={handleUnlockHiddenMusic}
+            onVinylCollected={handleVinylCollected}
+          />
+          <div
+            ref={setContainerEl}
+            className="relative z-[5] w-full mb-20 flex-1 overflow-hidden pointer-events-none"
+          >
         {mounted && (
           <>
             {/* ================= LAYER 1: APP ICONS GRID ================= */}
-            <div className="absolute inset-0 z-0">
+            <div className="absolute inset-0 z-0 pointer-events-none">
               <ReactGridLayout
                 key={`app-icons-${iconGridResetVersion}`}
                 layout={appLayout}
@@ -1425,7 +1498,7 @@ export default function OsScreen({
                   }
                 }}
               >
-                <div key="a" className="flex items-center justify-center">
+                <div key="a" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-1")}
                     source="/media/osScreen/folderIcon.png"
@@ -1437,7 +1510,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="b" className="flex items-center justify-center">
+                <div key="b" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-2")}
                     source="/media/osScreen/folderIcon.png"
@@ -1449,7 +1522,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="c" className="flex items-center justify-center">
+                <div key="c" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-3")}}
                     source="/media/osScreen/folderIcon.png"
@@ -1461,7 +1534,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div> {/* "code=good" -Wyatt White */}
-                <div key="d" className="flex items-center justify-center">
+                <div key="d" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => {openAppFromIcon("tab-4")}}
                     source="/media/osScreen/folderIcon.png"
@@ -1474,7 +1547,7 @@ export default function OsScreen({
                   />
                 </div>
                 {/* Temporary icon asset (/media/osScreen/michaelfacetmp.png); swap for a custom Y2K pixel icon when ready */}
-                <div key="e" className="flex items-center justify-center">
+                <div key="e" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openRouteFromIcon("/professional")}
                     source="/media/osScreen/michaelfacetmp.png"
@@ -1486,7 +1559,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="f" className="flex items-center justify-center">
+                <div key="f" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-5")}
                     source="/media/osScreen/consoleicon.png"
@@ -1498,7 +1571,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="g" className="flex items-center justify-center">
+                <div key="g" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-6")}
                     source="/media/osScreen/recordplayericon.png"
@@ -1510,7 +1583,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="h" className="flex items-center justify-center">
+                <div key="h" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-7")}
                     source="/media/osScreen/notesicon.png"
@@ -1522,7 +1595,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="i" className="flex items-center justify-center">
+                <div key="i" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-8")}
                     source="/media/osScreen/recyclebinicon.png"
@@ -1534,7 +1607,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="j" className="flex items-center justify-center">
+                <div key="j" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-9")}
                     source="/media/osScreen/reviewsicon.png"
@@ -1546,7 +1619,7 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
-                <div key="k" className="flex items-center justify-center">
+                <div key="k" className="flex items-center justify-center pointer-events-auto">
                   <AppIcon
                     onAction={() => openAppFromIcon("tab-10")}
                     source="/media/osScreen/folderIcon.png"
@@ -1801,6 +1874,8 @@ export default function OsScreen({
                       isBooting={isBooting}
                       isZoomedOut={isZoomedOut}
                       isMaximized={Boolean(maximizedTabs["tab-6"])}
+                      isHiddenMusicUnlocked={isHiddenMusicUnlocked}
+                      hiddenTracks={hiddenTracks}
                       onFocusWindow={() => bringToFront("tab-6")}
                       onControlsCollapsedChange={handleRecordPlayerControlsCollapseChange}
                     />
@@ -1955,7 +2030,7 @@ export default function OsScreen({
                 {/* Embedded Game Tabs */}
                 {OS_GAMES.map((game) => {
                   const isVisible = Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId];
-                  return (
+                    return (
                     <div
                       key={game.tabId}
                       style={{ zIndex: activeZ[game.tabId] ?? 2 }}
@@ -1995,7 +2070,7 @@ export default function OsScreen({
                 {SOCIAL_TABS.map(({ id, platform }) => {
                   const meta = TABS_META[id];
                   const isVisible = Boolean(openTabs[id]) && !minimizedTabs[id];
-                  return (
+                    return (
                     <div
                       key={id}
                       style={{ zIndex: activeZ[id] ?? 2 }}
@@ -2052,6 +2127,19 @@ export default function OsScreen({
         onZoomOutStart={triggerZoomOutSnow}
         isZoomedOut={isZoomedOut}
       />
+      {!isPoweredOff && foundMusicPopupId !== null && (
+        <div
+          key={foundMusicPopupId}
+          aria-live="polite"
+          style={{
+            textShadow:
+              "-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 0 #000",
+          }}
+          className="tree-found-music-pop font-pixel pointer-events-none select-none absolute left-[69%] top-[73%] z-[7000] text-[#fde047] text-[13px] sm:text-[16px] tracking-wider whitespace-nowrap"
+        >
+          Found Music!
+        </div>
+      )}
       {!isPoweredOff && expandedPreviewFile && (
         <div
           role="dialog"

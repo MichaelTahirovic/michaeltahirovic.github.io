@@ -28,7 +28,7 @@ import GameEmbed, {
 } from "@/app/_computerScreen/tabs/gameEmbed";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ProjectsPage from "@/app/_computerScreen/tabs/projects";
-import RecordPlayerPage from "@/app/_computerScreen/tabs/recordPlayer";
+import RecordPlayerPage, { type Track } from "@/app/_computerScreen/tabs/recordPlayer";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import SocialEmbed, {
   type SocialPlatform,
@@ -1251,6 +1251,8 @@ export interface TempleOsScreenProps {
   scamsDisabled: boolean;
   isGuitarGameActive: boolean;
   adamModeEnabled: boolean;
+  isHiddenMusicUnlocked: boolean;
+  hiddenTracks: readonly Track[];
   gamesDirectory: FileExplorerDirectory;
   openTabs: Record<string, boolean>;
   minimizedTabs: Record<string, boolean>;
@@ -1295,6 +1297,8 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
     scamsDisabled,
     isGuitarGameActive,
     adamModeEnabled,
+    isHiddenMusicUnlocked,
+    hiddenTracks,
     gamesDirectory,
     openTabs,
     minimizedTabs,
@@ -1945,6 +1949,8 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
               isBooting={isBooting}
               isZoomedOut={isZoomedOut}
               isMaximized={Boolean(maximizedTabs["tab-6"])}
+              isHiddenMusicUnlocked={isHiddenMusicUnlocked}
+              hiddenTracks={hiddenTracks}
               onFocusWindow={() => bringToFront("tab-6")}
               onControlsCollapsedChange={handleTempleRecordPlayerCollapseChange}
             />

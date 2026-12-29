@@ -107,9 +107,8 @@ const PROJECTS: ProjectItem[] = [
       stackChipClass: "bg-[#ecfdf5] border-[#6ee7b7] text-[#065f46]",
     },
     photos: [
-      { src: "/media/osScreen/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
-      { src: "/media/osScreen/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
-      { src: "/media/osScreen/pixel-background.png", caption: "Bash automation scripts & server health stats" },
+      { src: "/media/projects/homelab1.jpg", caption: "Repurposed 15-year-old laptop running Fedora Linux 41 Server" },
+      { src: "/media/projects/homelab2.png", caption: "Fedora Linux 41 Server Cockpit dashboard & health stats" },
     ],
   },
   {

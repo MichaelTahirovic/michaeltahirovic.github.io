@@ -65,7 +65,7 @@ const ROADMAP_STOPS: RoadmapStop[] = [
     tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
     photos: [
       {
-        src: "/media/employment/monologix.jpg",
+        src: "/media/employment/monologix.png",
         caption: "Monologix — SmartRez B2B Demos & Outreach",
       },
     ],

@@ -5,37 +5,6 @@ import Link from "next/link";
 import { HiArrowLeft, HiArrowUpRight, HiChevronLeft, HiChevronRight } from "react-icons/hi2";
 import { stopRetroSpeakerImmediately } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
-/* ============================================================================
- * CUSTOM IMAGE SUGGESTIONS (BEYOND PROJECT / EDUCATION / JOB PHOTOS)
- * Add these bespoke graphics under /public/media/ to elevate the editorial feel:
- *
- * 1. Wide Atmospheric Pixel Banner (1600x360 px)
- *    - e.g. /media/pixel-toronto-skyline.png or /media/pixel-desk-banner.png
- *    - Where: Replace the placeholder banner strip below the Hero section (#editorial-banner).
- *    - Style: Subtle dithered or 16-bit pixel art of the Toronto skyline / classic dual-CRT workstation
- *      in muted slate, cobalt, and warm paper tones so it bridges Y2K character with formal polish.
- *
- * 2. Custom Pixel Monogram / Digital Seal (128x128 px, transparent PNG or SVG)
- *    - e.g. /media/mt-pixel-seal.svg
- *    - Where: Footer signature block & top-right corner of the Overview dossier card.
- *    - Style: Crisp 1-bit or 2-color pixel stamp ("MT • 2027" or geometric monogram) replacing
- *      the generic geometric badge.
- *
- * 3. Permanent Desktop App Icon (128x128 px, crisp pixel-art PNG)
- *    - e.g. /media/professional-icon.png (replaces temporary /media/osScreen/michaelfacetmp.png in osScreen.tsx)
- *    - Where: Layer 1 desktop icon grid in osScreen.tsx ("Professional").
- *    - Style: Classic WinXP/early-2000s briefcase or silver-and-cobalt folio icon matching folderIcon.png.
- *
- * 4. 16-Bit Toolkit Category Micro-Sprites (32x32 px transparent PNGs)
- *    - e.g. /media/sprite-terminal.png, /media/sprite-data.png, /media/sprite-network.png, /media/sprite-briefcase.png
- *    - Where: Section 04 Technical Toolkit cards next to each category heading.
- *    - Style: Matching crisp pixel icons instead of geometric square bullets.
- *
- * 5. Speaking / Community Candids (800x500 px)
- *    - Where: Optional visual strip above the Footer showing hackathon judging, panel hosting,
- *      or presentations (separate from specific job/project/school cards).
- * ============================================================================ */
-
 interface ExperienceEntry {
   id: string;
   year: string;
@@ -85,7 +54,7 @@ const PROFILE = {
   degreeLine: "Honours BBA / Honours BSc in Computer Science",
   university: "Wilfrid Laurier University (2022 – 2027)",
   availability: "Available for full-time roles starting September 2027",
-  headshot: "/media/socials/TDHeadshot.JPG",
+  headshot: "/media/aboutMe/mike.jpeg",
   summary:
     "Fifth-year Honours BBA and BSc Computer Science double-degree student at Wilfrid Laurier University focused on solution engineering, networking, and software development — especially agentic infrastructure — combining systems engineering and automation with commercial and operational execution.",
   socials: [
@@ -129,7 +98,7 @@ const EXPERIENCE: ExperienceEntry[] = [
       "Authored an AI-assisted Marina & Service Industry TAM report pitched to the CEO that helped launch a new marina servicing line in SmartRez, while advising the dev team on internal CRM improvements and agentic enterprise workflows.",
     ],
     tools: ["SmartRez Booking", "Internal CRM", "TAM Research", "Live Demos", "Client Onboarding"],
-    photo: "/media/employment/monologix.jpg",
+    photo: "/media/employment/monologix.png",
     photoCaption: "Monologix — SmartRez B2B Demos & Outreach",
     accentHex: "#0891b2",
   },
@@ -313,9 +282,8 @@ const PROJECTS: ProjectEntry[] = [
     stack: ["Fedora", "Linux", "Docker", "Bash", "Jellyfin", "Tailscale VPN", "FileZilla"],
     accentHex: "#047857",
     photos: [
-      { src: "/media/osScreen/pixel-background.png", caption: "Docker stack running Jellyfin & Minecraft server" },
-      { src: "/media/osScreen/pixel-background.png", caption: "Tailscale VPN access & firewall rules configuration" },
-      { src: "/media/osScreen/pixel-background.png", caption: "Bash automation scripts & server health stats" },
+      { src: "/media/projects/homelab1.jpg", caption: "Repurposed 15-year-old laptop running Fedora Linux 41 Server" },
+      { src: "/media/projects/homelab2.png", caption: "Fedora Linux 41 Server Cockpit dashboard & health stats" },
     ],
   },
   {

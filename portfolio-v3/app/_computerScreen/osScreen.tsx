@@ -7,9 +7,14 @@ import BootScreen from "./components/bootScreen";
 import WelcomePopup from "./components/welcomePopup";
 import ScamPopups from "./components/scamPopups";
 import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
+import {
+  TempleBootScreen,
+  TempleCursor,
+  TempleOsScreen,
+} from "./templeOs";
 import Dock, { type DockTabItem } from "./dock";
 import AppIcon from "./components/appIcon";
-import ReactGridLayout, { getCompactor, setTransform, useContainerWidth, type Layout } from "react-grid-layout";
+import ReactGridLayout, { getCompactor, setTransform, type Layout } from "react-grid-layout";
 import { gridBounds, minMaxSize, type LayoutConstraint, type LayoutItem } from "react-grid-layout/core";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
@@ -569,7 +574,14 @@ export default function OsScreen({
   onBeforeNavigate?: () => void;
   onZoomedCursorMove?: (offsetX: number, offsetY: number) => void;
 }) {
-  const { width, containerRef, mounted } = useContainerWidth();
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const [containerSize, setContainerSize] = useState<{
+    width: number;
+    height: number;
+  }>({ width: 0, height: 0 });
+  const [iconGridResetVersion, setIconGridResetVersion] = useState(0);
+  // Layer 1: Track user-customized app icon layout (null = responsive default layout)
+  const [customAppLayout, setCustomAppLayout] = useState<Layout | null>(null);
   const router = useRouter();
   const positionStrategy = useMemo(
     () => ({
@@ -585,9 +597,14 @@ export default function OsScreen({
     screenRef.current = node;
     setScreenEl(node);
   }, []);
-  const cursorRef = useRef<HTMLImageElement>(null);
-  const pointerCursorRef = useRef<HTMLImageElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const pointerCursorRef = useRef<HTMLDivElement>(null);
   const [isBooting, setIsBooting] = useState(true);
+  const [isTempleMode, setIsTempleMode] = useState(false);
+  const [bootMode, setBootMode] = useState<"mtos" | "temple">("mtos");
+  const [localBootCycle, setLocalBootCycle] = useState(0);
+  const templeTransitionTimersRef = useRef<number[]>([]);
+  const isTempleTransitioningRef = useRef(false);
   const [welcomeStage, setWelcomeStage] = useState<WelcomeStage>("pending");
   const welcomeDismissTimerRef = useRef<number | null>(null);
   useEffect(() => {
@@ -602,6 +619,10 @@ export default function OsScreen({
     return () => {
       tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
       tvSnowTimersRef.current = [];
+      templeTransitionTimersRef.current.forEach((timerId) =>
+        window.clearTimeout(timerId)
+      );
+      templeTransitionTimersRef.current = [];
       if (welcomeDismissTimerRef.current !== null) {
         window.clearTimeout(welcomeDismissTimerRef.current);
         welcomeDismissTimerRef.current = null;
@@ -617,6 +638,53 @@ export default function OsScreen({
       window.setTimeout(() => setTvSnowPhase("idle"), 2150),
     ];
   };
+
+  const triggerTempleMode = useCallback(() => {
+    if (isTempleTransitioningRef.current) return;
+    isTempleTransitioningRef.current = true;
+
+    tvSnowTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    tvSnowTimersRef.current = [];
+    templeTransitionTimersRef.current.forEach((timerId) =>
+      window.clearTimeout(timerId)
+    );
+    templeTransitionTimersRef.current = [];
+
+    setTvSnowPhase("in");
+    templeTransitionTimersRef.current = [
+      window.setTimeout(() => {
+        didAutoOpenAboutRef.current = true;
+        if (welcomeDismissTimerRef.current !== null) {
+          window.clearTimeout(welcomeDismissTimerRef.current);
+          welcomeDismissTimerRef.current = null;
+        }
+        setWelcomeStage("done");
+        // Close the floating Console window so the built-in TempleOS home desktop & Adam.HC shell shine unobstructed
+        setOpenTabs((prev) => ({ ...prev, "tab-5": false }));
+        setMinimizedTabs((prev) => ({ ...prev, "tab-5": false }));
+        setMaximizedTabs((prev) => ({ ...prev, "tab-5": false }));
+        setDockOrder((prev) => prev.filter((id) => id !== "tab-5"));
+        setIsTempleMode(true);
+        setBootMode("temple");
+        setIsBooting(true);
+        setLocalBootCycle((prev) => prev + 1);
+      }, 1100),
+      window.setTimeout(() => {
+        setTvSnowPhase("out");
+      }, 1250),
+      window.setTimeout(() => {
+        setTvSnowPhase("idle");
+        isTempleTransitioningRef.current = false;
+      }, 1950),
+    ];
+  }, []);
+
+  const exitTempleMode = useCallback(() => {
+    setCustomAppLayout(null);
+    setIconGridResetVersion((v) => v + 1);
+    setIsTempleMode(false);
+    setBootMode("mtos");
+  }, []);
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isBooting || isPoweredOff || isInteractionDisabled) {
@@ -675,23 +743,33 @@ export default function OsScreen({
     }
   }, [isBooting, isPoweredOff, isInteractionDisabled]);
 
+  // Measure desktop area width & height above the dock whenever mounted (including returning from TempleOS)
+  useEffect(() => {
+    if (!containerEl) return;
+    const update = () => {
+      const nextW = Math.round(containerEl.clientWidth);
+      const nextH = Math.round(containerEl.clientHeight);
+      setContainerSize((prev) =>
+        prev.width === nextW && prev.height === nextH
+          ? prev
+          : { width: nextW, height: nextH }
+      );
+    };
+    const rafId = window.requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    observer.observe(containerEl);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [containerEl]);
+
+  const width = containerSize.width;
+  const containerHeight = containerSize.height;
+  const mounted = width > 0 && containerHeight > 0;
+
   // Fluid window/tab grid sizing (~20px small step for smooth, free placement)
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
-
-  // Layer 1: Track user-customized app icon layout (null = responsive default layout)
-  const [customAppLayout, setCustomAppLayout] = useState<Layout | null>(null);
-
-  // Measure desktop area height above the dock so icons stay within visible bounds
-  const [containerHeight, setContainerHeight] = useState(0);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = () => setContainerHeight(el.clientHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [containerRef]);
 
   // Responsive icon grid metrics (shrinks icon sizing & updates grid when screen is small)
   const iconGrid = useMemo(
@@ -1248,15 +1326,67 @@ export default function OsScreen({
       onMouseLeave={hideCursor}
       className={`${
         isPoweredOff || isInteractionDisabled ? "" : "os-custom-cursor "
-      }os-font-tahoma relative flex flex-col flex-1 w-full h-full bg-green-100 overflow-hidden select-none`}
+      }${
+        isTempleMode
+          ? "temple-os-root bg-[#efefef]"
+          : "os-font-tahoma bg-green-100"
+      } relative flex flex-col flex-1 w-full h-full overflow-hidden select-none`}
     >
-      <img src="/media/osScreen/pixel-background.png" className="[image-rendering:pixelated] absolute w-full h-full" />
-      <div ref={containerRef} className="relative w-full mb-20 flex-1 overflow-hidden">
+      {isTempleMode ? (
+        <TempleOsScreen
+          isBooting={isBooting}
+          isPoweredOff={isPoweredOff}
+          isInteractionDisabled={isInteractionDisabled}
+          isZoomedOut={isZoomedOut}
+          isInteractingTab={isInteractingTab}
+          scamsDisabled={scamsDisabled}
+          isGuitarGameActive={isGuitarGameActive}
+          adamModeEnabled={adamModeEnabled}
+          gamesDirectory={gamesDirectory}
+          openTabs={openTabs}
+          minimizedTabs={minimizedTabs}
+          maximizedTabs={maximizedTabs}
+          dockOrder={dockOrder}
+          activeZ={activeZ}
+          fileExplorerNavs={fileExplorerNavs}
+          expandedPreviewFile={expandedPreviewFile}
+          screenEl={screenEl}
+          allocateNextZ={allocateNextZ}
+          bringToFront={bringToFront}
+          openTabWindow={openTabWindow}
+          openSocialTab={openSocialTab}
+          minimizeTab={minimizeTab}
+          toggleMaximizeTab={toggleMaximizeTab}
+          restoreTabFromDock={restoreTabFromDock}
+          closeTab={closeTab}
+          syncFileExplorerFromConsole={syncFileExplorerFromConsole}
+          openFileExplorerFromConsole={openFileExplorerFromConsole}
+          navigateToRoute={navigateToRoute}
+          setExpandedPreviewFile={setExpandedPreviewFile}
+          setScamsDisabled={setScamsDisabled}
+          onEnableAdamMode={() => setAdamModeEnabled(true)}
+          onTriggerTempleMode={triggerTempleMode}
+          onExitTempleMode={exitTempleMode}
+          onMatrixEscape={onMatrixEscape}
+          onZoomOutStart={triggerZoomOutSnow}
+          onRecordPlayerControlsCollapseChange={
+            handleRecordPlayerControlsCollapseChange
+          }
+        />
+      ) : (
+        <>
+          <img
+            src="/media/osScreen/pixel-background.png"
+            alt=""
+            className="[image-rendering:pixelated] absolute w-full h-full"
+          />
+          <div ref={setContainerEl} className="relative w-full mb-20 flex-1 overflow-hidden">
         {mounted && (
           <>
             {/* ================= LAYER 1: APP ICONS GRID ================= */}
             <div className="absolute inset-0 z-0">
               <ReactGridLayout
+                key={`app-icons-${iconGridResetVersion}`}
                 layout={appLayout}
                 autoSize={false}
                 className="h-full"
@@ -1630,6 +1760,7 @@ export default function OsScreen({
                       onSetScamsDisabled={setScamsDisabled}
                       adamModeEnabled={adamModeEnabled}
                       onEnableAdamMode={() => setAdamModeEnabled(true)}
+                      onTriggerTempleMode={triggerTempleMode}
                     />
                   </Tab>
                 </div>
@@ -1963,30 +2094,56 @@ export default function OsScreen({
           onChooseProfessional={handleWelcomeProfessionalSite}
         />
       )}
-      {!isPoweredOff && (
-        <BootScreen
-          key={bootCycle}
-          onBootActiveChange={setIsBooting}
-          hideGlobalCursor={!isZoomedOut}
-          isZoomedOut={isZoomedOut}
-        />
+        </>
       )}
-      <img
+      {!isPoweredOff &&
+        (bootMode === "temple" ? (
+          <TempleBootScreen
+            key={`${bootCycle}-${localBootCycle}-temple`}
+            onBootActiveChange={setIsBooting}
+            hideGlobalCursor={!isZoomedOut}
+            isZoomedOut={isZoomedOut}
+          />
+        ) : (
+          <BootScreen
+            key={`${bootCycle}-${localBootCycle}-mtos`}
+            onBootActiveChange={setIsBooting}
+            hideGlobalCursor={!isZoomedOut}
+            isZoomedOut={isZoomedOut}
+          />
+        ))}
+      <div
         ref={cursorRef}
-        src="/media/osScreen/windowsXpCursor.png"
-        alt=""
         aria-hidden="true"
         style={{ opacity: 0, willChange: "transform" }}
-        className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7 [image-rendering:pixelated]"
-      />
-      <img
+        className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7"
+      >
+        {isTempleMode ? (
+          <TempleCursor variant="arrow" />
+        ) : (
+          <img
+            src="/media/osScreen/windowsXpCursor.png"
+            alt=""
+            className="w-full h-full [image-rendering:pixelated]"
+          />
+        )}
+      </div>
+      <div
         ref={pointerCursorRef}
-        src="/media/osScreen/windowsXpCursorPoint.png"
-        alt=""
         aria-hidden="true"
         style={{ opacity: 0, willChange: "transform" }}
-        className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7 [image-rendering:pixelated]"
-      />
+        className="pointer-events-none select-none absolute top-0 left-0 z-[9999] w-7 h-7"
+      >
+        {isTempleMode ? (
+          <TempleCursor variant="pointer" />
+        ) : (
+          <img
+            src="/media/osScreen/windowsXpCursorPoint.png"
+            alt=""
+            className="w-full h-full [image-rendering:pixelated]"
+          />
+        )}
+      </div>
       <TvSnow phase={tvSnowPhase} />
       <div
         aria-hidden="true"

@@ -25,6 +25,9 @@ interface ConsoleProps {
   onSetScamsDisabled?: (disabled: boolean) => void;
   adamModeEnabled?: boolean;
   onEnableAdamMode?: () => void;
+  isTempleMode?: boolean;
+  onTriggerTempleMode?: () => void;
+  onExitTempleMode?: () => void;
 }
 
 type LineKind = "system" | "command" | "output" | "success" | "info" | "error";
@@ -66,6 +69,12 @@ const BASE_DESKTOP_DIRECTORIES: readonly DesktopDirectoryRoot[] = [
 const INITIAL_LINES: Omit<TerminalLine, "id">[] = [
   { kind: "system", text: "MTOS Command Prompt [v.2004.9]" },
   { kind: "system", text: "(c) Michael Tahirovic Operating System. Type 'help' to list commands." },
+  { kind: "output", text: "" },
+];
+
+const TEMPLE_INITIAL_LINES: Omit<TerminalLine, "id">[] = [
+  { kind: "system", text: "Michael's Temple V5.4 Command Prompt" },
+  { kind: "system", text: "(c) Michael's Temple V5.4 — Public Domain Operating System. Type 'help' to list commands." },
   { kind: "output", text: "" },
 ];
 
@@ -236,6 +245,15 @@ const LINE_STYLE: Record<LineKind, string> = {
   error: "text-[#f87171]",
 };
 
+const TEMPLE_LINE_STYLE: Record<LineKind, string> = {
+  system: "text-[#0000aa] font-bold",
+  command: "text-[#000000] font-bold",
+  output: "text-[#000000]",
+  success: "text-[#008800] font-bold",
+  info: "text-[#aa5500] font-bold",
+  error: "text-[#aa0000] font-bold",
+};
+
 export default function ConsolePage({
   isVisible,
   onOpenTab,
@@ -249,6 +267,9 @@ export default function ConsolePage({
   onSetScamsDisabled,
   adamModeEnabled = false,
   onEnableAdamMode,
+  isTempleMode = false,
+  onTriggerTempleMode,
+  onExitTempleMode,
 }: ConsoleProps) {
   const desktopDirectories = useMemo<DesktopDirectoryRoot[]>(
     () => [
@@ -261,9 +282,9 @@ export default function ConsolePage({
     ],
     [adamModeEnabled]
   );
-  const nextIdRef = useRef(INITIAL_LINES.length + 1);
+  const nextIdRef = useRef((isTempleMode ? TEMPLE_INITIAL_LINES : INITIAL_LINES).length + 1);
   const [lines, setLines] = useState<TerminalLine[]>(() =>
-    INITIAL_LINES.map((line, index) => ({ ...line, id: index + 1 }))
+    (isTempleMode ? TEMPLE_INITIAL_LINES : INITIAL_LINES).map((line, index) => ({ ...line, id: index + 1 }))
   );
   const [dirStack, setDirStack] = useState<FileExplorerDirectory[]>([]);
   const [input, setInput] = useState("");
@@ -278,10 +299,13 @@ export default function ConsolePage({
     dirStack.length > 0
       ? desktopDirectories.find((d) => d.directory.id === dirStack[0].id) ?? null
       : null;
-  const currentPath =
-    dirStack.length === 0
-      ? DESKTOP_PATH
-      : `${DESKTOP_PATH}\\${dirStack.map((d) => d.name).join("\\")}`;
+  const currentPath = isTempleMode
+    ? dirStack.length === 0
+      ? "C:/Home/Desktop"
+      : `C:/Home/Desktop/${dirStack.map((d) => d.name).join("/")}`
+    : dirStack.length === 0
+    ? DESKTOP_PATH
+    : `${DESKTOP_PATH}\\${dirStack.map((d) => d.name).join("\\")}`;
   const promptPrefix = `${currentPath}>`;
 
   useEffect(() => {
@@ -406,6 +430,29 @@ export default function ConsolePage({
       return;
     }
 
+    if (verb === "michaelstemple") {
+      if (isTempleMode) {
+        appendLines([
+          echoEntry,
+          {
+            kind: "info",
+            text: "Already running Michael's Temple V5.4 (Ring-0).",
+          },
+        ]);
+      } else {
+        onTriggerTempleMode?.();
+        appendLines([
+          echoEntry,
+          { kind: "success", text: "Entering Ring-0..." },
+          {
+            kind: "success",
+            text: "Rebuilding OS as Michael's Temple V5.4...",
+          },
+        ]);
+      }
+      return;
+    }
+
     if (verb === "scams") {
       const arg = normalizeToken(rest);
       if (!arg) {
@@ -461,6 +508,22 @@ export default function ConsolePage({
       return;
     }
 
+    if (verb === "mtos") {
+      if (!isTempleMode) {
+        appendLines([
+          echoEntry,
+          { kind: "info", text: "Already running classic MTOS." },
+        ]);
+      } else {
+        onExitTempleMode?.();
+        appendLines([
+          echoEntry,
+          { kind: "success", text: "Returning to classic MTOS..." },
+        ]);
+      }
+      return;
+    }
+
     if (verb === "help" || verb === "?") {
       appendLines([
         echoEntry,
@@ -474,7 +537,12 @@ export default function ConsolePage({
         { kind: "output", text: "  whoami            Display current user session" },
         { kind: "output", text: "  pwd               Print working directory" },
         { kind: "output", text: "  date              Print current local date and time" },
-        { kind: "output", text: "  neofetch / ver    Display MTOS system specs" },
+        {
+          kind: "output",
+          text: isTempleMode
+            ? "  neofetch / ver    Display Michael's Temple V5.4 system specs"
+            : "  neofetch / ver    Display MTOS system specs",
+        },
         { kind: "output", text: "  scams <state>     Enable or disable scam popups (enabled/disabled)" },
         { kind: "output", text: "  exit              Close Console window" },
         { kind: "output", text: "" },
@@ -510,7 +578,7 @@ export default function ConsolePage({
       const trayApps = APPS.filter((a) => a.kind === "Tray App");
       appendLines([
         echoEntry,
-        { kind: "info", text: `Desktop Apps (${DESKTOP_PATH}):` },
+        { kind: "info", text: `Desktop Apps (${currentPath}):` },
         ...desktopApps.map((app) => ({
           kind: "output" as const,
           text: `  ${app.name.padEnd(14, " ")} [${app.kind}]  ${app.description}`,
@@ -654,10 +722,20 @@ export default function ConsolePage({
       appendLines([
         echoEntry,
         { kind: "system", text: "  __  __ _____ ___  ____  " },
-        { kind: "system", text: " |  \\/  |_   _/ _ \\/ ___|   OS: MTOS v.2004.9" },
+        {
+          kind: "system",
+          text: isTempleMode
+            ? " |  \\/  |_   _/ _ \\/ ___|   OS: Michael's Temple V5.4"
+            : " |  \\/  |_   _/ _ \\/ ___|   OS: MTOS v.2004.9",
+        },
         { kind: "system", text: " | |\\/| | | || | | \\___ \\   User: Michael Tahirovic" },
         { kind: "system", text: " | |  | | | || |_| |___) |  Education: WLU Honours BBA / BSc CS" },
-        { kind: "system", text: " |_|  |_| |_| \\___/|____/   Shell: mtcmd.exe" },
+        {
+          kind: "system",
+          text: isTempleMode
+            ? " |_|  |_| |_| \\___/|____/   Shell: Adam.HC"
+            : " |_|  |_| |_| \\___/|____/   Shell: mtcmd.exe",
+        },
       ]);
       return;
     }
@@ -840,6 +918,8 @@ export default function ConsolePage({
     }
   };
 
+  const activeLineStyle = isTempleMode ? TEMPLE_LINE_STYLE : LINE_STYLE;
+
   return (
     <div
       onMouseDown={(e) => {
@@ -847,18 +927,26 @@ export default function ConsolePage({
         onFocusWindow();
       }}
       onClick={() => inputRef.current?.focus()}
-      className="flex-1 flex flex-col w-full h-full bg-[#0c0c0c] text-[#d4d4d4] font-mono text-xs sm:text-[13px] leading-relaxed p-3 overflow-y-auto scrollbar-retro cursor-text select-text"
+      className={`flex-1 flex flex-col w-full h-full font-mono text-xs sm:text-[13px] leading-relaxed p-3 overflow-y-auto scrollbar-retro cursor-text select-text ${
+        isTempleMode
+          ? "bg-[#ffffff] text-[#000000] border-0"
+          : "bg-[#0c0c0c] text-[#d4d4d4]"
+      }`}
     >
       <div className="space-y-0.5 whitespace-pre-wrap break-words">
         {lines.map((line) => (
-          <div key={line.id} className={`min-h-[1.25em] ${LINE_STYLE[line.kind]}`}>
+          <div key={line.id} className={`min-h-[1.25em] ${activeLineStyle[line.kind]}`}>
             {line.text}
           </div>
         ))}
       </div>
 
       <div className="flex items-center gap-1.5 mt-1 shrink-0">
-        <span className="text-[#4ade80] font-bold shrink-0 select-none">
+        <span
+          className={`font-bold shrink-0 select-none ${
+            isTempleMode ? "text-[#0000aa]" : "text-[#4ade80]"
+          }`}
+        >
           {promptPrefix}
         </span>
         <input
@@ -873,7 +961,11 @@ export default function ConsolePage({
           autoCapitalize="off"
           aria-label="Console command input"
           placeholder="Type 'help' or an app name..."
-          className="flex-1 min-w-0 bg-transparent text-[#f8fafc] placeholder:text-[#52525b] outline-none caret-[#4ade80]"
+          className={`flex-1 min-w-0 bg-transparent outline-none ${
+            isTempleMode
+              ? "text-[#000000] placeholder:text-[#777777] caret-[#0000aa]"
+              : "text-[#f8fafc] placeholder:text-[#52525b] caret-[#4ade80]"
+          }`}
         />
       </div>
       <div ref={scrollEndRef} />

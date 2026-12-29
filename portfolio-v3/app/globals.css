@@ -593,3 +593,60 @@ body {
 .destruction-book-fall {
   animation: destruction-book-fall 580ms cubic-bezier(0.45, 0, 0.9, 0.6) forwards;
 }
+
+/* ================= MICHAEL'S TEMPLE OS (TERRY DAVIS 16-COLOR VGA) ================= */
+
+.temple-os-root {
+  font-family: "Courier New", "Lucida Console", var(--font-geist-mono), monospace !important;
+  background-color: #efefef;
+  color: #000000;
+}
+
+.temple-os-root .win98-bevel {
+  border: 2px solid #0000cc !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.temple-os-root .win98-bevel:active {
+  border: 2px solid #000066 !important;
+  box-shadow: none !important;
+}
+
+.temple-os-root .win98-inset {
+  border: 2px solid #0000cc !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.temple-os-root .scrollbar-retro::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.temple-os-root .scrollbar-retro::-webkit-scrollbar-track {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 204, 0.18) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(0, 0, 204, 0.18) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 204, 0.18) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 204, 0.18) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+
+.temple-os-root .scrollbar-retro::-webkit-scrollbar-thumb,
+.temple-os-root .scrollbar-retro::-webkit-scrollbar-button {
+  background-color: #0000cc;
+  border: 1px solid #ffffff;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.temple-os-root .rounded,
+.temple-os-root .rounded-sm,
+.temple-os-root .rounded-md,
+.temple-os-root .rounded-lg,
+.temple-os-root .rounded-xl {
+  border-radius: 0 !important;
+}

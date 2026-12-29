@@ -274,6 +274,8 @@ export interface DestructionContextValue {
   scorePopups: ScorePopup[];
   personalBestMs: number | null;
   globalBestMs: number | null;
+  runStartTimeMs: number | null;
+  completedRunMs: number | null;
   repairPhase: RepairPhase;
   repairNonce: number;
   showRepairPrompt: boolean;
@@ -298,6 +300,8 @@ const DEFAULT_VALUE: DestructionContextValue = {
   scorePopups: [],
   personalBestMs: null,
   globalBestMs: null,
+  runStartTimeMs: null,
+  completedRunMs: null,
   repairPhase: "idle",
   repairNonce: 0,
   showRepairPrompt: false,
@@ -336,6 +340,8 @@ export function DestructionProvider({
   const [scorePopups, setScorePopups] = useState<ScorePopup[]>([]);
   const [personalBestMs, setPersonalBestMs] = useState<number | null>(null);
   const [globalBestMs, setGlobalBestMs] = useState<number | null>(null);
+  const [runStartTimeMs, setRunStartTimeMs] = useState<number | null>(null);
+  const [completedRunMs, setCompletedRunMs] = useState<number | null>(null);
   const [repairPhase, setRepairPhase] = useState<RepairPhase>("idle");
   const [repairNonce, setRepairNonce] = useState(0);
   const [showRepairPrompt, setShowRepairPrompt] = useState(false);
@@ -717,7 +723,10 @@ export function DestructionProvider({
 
     stagesRef.current = nextStages;
     pointsRef.current = initialPoints;
-    runStartTimeRef.current = performance.now();
+    const now = performance.now();
+    runStartTimeRef.current = now;
+    setRunStartTimeMs(now);
+    setCompletedRunMs(null);
     runCompletedRef.current = false;
 
     const storedPersonal = readStoredPersonalBest();
@@ -853,6 +862,7 @@ export function DestructionProvider({
             500,
             Math.round(performance.now() - runStartTimeRef.current)
           );
+          setCompletedRunMs(elapsedMs);
 
           if (
             personalBestRef.current === null ||
@@ -942,6 +952,8 @@ export function DestructionProvider({
         stagesRef.current = cleanStages;
         pointsRef.current = 0;
         runCompletedRef.current = false;
+        setRunStartTimeMs(null);
+        setCompletedRunMs(null);
         setStages(cleanStages);
         setHitCounts(createInitialHitCounts());
         setPoints(0);
@@ -972,6 +984,8 @@ export function DestructionProvider({
       scorePopups,
       personalBestMs,
       globalBestMs,
+      runStartTimeMs,
+      completedRunMs,
       repairPhase,
       repairNonce,
       showRepairPrompt,
@@ -994,6 +1008,8 @@ export function DestructionProvider({
       scorePopups,
       personalBestMs,
       globalBestMs,
+      runStartTimeMs,
+      completedRunMs,
       repairPhase,
       repairNonce,
       showRepairPrompt,
@@ -1118,6 +1134,8 @@ export function DestructionOverlay() {
     scorePopups,
     personalBestMs,
     globalBestMs,
+    runStartTimeMs,
+    completedRunMs,
     repairPhase,
     showRepairPrompt,
     repairPromptAnchor,
@@ -1130,6 +1148,21 @@ export function DestructionOverlay() {
   const mousePosRef = useRef({ x: 0, y: 0 });
   const [viewport, setViewport] = useState({ w: 1280, h: 720 });
   const [isCursorVisible, setIsCursorVisible] = useState(false);
+  const [liveRunMs, setLiveRunMs] = useState(0);
+
+  // Tick current run timer while a run is active and incomplete
+  useEffect(() => {
+    if (!isActive || runStartTimeMs === null || completedRunMs !== null) {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setLiveRunMs(Math.max(0, Math.round(performance.now() - runStartTimeMs)));
+    }, 50);
+    return () => window.clearInterval(intervalId);
+  }, [isActive, runStartTimeMs, completedRunMs]);
+
+  const displayedRunMs =
+    completedRunMs ?? (runStartTimeMs !== null ? liveRunMs : 0);
 
   // Measure viewport so swing hammer aligns accurately across window sizes
   useEffect(() => {
@@ -1230,7 +1263,13 @@ export function DestructionOverlay() {
             <div className="text-sm sm:text-base font-black tracking-wider">
               {points}/{maxPoints}
             </div>
-            <div className="mt-1 pt-1 border-t border-white/25 text-[10px] sm:text-[11px] font-bold tracking-wider leading-tight text-zinc-200 space-y-0.5">
+            <div className="mt-1 pt-1 border-t border-white/25 text-[10px] sm:text-[11px] font-bold tracking-wider leading-tight text-zinc-200 space-y-0.5 tabular-nums">
+              <div>
+                TIME:{" "}
+                <span className="text-[#facc15]">
+                  {formatBestTime(displayedRunMs)}
+                </span>
+              </div>
               <div>
                 PERSONAL:{" "}
                 <span className="text-[#facc15]">

@@ -57,7 +57,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     BIN_CUTOUT_OPTS
   );
   const binSrc = binStage > 0 ? binCutout ?? BIN_SRCS[0] : BIN_SRCS[0];
-  const canSmash = isDestructionActive && isZoomedOut && isActive;
+  const canSmash = isDestructionActive && isZoomedOut;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const binBackRef = useRef<HTMLDivElement>(null);
@@ -177,8 +177,11 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
     };
 
     window.addEventListener("resize", handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
     return () => {
       window.removeEventListener("resize", handleResize);
+      resizeObserver.disconnect();
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -188,7 +191,37 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
 
   // Wake physics loop when entering under-desk view; pause when leaving or in destruction mode
   useEffect(() => {
-    if (!isActive || isDestructionActive) {
+    if (isDestructionActive) {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      const el = containerRef.current;
+      let world = worldRef.current;
+      if (!world && el) {
+        world = createUnderDeskWorld(
+          el.offsetWidth || window.innerWidth,
+          el.offsetHeight || window.innerHeight
+        );
+        worldRef.current = world;
+      } else if (world && el) {
+        resizeWorld(
+          world,
+          el.offsetWidth || window.innerWidth,
+          el.offsetHeight || window.innerHeight
+        );
+      }
+      if (world) {
+        if (world.grab) {
+          releaseGrab(world);
+          window.requestAnimationFrame(() => setIsDragging(false));
+        }
+        applyWorldToDom(world);
+      }
+      return;
+    }
+
+    if (!isActive) {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -196,7 +229,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
       const world = worldRef.current;
       if (world?.grab) {
         releaseGrab(world);
-        setIsDragging(false);
+        window.requestAnimationFrame(() => setIsDragging(false));
       }
       return;
     }

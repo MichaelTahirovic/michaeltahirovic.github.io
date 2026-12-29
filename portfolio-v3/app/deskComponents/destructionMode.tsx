@@ -91,6 +91,18 @@ export const DESTRUCTIBLE_IDS: readonly DestructibleId[] = [
 
 export const MAX_DESTRUCTION_POINTS = DESTRUCTIBLE_IDS.length * 150;
 
+const STAGE_2_CALLOUTS = ["DEMOLISHED", "RUINED", "BUSTED", "BROKEN"] as const;
+type Stage2Callout = (typeof STAGE_2_CALLOUTS)[number];
+
+export interface ScorePopup {
+  id: number;
+  x: number;
+  y: number;
+  points: number;
+  callout: Stage2Callout | null;
+  isStage2: boolean;
+}
+
 export type DamageStage = 0 | 1 | 2;
 export type RepairPhase = "idle" | "fading-in" | "black" | "fading-out";
 
@@ -182,6 +194,7 @@ export interface DestructionContextValue {
   hitCounts: HitCountsMap;
   points: number;
   maxPoints: number;
+  scorePopups: ScorePopup[];
   personalBestMs: number | null;
   globalBestMs: number | null;
   repairPhase: RepairPhase;
@@ -203,6 +216,7 @@ const DEFAULT_VALUE: DestructionContextValue = {
   hitCounts: createInitialHitCounts(),
   points: 0,
   maxPoints: MAX_DESTRUCTION_POINTS,
+  scorePopups: [],
   personalBestMs: null,
   globalBestMs: null,
   repairPhase: "idle",
@@ -238,6 +252,7 @@ export function DestructionProvider({
     createInitialHitCounts
   );
   const [points, setPoints] = useState(0);
+  const [scorePopups, setScorePopups] = useState<ScorePopup[]>([]);
   const [personalBestMs, setPersonalBestMs] = useState<number | null>(null);
   const [globalBestMs, setGlobalBestMs] = useState<number | null>(null);
   const [repairPhase, setRepairPhase] = useState<RepairPhase>("idle");
@@ -254,8 +269,10 @@ export function DestructionProvider({
   const personalBestRef = useRef<number | null>(null);
   const mugsBrokenNormalRef = useRef(false);
   const swingIdRef = useRef(1);
+  const popupIdRef = useRef(1);
   const swingRafRef = useRef<number | null>(null);
   const swingTimersRef = useRef<number[]>([]);
+  const popupTimersRef = useRef<number[]>([]);
   const repairTimersRef = useRef<number[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const ceramicAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -293,10 +310,16 @@ export function DestructionProvider({
     repairTimersRef.current = [];
   };
 
+  const clearPopupTimers = () => {
+    popupTimersRef.current.forEach((id) => window.clearTimeout(id));
+    popupTimersRef.current = [];
+  };
+
   useEffect(() => {
     return () => {
       clearSwingTimers();
       clearRepairTimers();
+      clearPopupTimers();
       if (ceramicStopTimerRef.current !== null) {
         window.clearTimeout(ceramicStopTimerRef.current);
       }
@@ -472,9 +495,11 @@ export function DestructionProvider({
       })
       .catch(() => {});
 
+    clearPopupTimers();
     setStages(nextStages);
     setHitCounts(createInitialHitCounts());
     setPoints(initialPoints);
+    setScorePopups([]);
     setShowRepairPrompt(false);
     setRepairPromptAnchor(null);
     setSwingState(null);
@@ -550,6 +575,32 @@ export function DestructionProvider({
         pointsRef.current = nextPoints;
         setPoints(nextPoints);
 
+        const isFinalBreak = nextStage === maxStage;
+        const callout: Stage2Callout | null = isFinalBreak
+          ? STAGE_2_CALLOUTS[
+              Math.floor(Math.random() * STAGE_2_CALLOUTS.length)
+            ]
+          : null;
+        const popupId = popupIdRef.current++;
+        setScorePopups((prev) => [
+          ...prev,
+          {
+            id: popupId,
+            x: clientX,
+            y: clientY,
+            points: reward,
+            callout,
+            isStage2: isFinalBreak,
+          },
+        ]);
+        const removeTimer = window.setTimeout(() => {
+          popupTimersRef.current = popupTimersRef.current.filter(
+            (t) => t !== removeTimer
+          );
+          setScorePopups((prev) => prev.filter((p) => p.id !== popupId));
+        }, 1150);
+        popupTimersRef.current.push(removeTimer);
+
         if (nextPoints >= MAX_DESTRUCTION_POINTS && !runCompletedRef.current) {
           runCompletedRef.current = true;
           const elapsedMs = Math.max(
@@ -607,7 +658,9 @@ export function DestructionProvider({
     setRepairPromptAnchor(null);
     clearSwingTimers();
     clearRepairTimers();
+    clearPopupTimers();
     setSwingState(null);
+    setScorePopups([]);
     setRepairPhase("fading-in");
 
     repairTimersRef.current = [
@@ -643,6 +696,7 @@ export function DestructionProvider({
       hitCounts,
       points,
       maxPoints: MAX_DESTRUCTION_POINTS,
+      scorePopups,
       personalBestMs,
       globalBestMs,
       repairPhase,
@@ -662,6 +716,7 @@ export function DestructionProvider({
       stages,
       hitCounts,
       points,
+      scorePopups,
       personalBestMs,
       globalBestMs,
       repairPhase,
@@ -779,6 +834,7 @@ export function DestructionOverlay() {
     isZoomedOut,
     points,
     maxPoints,
+    scorePopups,
     personalBestMs,
     globalBestMs,
     repairPhase,
@@ -989,6 +1045,36 @@ export function DestructionOverlay() {
               />
             </svg>
           )}
+
+          {/* Pixel-font floating score popups on stage transitions */}
+          {scorePopups.map((popup) => (
+            <div
+              key={popup.id}
+              aria-hidden="true"
+              style={{
+                left: `${Math.max(104, Math.min(popup.x, viewport.w - 104)).toFixed(1)}px`,
+                top: `${Math.max(72, Math.min(popup.y, viewport.h - 48)).toFixed(1)}px`,
+                textShadow:
+                  "-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 0 #000",
+              }}
+              className="destruction-score-pop font-pixel pointer-events-none select-none fixed z-[430] flex flex-col items-center text-center leading-none whitespace-nowrap"
+            >
+              {popup.callout && (
+                <span className="text-[#ff453a] text-[12px] sm:text-[15px] mb-1.5 tracking-wider">
+                  {popup.callout}
+                </span>
+              )}
+              <span
+                className={`text-[#fde047] ${
+                  popup.isStage2
+                    ? "text-[18px] sm:text-[22px]"
+                    : "text-[16px] sm:text-[20px]"
+                }`}
+              >
+                +{popup.points}
+              </span>
+            </div>
+          ))}
 
           {/* Pixelated hammer cursor */}
           <canvas

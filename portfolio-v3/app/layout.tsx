@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Caveat, Geist, Geist_Mono, Michroma } from "next/font/google";
+import { Caveat, Geist, Geist_Mono, Michroma, Press_Start_2P } from "next/font/google";
 import VisitorTracker from "./_computerScreen/components/visitorTracker";
 import "./globals.css";
 
@@ -25,6 +25,12 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
+const pressStart2P = Press_Start_2P({
+  variable: "--font-pixel",
+  weight: "400",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   title: "Michael's Portfolio",
   description: "An awesome and professional website.",
@@ -44,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} ${caveat.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} ${caveat.variable} ${pressStart2P.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <VisitorTracker />

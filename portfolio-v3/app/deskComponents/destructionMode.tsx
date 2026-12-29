@@ -120,6 +120,104 @@ const BREAK_CHANCE = 0.1;
 const CERAMIC_BREAK_SFX_SRC =
   "/soundEffects/freesound_community-breaking-ceramic-tile-71248.mp3";
 
+type DestructionSfxKey =
+  | "metalHit"
+  | "metalBreak"
+  | "metalBreakElectric"
+  | "plasticHit"
+  | "plasticBreak"
+  | "woodHit"
+  | "woodBreak";
+
+interface SfxClipWindow {
+  startSec: number;
+  durationSec: number;
+}
+
+interface DestructionSfxConfig {
+  src: string;
+  volume: number;
+  clips: readonly SfxClipWindow[];
+}
+
+const DESTRUCTION_SFX: Record<DestructionSfxKey, DestructionSfxConfig> = {
+  metalHit: {
+    src: "/soundEffects/metalHit.mp3",
+    volume: 0.65,
+    clips: [{ startSec: 0.0, durationSec: 0.32 }],
+  },
+  metalBreak: {
+    src: "/soundEffects/metalBreak.mp3",
+    volume: 0.78,
+    clips: [{ startSec: 0.0, durationSec: 0.44 }],
+  },
+  metalBreakElectric: {
+    src: "/soundEffects/metalBreakElectric.mp3",
+    volume: 0.9,
+    clips: [{ startSec: 0.04, durationSec: 0.9 }],
+  },
+  plasticHit: {
+    src: "/soundEffects/woodHit.mp3",
+    volume: 0.95,
+    clips: [{ startSec: 0.94, durationSec: 0.28 }],
+  },
+  plasticBreak: {
+    src: "/soundEffects/plasticBreak.mp3",
+    volume: 0.85,
+    clips: [{ startSec: 0.1, durationSec: 1.05 }],
+  },
+  woodHit: {
+    src: "/soundEffects/woodHit.mp3",
+    volume: 0.7,
+    clips: [
+      { startSec: 0.01, durationSec: 0.29 },
+      { startSec: 0.47, durationSec: 0.31 },
+      { startSec: 0.89, durationSec: 0.31 },
+      { startSec: 1.33, durationSec: 0.27 },
+    ],
+  },
+  woodBreak: {
+    src: "/soundEffects/woodBreak.mp3",
+    volume: 0.82,
+    clips: [
+      { startSec: 0.07, durationSec: 0.41 },
+      { startSec: 0.62, durationSec: 0.5 },
+      { startSec: 1.45, durationSec: 0.41 },
+      { startSec: 2.22, durationSec: 0.42 },
+      { startSec: 2.81, durationSec: 0.4 },
+      { startSec: 3.38, durationSec: 0.41 },
+    ],
+  },
+};
+
+const DESTRUCTION_SFX_KEYS = Object.keys(
+  DESTRUCTION_SFX
+) as DestructionSfxKey[];
+
+const DESTRUCTION_SFX_MAP: Record<
+  Exclude<DestructibleId, "mugs">,
+  { hit: DestructionSfxKey; break: DestructionSfxKey }
+> = {
+  crt: { hit: "plasticHit", break: "metalBreakElectric" },
+  desklamp: { hit: "metalHit", break: "metalBreakElectric" },
+  leftspeaker: { hit: "plasticHit", break: "plasticBreak" },
+  rightspeaker: { hit: "plasticHit", break: "plasticBreak" },
+  keyboard: { hit: "plasticHit", break: "plasticBreak" },
+  mouse: { hit: "plasticHit", break: "plasticBreak" },
+  desk: { hit: "woodHit", break: "woodBreak" },
+  shelf: { hit: "woodHit", break: "woodBreak" },
+  whiteboard: { hit: "plasticHit", break: "plasticBreak" },
+  fan: { hit: "metalHit", break: "metalBreakElectric" },
+  garbagecan: { hit: "metalHit", break: "metalBreak" },
+  messycables: { hit: "plasticHit", break: "metalBreakElectric" },
+  guitar: { hit: "plasticHit", break: "plasticBreak" },
+  dimensionpc: { hit: "plasticHit", break: "metalBreakElectric" },
+};
+
+interface ActiveSfxHandle {
+  stop: () => void;
+}
+
 function createInitialStages(): StagesMap {
   return {
     desk: 0,
@@ -158,28 +256,6 @@ function createInitialHitCounts(): HitCountsMap {
     guitar: 0,
     garbagecan: 0,
   };
-}
-
-type MaterialKind = "wood" | "glass" | "ceramic" | "metal" | "plastic";
-
-function getMaterialForId(id: DestructibleId): MaterialKind {
-  switch (id) {
-    case "desk":
-    case "shelf":
-    case "whiteboard":
-      return "wood";
-    case "crt":
-    case "desklamp":
-      return "glass";
-    case "mugs":
-      return "ceramic";
-    case "garbagecan":
-    case "fan":
-    case "dimensionpc":
-      return "metal";
-    default:
-      return "plastic";
-  }
 }
 
 export interface RepairPromptAnchor {
@@ -280,6 +356,22 @@ export function DestructionProvider({
   const popupTimersRef = useRef<number[]>([]);
   const repairTimersRef = useRef<number[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const sfxBuffersRef = useRef<Partial<Record<DestructionSfxKey, AudioBuffer>>>(
+    {}
+  );
+  const sfxLoadingRef = useRef<
+    Partial<Record<DestructionSfxKey, Promise<AudioBuffer | null>>>
+  >({});
+  const activeHitByObjectRef = useRef<
+    Partial<Record<DestructibleId, ActiveSfxHandle>>
+  >({});
+  const hitTokenByObjectRef = useRef<Partial<Record<DestructibleId, number>>>(
+    {}
+  );
+  const activeBreakHandlesRef = useRef<Set<ActiveSfxHandle>>(new Set());
+  const lastClipIndexRef = useRef<Partial<Record<DestructionSfxKey, number>>>(
+    {}
+  );
   const ceramicAudioRef = useRef<HTMLAudioElement | null>(null);
   const ceramicStopTimerRef = useRef<number | null>(null);
   const onRepairCompleteRef = useRef(onRepairComplete);
@@ -320,11 +412,22 @@ export function DestructionProvider({
     popupTimersRef.current = [];
   };
 
+  const stopAllDestructionSfx = useCallback(() => {
+    const activeHits = activeHitByObjectRef.current;
+    (Object.keys(activeHits) as DestructibleId[]).forEach((key) => {
+      activeHits[key]?.stop();
+      delete activeHits[key];
+    });
+    activeBreakHandlesRef.current.forEach((handle) => handle.stop());
+    activeBreakHandlesRef.current.clear();
+  }, []);
+
   useEffect(() => {
     return () => {
       clearSwingTimers();
       clearRepairTimers();
       clearPopupTimers();
+      stopAllDestructionSfx();
       if (ceramicStopTimerRef.current !== null) {
         window.clearTimeout(ceramicStopTimerRef.current);
       }
@@ -335,15 +438,15 @@ export function DestructionProvider({
       }
       setSpeakerDamageLevel(0);
     };
-  }, []);
+  }, [stopAllDestructionSfx]);
 
-  const playImpactSfx = useCallback((id: DestructibleId, brokeStage: boolean) => {
+  const getOrCreateAudioContext = useCallback((): AudioContext | null => {
     try {
       const win = window as typeof globalThis & {
         webkitAudioContext?: typeof AudioContext;
       };
       const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) return null;
 
       let ctx = audioCtxRef.current;
       if (!ctx) {
@@ -353,73 +456,204 @@ export function DestructionProvider({
       if (ctx.state === "suspended") {
         void ctx.resume().catch(() => {});
       }
-
-      const now = ctx.currentTime;
-      const mat = getMaterialForId(id);
-
-      // Low hammer thud oscillator
-      const thud = ctx.createOscillator();
-      const thudGain = ctx.createGain();
-      const baseFreq =
-        mat === "metal"
-          ? 240
-          : mat === "glass"
-          ? 320
-          : mat === "ceramic"
-          ? 280
-          : mat === "wood"
-          ? 130
-          : 175;
-      thud.type = mat === "metal" ? "triangle" : "sine";
-      thud.frequency.setValueAtTime(baseFreq * (brokeStage ? 1.18 : 1), now);
-      thud.frequency.exponentialRampToValueAtTime(38, now + 0.14);
-
-      thudGain.gain.setValueAtTime(brokeStage ? 0.36 : 0.24, now);
-      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
-      thud.connect(thudGain);
-      thudGain.connect(ctx.destination);
-      thud.start(now);
-      thud.stop(now + 0.18);
-
-      // Short noise burst for crunch / crack texture
-      const dur = brokeStage ? 0.24 : 0.085;
-      const bufferLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
-      const buffer = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferLen; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferLen, 1.5);
-      }
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = mat === "glass" || mat === "ceramic" ? "highpass" : "bandpass";
-      filter.frequency.value =
-        mat === "glass"
-          ? 2600
-          : mat === "ceramic"
-          ? 2200
-          : mat === "metal"
-          ? 1650
-          : mat === "wood"
-          ? 650
-          : 1100;
-      filter.Q.value = mat === "metal" ? 2.4 : 1.0;
-
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(brokeStage ? 0.32 : 0.16, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-      noise.start(now);
+      return ctx;
     } catch {
-      // Ignore audio errors
+      return null;
     }
   }, []);
+
+  const ensureBufferLoaded = useCallback(
+    (key: DestructionSfxKey): Promise<AudioBuffer | null> => {
+      const cached = sfxBuffersRef.current[key];
+      if (cached) return Promise.resolve(cached);
+
+      const inflight = sfxLoadingRef.current[key];
+      if (inflight) return inflight;
+
+      const ctx = getOrCreateAudioContext();
+      if (!ctx) return Promise.resolve(null);
+
+      const promise = fetch(DESTRUCTION_SFX[key].src)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => (arr ? ctx.decodeAudioData(arr) : null))
+        .then((decoded) => {
+          if (decoded) {
+            sfxBuffersRef.current[key] = decoded;
+          }
+          delete sfxLoadingRef.current[key];
+          return decoded;
+        })
+        .catch(() => {
+          delete sfxLoadingRef.current[key];
+          return null;
+        });
+
+      sfxLoadingRef.current[key] = promise;
+      return promise;
+    },
+    [getOrCreateAudioContext]
+  );
+
+  const preloadDestructionSfx = useCallback(() => {
+    for (const key of DESTRUCTION_SFX_KEYS) {
+      void ensureBufferLoaded(key);
+    }
+  }, [ensureBufferLoaded]);
+
+  const playTextureClip = useCallback(
+    (
+      key: DestructionSfxKey,
+      options: { interruptObjectId?: DestructibleId; hitToken?: number } = {}
+    ) => {
+      const { interruptObjectId, hitToken } = options;
+
+      const startWithBuffer = (buffer: AudioBuffer) => {
+        if (
+          interruptObjectId !== undefined &&
+          hitToken !== undefined &&
+          hitTokenByObjectRef.current[interruptObjectId] !== hitToken
+        ) {
+          return;
+        }
+
+        const ctx = getOrCreateAudioContext();
+        if (!ctx) return;
+
+        const config = DESTRUCTION_SFX[key];
+        let clipIdx = 0;
+        if (config.clips.length > 1) {
+          clipIdx = Math.floor(Math.random() * config.clips.length);
+          if (clipIdx === lastClipIndexRef.current[key]) {
+            clipIdx = (clipIdx + 1) % config.clips.length;
+          }
+          lastClipIndexRef.current[key] = clipIdx;
+        }
+        const clip = config.clips[clipIdx];
+        const safeStart = Math.min(clip.startSec, Math.max(0, buffer.duration - 0.05));
+        const safeDur = Math.max(
+          0.04,
+          Math.min(clip.durationSec, buffer.duration - safeStart)
+        );
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        const fadeOutDur = Math.min(0.015, safeDur * 0.25);
+        gain.gain.setValueAtTime(config.volume, now);
+        gain.gain.setValueAtTime(config.volume, Math.max(now, now + safeDur - fadeOutDur));
+        gain.gain.linearRampToValueAtTime(0.0001, now + safeDur);
+
+        source.connect(gain);
+        gain.connect(ctx.destination);
+
+        let stopped = false;
+        const handle: ActiveSfxHandle = {
+          stop: () => {
+            if (stopped) return;
+            stopped = true;
+            try {
+              source.stop();
+            } catch {
+              // Ignore if already ended
+            }
+          },
+        };
+
+        if (interruptObjectId !== undefined) {
+          activeHitByObjectRef.current[interruptObjectId]?.stop();
+          activeHitByObjectRef.current[interruptObjectId] = handle;
+          source.onended = () => {
+            stopped = true;
+            if (activeHitByObjectRef.current[interruptObjectId] === handle) {
+              delete activeHitByObjectRef.current[interruptObjectId];
+            }
+            source.disconnect();
+            gain.disconnect();
+          };
+        } else {
+          activeBreakHandlesRef.current.add(handle);
+          source.onended = () => {
+            stopped = true;
+            activeBreakHandlesRef.current.delete(handle);
+            source.disconnect();
+            gain.disconnect();
+          };
+        }
+
+        source.start(now, safeStart, safeDur);
+      };
+
+      const cached = sfxBuffersRef.current[key];
+      if (cached) {
+        startWithBuffer(cached);
+        return;
+      }
+
+      void ensureBufferLoaded(key).then((decoded) => {
+        if (decoded) {
+          startWithBuffer(decoded);
+        }
+      });
+    },
+    [ensureBufferLoaded, getOrCreateAudioContext]
+  );
+
+  const playCeramicImpactSfx = useCallback(
+    (brokeStage: boolean) => {
+      try {
+        const ctx = getOrCreateAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+
+        // Low hammer thud oscillator
+        const thud = ctx.createOscillator();
+        const thudGain = ctx.createGain();
+        thud.type = "sine";
+        thud.frequency.setValueAtTime(280 * (brokeStage ? 1.18 : 1), now);
+        thud.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+
+        thudGain.gain.setValueAtTime(brokeStage ? 0.36 : 0.24, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        thud.connect(thudGain);
+        thudGain.connect(ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.18);
+
+        // Short noise burst for ceramic crunch / crack texture
+        const dur = brokeStage ? 0.24 : 0.085;
+        const bufferLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buffer = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferLen, 1.5);
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 2200;
+        filter.Q.value = 1.0;
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(brokeStage ? 0.32 : 0.16, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+      } catch {
+        // Ignore audio errors
+      }
+    },
+    [getOrCreateAudioContext]
+  );
 
   const playCeramicShatterSfx = useCallback(() => {
     try {
@@ -472,6 +706,7 @@ export function DestructionProvider({
   const activateDestruction = useCallback(() => {
     if (!isHammerUnlocked || repairPhase !== "idle") return;
     preloadDeskCutouts();
+    preloadDestructionSfx();
 
     const nextStages = createInitialStages();
     let initialPoints = 0;
@@ -515,7 +750,7 @@ export function DestructionProvider({
     setRepairPromptAnchor(null);
     setSwingState(null);
     setIsActive(true);
-  }, [isHammerUnlocked, repairPhase]);
+  }, [isHammerUnlocked, repairPhase, preloadDestructionSfx]);
 
   const toggleRepairPrompt = useCallback(
     (anchor?: RepairPromptAnchor) => {
@@ -658,9 +893,34 @@ export function DestructionProvider({
         }
       }
 
-      playImpactSfx(id, brokeStage);
+      if (id === "mugs") {
+        playCeramicImpactSfx(brokeStage);
+      } else {
+        // Stop any active hit clip on this same object (never stops playing break sounds)
+        activeHitByObjectRef.current[id]?.stop();
+        delete activeHitByObjectRef.current[id];
+
+        const nextToken = (hitTokenByObjectRef.current[id] ?? 0) + 1;
+        hitTokenByObjectRef.current[id] = nextToken;
+
+        const mapping = DESTRUCTION_SFX_MAP[id];
+        if (brokeStage) {
+          playTextureClip(mapping.break, {});
+        } else {
+          playTextureClip(mapping.hit, {
+            interruptObjectId: id,
+            hitToken: nextToken,
+          });
+        }
+      }
     },
-    [isActive, repairPhase, playImpactSfx, playCeramicShatterSfx]
+    [
+      isActive,
+      repairPhase,
+      playCeramicImpactSfx,
+      playCeramicShatterSfx,
+      playTextureClip,
+    ]
   );
 
   const confirmRepair = useCallback(() => {
@@ -670,6 +930,7 @@ export function DestructionProvider({
     clearSwingTimers();
     clearRepairTimers();
     clearPopupTimers();
+    stopAllDestructionSfx();
     setSwingState(null);
     setScorePopups([]);
     setRepairPhase("fading-in");
@@ -697,7 +958,7 @@ export function DestructionProvider({
         setRepairPhase("idle");
       }, 1680),
     ];
-  }, [isActive, repairPhase]);
+  }, [isActive, repairPhase, stopAllDestructionSfx]);
 
   const value = useMemo<DestructionContextValue>(
     () => ({

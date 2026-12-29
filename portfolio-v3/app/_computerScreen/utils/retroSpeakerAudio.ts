@@ -6,8 +6,10 @@ interface RetroSpeakerGraph {
   damageGain: GainNode;
   dryGain: GainNode;
   wetGain: GainNode;
+  deskVolumeGain: GainNode;
   hissGain: GainNode;
   highpass: BiquadFilterNode;
+  midPeak: BiquadFilterNode;
   lowpassPre: BiquadFilterNode;
   lowpassPost: BiquadFilterNode;
   grainShaper: WaveShaperNode;
@@ -79,6 +81,8 @@ let graph: RetroSpeakerGraph | null = null;
 let lastEnabled = false;
 let lastAudioActive = false;
 let lastSpeakerDamageLevel: SpeakerDamageLevel = 0;
+let lastDeskGrain = 0;
+let lastDeskVolume = 0.5;
 const connectedSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const attachedElements = new Set<HTMLAudioElement>();
 const rawSfxBuffers = new Map<string, Promise<ArrayBuffer | null>>();
@@ -91,19 +95,52 @@ const getAudioContextConstructor = (): typeof AudioContext | null => {
   return win.AudioContext ?? win.webkitAudioContext ?? null;
 };
 
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+const deskVolumeToGain = (v: number): number => {
+  const c = clamp01(v);
+  if (c <= 0) return 0;
+  if (c <= 0.5) return Math.pow(c / 0.5, 1.6);
+  return 1 + ((c - 0.5) / 0.5) * 1.4;
+};
+
+const getDeskHissTarget = (enabled: boolean, audioActive: boolean): number => {
+  if (!enabled || !audioActive || lastSpeakerDamageLevel >= 4) return 0;
+  const preset = DAMAGE_PRESETS[lastSpeakerDamageLevel];
+  return HISS_LEVEL * (preset.hissMult + lastDeskGrain * 3.8);
+};
+
 const buildSpeakerGrainCurve = (
   samples = 2048,
-  drive = 2.4
+  drive = 2.4,
+  grainAmount = 0
 ): Float32Array<ArrayBuffer> => {
+  const g = clamp01(grainAmount);
   const curve = new Float32Array(new ArrayBuffer(samples * 4));
-  const levels = drive >= 12 ? 8 : drive >= 6 ? 16 : 32;
+  const baseLevels = drive >= 12 ? 8 : drive >= 6 ? 16 : 32;
+
+  if (g === 0) {
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / samples - 1;
+      // Soft small-cone overdrive mixed with 5-bit-like quantization grain
+      const driven = Math.tanh(x * drive);
+      const quantized = Math.round(driven * baseLevels) / baseLevels;
+      curve[i] = driven * 0.55 + quantized * 0.45;
+    }
+    return curve;
+  }
+
+  const effectiveDrive = drive * Math.pow(7.5, g);
+  const levels = Math.max(4, Math.round(baseLevels * Math.pow(0.14, g)));
+  const quantWeight = 0.45 + g * 0.4;
+  const drivenWeight = 1 - quantWeight;
+  const makeup = 1 / (1 + g * 0.22);
 
   for (let i = 0; i < samples; i++) {
     const x = (i * 2) / samples - 1;
-    // Soft small-cone overdrive mixed with 5-bit-like quantization grain
-    const driven = Math.tanh(x * drive);
-    const quantized = Math.round(driven * levels) / levels;
-    curve[i] = driven * 0.55 + quantized * 0.45;
+    const shaped = Math.tanh((x + g * 0.08 * Math.sin(x * 18)) * effectiveDrive);
+    const quantized = Math.round(shaped * levels) / levels;
+    curve[i] = (shaped * drivenWeight + quantized * quantWeight) * makeup;
   }
 
   return curve;
@@ -188,6 +225,10 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   const wetGain = ctx.createGain();
   wetGain.gain.value = lastEnabled ? WET_LEVEL : 0;
 
+  // Dedicated desk-only master volume gain (does NOT affect dry zoomed-in path)
+  const deskVolumeGain = ctx.createGain();
+  deskVolumeGain.gain.value = deskVolumeToGain(lastDeskVolume);
+
   // Center-forward spatial panner sitting directly in front of the listener on the desk
   const forwardPanner = ctx.createPanner();
   forwardPanner.panningModel = "HRTF";
@@ -209,6 +250,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
     forwardPanner.setPosition(0, 0, -1.6);
     forwardPanner.setOrientation(0, 0, 1);
   }
+  deskVolumeGain.connect(forwardPanner);
   forwardPanner.connect(ctx.destination);
 
   damageGain.connect(monoSum);
@@ -218,7 +260,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
   lowpassPre.connect(grainShaper);
   grainShaper.connect(lowpassPost);
   lowpassPost.connect(wetGain);
-  wetGain.connect(forwardPanner);
+  wetGain.connect(deskVolumeGain);
 
   // Path 3: Subtle desktop amp hiss & dust crackle while active & zoomed out
   const hissSource = createAmpHissSource(ctx);
@@ -232,7 +274,7 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
 
   hissSource.connect(hissBandpass);
   hissBandpass.connect(hissGain);
-  hissGain.connect(forwardPanner);
+  hissGain.connect(deskVolumeGain);
   hissSource.start();
 
   graph = {
@@ -241,13 +283,58 @@ const ensureGraph = (): RetroSpeakerGraph | null => {
     damageGain,
     dryGain,
     wetGain,
+    deskVolumeGain,
     hissGain,
     highpass,
+    midPeak,
     lowpassPre,
     lowpassPost,
     grainShaper,
   };
+  applyDeskToneAndVolume(graph, 0);
   return graph;
+};
+
+const applyDeskToneAndVolume = (
+  g: RetroSpeakerGraph,
+  rampSeconds: number
+): void => {
+  const preset = DAMAGE_PRESETS[lastSpeakerDamageLevel];
+  const now = g.ctx.currentTime;
+  const highpassTarget = preset.highpassHz + lastDeskGrain * 340;
+  const midPeakGainTarget = 6.5 + lastDeskGrain * 4.5;
+  const lowpassPreTarget =
+    lastDeskGrain === 0
+      ? preset.lowpassPreHz
+      : Math.min(5400, preset.lowpassPreHz + lastDeskGrain * 1200);
+  const lowpassPostTarget =
+    lastDeskGrain === 0
+      ? preset.lowpassPostHz
+      : Math.max(1200, preset.lowpassPostHz - lastDeskGrain * 1400);
+  const hissTarget = getDeskHissTarget(lastEnabled, lastAudioActive);
+  const volTarget = deskVolumeToGain(lastDeskVolume);
+
+  if (rampSeconds <= 0) {
+    g.highpass.frequency.setValueAtTime(highpassTarget, now);
+    g.midPeak.gain.setValueAtTime(midPeakGainTarget, now);
+    g.lowpassPre.frequency.setValueAtTime(lowpassPreTarget, now);
+    g.lowpassPost.frequency.setValueAtTime(lowpassPostTarget, now);
+    g.hissGain.gain.setValueAtTime(hissTarget, now);
+    g.deskVolumeGain.gain.setValueAtTime(volTarget, now);
+  } else {
+    rampParam(g.highpass.frequency, highpassTarget, now, rampSeconds);
+    rampParam(g.midPeak.gain, midPeakGainTarget, now, rampSeconds);
+    rampParam(g.lowpassPre.frequency, lowpassPreTarget, now, rampSeconds);
+    rampParam(g.lowpassPost.frequency, lowpassPostTarget, now, rampSeconds);
+    rampParam(g.hissGain.gain, hissTarget, now, rampSeconds);
+    rampParam(g.deskVolumeGain.gain, volTarget, now, rampSeconds);
+  }
+
+  g.grainShaper.curve = buildSpeakerGrainCurve(
+    2048,
+    preset.drive,
+    lastDeskGrain
+  );
 };
 
 const rampParam = (
@@ -330,15 +417,26 @@ export const setSpeakerDamageLevel = (level: SpeakerDamageLevel): void => {
   const now = graph.ctx.currentTime;
 
   rampParam(graph.damageGain.gain, preset.gain, now, 0.14);
-  rampParam(graph.highpass.frequency, preset.highpassHz, now, 0.14);
-  rampParam(graph.lowpassPre.frequency, preset.lowpassPreHz, now, 0.14);
-  rampParam(graph.lowpassPost.frequency, preset.lowpassPostHz, now, 0.14);
-  graph.grainShaper.curve = buildSpeakerGrainCurve(2048, preset.drive);
-
-  const hissTarget =
-    lastEnabled && lastAudioActive ? HISS_LEVEL * preset.hissMult : 0;
-  rampParam(graph.hissGain.gain, hissTarget, now, 0.14);
+  applyDeskToneAndVolume(graph, 0.14);
 };
+
+export const setDeskSpeakerGrain = (grain: number): void => {
+  lastDeskGrain = clamp01(grain);
+  if (!graph) return;
+  applyDeskToneAndVolume(graph, 0.04);
+};
+
+export const setDeskSpeakerVolume = (volume: number): void => {
+  lastDeskVolume = clamp01(volume);
+  if (!graph) return;
+  const now = graph.ctx.currentTime;
+  rampParam(graph.deskVolumeGain.gain, deskVolumeToGain(lastDeskVolume), now, 0.04);
+};
+
+export const getDeskSpeakerControls = (): { grain: number; volume: number } => ({
+  grain: lastDeskGrain,
+  volume: lastDeskVolume,
+});
 
 export const setRetroSpeakerState = ({
   enabled,
@@ -358,8 +456,7 @@ export const setRetroSpeakerState = ({
   }
 
   const now = graph.ctx.currentTime;
-  const preset = DAMAGE_PRESETS[lastSpeakerDamageLevel];
-  const hissTarget = enabled && audioActive ? HISS_LEVEL * preset.hissMult : 0;
+  const hissTarget = getDeskHissTarget(enabled, audioActive);
 
   if (enabled !== lastEnabled) {
     lastEnabled = enabled;

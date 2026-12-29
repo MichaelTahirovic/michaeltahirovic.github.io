@@ -470,6 +470,12 @@ function HomeContent({
     stages.crt < 2 &&
     (powerState === "on" || powerState === "turning-on");
   const canSmashCrt = isDestructionActive && isZoomedOut && !isUnderDesk;
+  const crtBezelLightingClass =
+    !isZoomedOut || isCrtLightOn
+      ? "brightness-100"
+      : effectiveLampOn
+      ? "brightness-[0.76]"
+      : "brightness-[0.30] contrast-[1.05]";
 
   return (
     <>
@@ -531,8 +537,8 @@ function HomeContent({
                 </div>
               </div>
               <div
-                className={`relative ${
-                  isZoomedOut ? "z-[50] pointer-events-none" : "z-[170]"
+                className={`relative z-[170] ${
+                  isZoomedOut ? "pointer-events-none" : ""
                 }`}
               >
                 <TransformComponent
@@ -594,6 +600,13 @@ function HomeContent({
 
                       <CrtDamageOverlay stage={stages.crt} />
 
+                      {isZoomedOut && !effectiveLampOn && !isCrtLightOn && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-[10002] bg-[#030610]/55"
+                        />
+                      )}
+
                       {canSmashCrt && (
                         <button
                           type="button"
@@ -622,7 +635,7 @@ function HomeContent({
                         alt="CRT Monitor"
                         draggable={false}
                         decoding="async"
-                        className="w-full h-full pointer-events-none select-none"
+                        className={`w-full h-full pointer-events-none select-none transition-[filter] duration-300 ${crtBezelLightingClass}`}
                       />
                       <button
                         type="button"

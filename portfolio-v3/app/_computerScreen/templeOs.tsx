@@ -42,7 +42,7 @@ import {
 } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 
 const BOOT_AUDIO_SRC =
-  "/soundEffects/47313572-startup-sound-variation-fast-315898.mp3";
+  "/soundEffects/dragon-studio-angel-choir-463220.mp3";
 const BOOT_AUDIO_VOLUME = 0.65;
 const BOOT_FADE_OUT_MS = 1400;
 

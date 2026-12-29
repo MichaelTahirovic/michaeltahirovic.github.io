@@ -209,9 +209,9 @@ export default function DeskWhiteboard() {
               How to make a<br/>bunch of money?? $$
             </div>
 
-            {/* Hidden text underneath the sticky note */}
+            {/* Hidden text underneath the sticky note for destruction mode*/}
             <div className="absolute top-[56%] left-[47%] -rotate-[2deg] font-handwriting text-[3.8cqw] font-medium text-[#374151]/85 pointer-events-none select-none">
-              put secret here
+              hammertime
             </div>
 
             {/* Taped photo of Teddy (upper-right) — click for 3D Preview */}

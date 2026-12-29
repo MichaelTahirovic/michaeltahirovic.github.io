@@ -45,6 +45,14 @@ export default function StarWarsPoster() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.55)_0%,rgba(235,229,215,0.28)_62%,rgba(208,200,183,0.4)_100%)]"
           />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4">
+            <div className="text-[2cqw] font-handwriting font-medium font-italic text-[#374151]/85">
+              A poster of Star Wars: The Empire Strikes Back.
+            </div>
+            <div className="text-[1.5cqw] font-handwriting font-small text-[#374151]/85">
+              My favorite movie of all time. If you ever want to talk about anything Star Wars, then I'm your guy.
+            </div>
+          </div>
         </div>
       ),
     });

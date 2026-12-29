@@ -45,6 +45,17 @@ export default function FalloutPoster() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.55)_0%,rgba(235,229,215,0.28)_62%,rgba(208,200,183,0.4)_100%)]"
           />
+           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4">
+            <div className="text-[2cqw] font-handwriting font-medium font-italic text-[#374151]/85">
+              Fallout
+            </div>
+            <div className="text-[1.5cqw] font-handwriting font-small text-[#374151]/85">
+              A game set in a post-apocalyptic world with seemingly endless choices to decide the future of the new world. It's a super cool game I love with so many little details, and a retro-futuristic aesthetic that adds such a unique flavour to the game. It's one of the games that inspired me to take up game design. 
+            </div>
+            <div className="text-[1cqw] font-handwriting font-small text-[#374151]/85">
+              adamball
+            </div>
+          </div>
         </div>
       ),
     });

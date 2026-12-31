@@ -92,15 +92,20 @@ function Preview3DModal({
     h: typeof window !== "undefined" ? window.innerHeight : 720,
   }));
 
-  const fitScale = Math.min(
-    1,
-    (viewport.w * 0.72) / item.width,
-    (viewport.h * 0.68) / item.height
+  const maxRenderW = viewport.w * 0.8;
+  const maxRenderH = Math.min(viewport.h * 0.76, Math.max(200, viewport.h - 170));
+  const fitScale = Math.max(
+    0.2,
+    Math.min(maxRenderW / item.width, maxRenderH / item.height)
   );
   const renderW = item.width * fitScale;
   const renderH = item.height * fitScale;
-  const depth = Math.max(2, item.depth ?? 4);
+  const depth = Math.max(2, (item.depth ?? 4) * fitScale);
   const hd = depth / 2;
+  const perspectivePx = Math.max(
+    1100,
+    Math.round(Math.max(renderW, renderH) * 2.4)
+  );
   const edgeColor = item.edgeColor ?? "#e6e1d6";
 
   const applyRotation = useCallback(() => {
@@ -139,7 +144,7 @@ function Preview3DModal({
     const r = item.originRect;
     const dx = r.left + r.width / 2 - viewport.w / 2;
     const dy = r.top + r.height / 2 - viewport.h / 2;
-    const s = clamp(Math.min(r.width / renderW, r.height / renderH), 0.12, 1);
+    const s = clamp(Math.min(r.width / renderW, r.height / renderH), 0.06, 1);
     return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px) scale(${s.toFixed(3)})`;
   }, [entered, item.originRect, renderW, renderH, viewport.w, viewport.h]);
 
@@ -300,7 +305,7 @@ function Preview3DModal({
       {/* Entrance & responsive perspective stage */}
       <div
         style={{
-          perspective: "1100px",
+          perspective: `${perspectivePx}px`,
           transform: entranceTransform,
           transition: "transform 380ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
@@ -320,13 +325,18 @@ function Preview3DModal({
           {/* Front face */}
           <div
             style={{
-              transform: `translateZ(${hd}px)`,
+              transform: `translateZ(${hd.toFixed(2)}px)`,
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
             }}
             className="absolute inset-0 overflow-hidden"
           >
-            {item.front}
+            <div
+              style={{ containerType: "inline-size" }}
+              className="relative w-full h-full"
+            >
+              {item.front}
+            </div>
             <div
               ref={sheenRef}
               aria-hidden="true"
@@ -337,24 +347,29 @@ function Preview3DModal({
           {/* Back face */}
           <div
             style={{
-              transform: `rotateY(180deg) translateZ(${hd}px)`,
+              transform: `rotateY(180deg) translateZ(${hd.toFixed(2)}px)`,
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
             }}
             className="absolute inset-0 overflow-hidden"
           >
-            {item.back}
+            <div
+              style={{ containerType: "inline-size" }}
+              className="relative w-full h-full"
+            >
+              {item.back}
+            </div>
           </div>
 
           {/* Right edge */}
           <div
             aria-hidden="true"
             style={{
-              width: `${depth}px`,
+              width: `${depth.toFixed(2)}px`,
               height: `${renderH.toFixed(1)}px`,
               left: "50%",
               top: "0",
-              marginLeft: `${-hd}px`,
+              marginLeft: `${(-hd).toFixed(2)}px`,
               backgroundColor: edgeColor,
               transform: `rotateY(90deg) translateZ(${(renderW / 2).toFixed(2)}px)`,
             }}
@@ -367,11 +382,11 @@ function Preview3DModal({
           <div
             aria-hidden="true"
             style={{
-              width: `${depth}px`,
+              width: `${depth.toFixed(2)}px`,
               height: `${renderH.toFixed(1)}px`,
               left: "50%",
               top: "0",
-              marginLeft: `${-hd}px`,
+              marginLeft: `${(-hd).toFixed(2)}px`,
               backgroundColor: edgeColor,
               transform: `rotateY(-90deg) translateZ(${(renderW / 2).toFixed(2)}px)`,
             }}
@@ -385,10 +400,10 @@ function Preview3DModal({
             aria-hidden="true"
             style={{
               width: `${renderW.toFixed(1)}px`,
-              height: `${depth}px`,
+              height: `${depth.toFixed(2)}px`,
               left: "0",
               top: "50%",
-              marginTop: `${-hd}px`,
+              marginTop: `${(-hd).toFixed(2)}px`,
               backgroundColor: edgeColor,
               transform: `rotateX(90deg) translateZ(${(renderH / 2).toFixed(2)}px)`,
             }}
@@ -402,10 +417,10 @@ function Preview3DModal({
             aria-hidden="true"
             style={{
               width: `${renderW.toFixed(1)}px`,
-              height: `${depth}px`,
+              height: `${depth.toFixed(2)}px`,
               left: "0",
               top: "50%",
-              marginTop: `${-hd}px`,
+              marginTop: `${(-hd).toFixed(2)}px`,
               backgroundColor: edgeColor,
               transform: `rotateX(-90deg) translateZ(${(renderH / 2).toFixed(2)}px)`,
             }}
@@ -417,7 +432,7 @@ function Preview3DModal({
       </div>
 
       {/* Bottom control bar */}
-      <div className="fixed bottom-6 inset-x-0 z-[420] flex flex-col items-center gap-2 pointer-events-none">
+      <div className="fixed bottom-[clamp(12px,2vh,28px)] inset-x-0 z-[420] flex flex-col items-center gap-2 pointer-events-none">
         <button
           type="button"
           onClick={handleFlip}

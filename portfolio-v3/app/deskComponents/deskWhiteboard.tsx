@@ -139,7 +139,7 @@ export default function DeskWhiteboard() {
         height: rect.height,
       },
       front: (
-        <div className="relative w-full h-full bg-[#f8f6f1] p-3.5 border border-black/10 shadow-[0_24px_55px_rgba(0,0,0,0.55)]">
+        <div className="relative w-full h-full bg-[#f8f6f1] p-[4.1cqw] border border-black/10 shadow-[0_24px_55px_rgba(0,0,0,0.55)]">
           <div className="relative w-full h-full overflow-hidden">
             <img
               src="/media/desk/teddy.jpg"
@@ -153,7 +153,7 @@ export default function DeskWhiteboard() {
       ),
       back: (
         <div
-          className="relative flex flex-col items-center justify-center w-full h-full border border-black/10 bg-[#f1ede4] p-8 shadow-[0_24px_55px_rgba(0,0,0,0.55)]"
+          className="relative flex flex-col items-center justify-center w-full h-full border border-black/10 bg-[#f1ede4] p-[9.4cqw] shadow-[0_24px_55px_rgba(0,0,0,0.55)]"
           style={{
             backgroundImage:
               "radial-gradient(ellipse at center, rgba(255,255,255,0.45) 0%, rgba(210,198,175,0.22) 100%)",
@@ -161,16 +161,16 @@ export default function DeskWhiteboard() {
         >
           <span
             aria-hidden="true"
-            className="absolute top-6 inset-x-0 text-center text-[10px] tracking-[0.28em] uppercase text-neutral-500/30 font-mono"
+            className="absolute top-[7cqw] inset-x-0 text-center text-[2.95cqw] tracking-[0.28em] uppercase text-neutral-500/30 font-mono"
           >
             Photo Paper
           </span>
-          <p className="font-handwriting text-[30px] leading-tight text-center text-[#1e293b]/90 -rotate-[2.5deg]">
+          <p className="font-handwriting text-[8.8cqw] leading-tight text-center text-[#1e293b]/90 -rotate-[2.5deg]">
             My goodest boy, Teddy
           </p>
           <span
             aria-hidden="true"
-            className="absolute bottom-6 inset-x-0 text-center text-[10px] tracking-[0.28em] uppercase text-neutral-500/30 font-mono"
+            className="absolute bottom-[7cqw] inset-x-0 text-center text-[2.95cqw] tracking-[0.28em] uppercase text-neutral-500/30 font-mono"
           >
             Photo Paper
           </span>

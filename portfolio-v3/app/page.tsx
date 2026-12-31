@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import { triggerMichaelAiEvent } from "./_computerScreen/utils/michaelAiStore";
 import OsScreen from "./_computerScreen/osScreen";
 import IpodMobile from "./_mobileIpod/ipodMobile";
+import ShareEnvelopeOverlay from "./_shareLink/shareEnvelopeOverlay";
+import { parseShareEnvelopeFromSearch } from "./_shareLink/shareLink";
 import CrtDamageOverlay from "./deskComponents/crtDamageOverlay";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
 import DeskPanToggle from "./deskComponents/deskPanToggle";
@@ -55,6 +57,19 @@ function getIsMobileSnapshot(): boolean {
 
 function getIsMobileServerSnapshot(): boolean | null {
   return null;
+}
+
+function subscribeUrlSearch(callback: () => void): () => void {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getUrlSearchSnapshot(): string {
+  return window.location.search;
+}
+
+function getUrlSearchServerSnapshot(): string {
+  return "";
 }
 
 // Generates a radial barrel-distortion displacement map for the SVG CRT filter
@@ -174,20 +189,53 @@ export default function Home() {
     getIsMobileSnapshot,
     getIsMobileServerSnapshot
   );
+  const urlSearch = useSyncExternalStore(
+    subscribeUrlSearch,
+    getUrlSearchSnapshot,
+    getUrlSearchServerSnapshot
+  );
+  const sharePayload = useMemo(
+    () => parseShareEnvelopeFromSearch(urlSearch),
+    [urlSearch]
+  );
+  const [envelopeDismissed, setEnvelopeDismissed] = useState(false);
   const [isZoomedOut, setIsZoomedOut] = useState(false);
+
+  const activeSharePayload = !envelopeDismissed ? sharePayload : null;
+  const isEnvelopeOpen = activeSharePayload !== null;
 
   if (isMobile === null) {
     return <div className="w-screen h-[100dvh] bg-[#050608]" />;
   }
 
   if (isMobile) {
-    return <IpodMobile />;
+    return (
+      <>
+        <IpodMobile holdStartup={isEnvelopeOpen} />
+        {activeSharePayload && (
+          <ShareEnvelopeOverlay
+            payload={activeSharePayload}
+            onClose={() => setEnvelopeDismissed(true)}
+          />
+        )}
+      </>
+    );
   }
 
   return (
     <DestructionProvider isZoomedOut={isZoomedOut}>
-      <HomeContent isZoomedOut={isZoomedOut} setIsZoomedOut={setIsZoomedOut} />
+      <HomeContent
+        isZoomedOut={isZoomedOut}
+        setIsZoomedOut={setIsZoomedOut}
+        holdStartup={isEnvelopeOpen}
+      />
       <DestructionOverlay />
+      {activeSharePayload && (
+        <ShareEnvelopeOverlay
+          payload={activeSharePayload}
+          onClose={() => setEnvelopeDismissed(true)}
+        />
+      )}
     </DestructionProvider>
   );
 }
@@ -195,9 +243,11 @@ export default function Home() {
 function HomeContent({
   isZoomedOut,
   setIsZoomedOut,
+  holdStartup = false,
 }: {
   isZoomedOut: boolean;
   setIsZoomedOut: React.Dispatch<React.SetStateAction<boolean>>;
+  holdStartup?: boolean;
 }) {
   const {
     isActive: isDestructionActive,
@@ -613,6 +663,7 @@ function HomeContent({
                           bootCycle={bootCycle}
                           isPoweredOff={isMonitorOff}
                           isInteractionDisabled={isDestructionActive}
+                          holdStartup={holdStartup}
                           onBeforeNavigate={stopRoomAmbient}
                           onZoomedCursorMove={(offsetX, offsetY) =>
                             deskRef.current?.onZoomedCursorMove(offsetX, offsetY)

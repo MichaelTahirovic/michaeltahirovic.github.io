@@ -957,3 +957,53 @@ body {
 .temple-os-root .rounded-xl {
   border-radius: 0 !important;
 }
+
+/* ================= SHARE ENVELOPE ANIMATIONS ================= */
+@keyframes shareEnvelopeEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.86) rotate(-4deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.02) rotate(0.8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes shareEnvelopeOpenIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-1.4%, 20px, 0) scale(0.91);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-1.4%, 0, 0) scale(1);
+  }
+}
+
+@keyframes shareEnvelopeLetterIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -44%) rotate(13.3deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(13.3deg) scale(1);
+  }
+}
+
+.share-envelope-enter {
+  animation: shareEnvelopeEnter 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.share-envelope-open-in {
+  animation: shareEnvelopeOpenIn 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.share-envelope-letter-in {
+  animation: shareEnvelopeLetterIn 520ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}

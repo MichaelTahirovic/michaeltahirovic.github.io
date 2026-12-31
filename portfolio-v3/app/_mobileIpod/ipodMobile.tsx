@@ -28,6 +28,7 @@ import IpodAboutView, { type IpodSocialPlatform } from "./ipodAboutView";
 import IpodEducationView from "./ipodEducationView";
 import IpodEmploymentView from "./ipodEmploymentView";
 import IpodProjectsView from "./ipodProjectsView";
+import IpodShareView from "./ipodShareView";
 import IpodSocialsView from "./ipodSocialsView";
 import {
   AlbumVinylDisc,
@@ -68,6 +69,7 @@ type ScreenId =
   | "education"
   | "music"
   | "now-playing"
+  | "share"
   | "socials"
   | "social-instagram"
   | "social-linkedin"
@@ -103,6 +105,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   education: "Education",
   music: "Music",
   "now-playing": "Now Playing",
+  share: "Share Link",
   socials: "Socials",
   "social-instagram": "Instagram",
   "social-linkedin": "LinkedIn",
@@ -166,8 +169,10 @@ function playWheelTick(ctxRef: { current: AudioContext | null }) {
 
 export default function IpodMobile({
   onBeforeNavigate,
+  holdStartup = false,
 }: {
   onBeforeNavigate?: () => void;
+  holdStartup?: boolean;
 }) {
   const router = useRouter();
   const isHiddenMusicUnlocked = useHiddenMusicUnlocked();
@@ -356,7 +361,7 @@ export default function IpodMobile({
 
   // Post-boot startup sequence: iPod WelcomeSheet on first session visit, then ambient music
   useEffect(() => {
-    if (isBooting || didStartStartupRef.current) return;
+    if (holdStartup || isBooting || didStartStartupRef.current) return;
     if (welcomeStage === "showing" || welcomeStage === "fading-out") return;
 
     let seenInSession = false;
@@ -382,7 +387,7 @@ export default function IpodMobile({
     }, 650);
 
     return () => window.clearTimeout(promptTimer);
-  }, [isBooting, welcomeStage, attemptAudioPlay]);
+  }, [holdStartup, isBooting, welcomeStage, attemptAudioPlay]);
 
   const markWelcomeSeen = () => {
     try {
@@ -561,6 +566,7 @@ export default function IpodMobile({
           action: { type: "screen", screen: "now-playing" },
         },
         { id: "socials", label: "Socials", action: { type: "screen", screen: "socials" } },
+        { id: "share", label: "Share Link", action: { type: "screen", screen: "share" } },
         {
           id: "professional",
           label: "Professional",
@@ -661,7 +667,9 @@ export default function IpodMobile({
 
   const moveSelection = useCallback(
     (delta: number) => {
-      if (isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") return;
+      if (holdStartup || isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") {
+        return;
+      }
 
       if (MENU_SCREENS.has(currentScreen)) {
         const count = currentMenuItems.length;
@@ -690,7 +698,7 @@ export default function IpodMobile({
         scroller.scrollBy({ top: delta * 64, behavior: "auto" });
       }
     },
-    [isBooting, welcomeStage, currentScreen, currentMenuItems.length, seekBySeconds]
+    [holdStartup, isBooting, welcomeStage, currentScreen, currentMenuItems.length, seekBySeconds]
   );
 
   const handleDefaultCenterSelect = useCallback(() => {
@@ -775,7 +783,12 @@ export default function IpodMobile({
   // Keyboard support (Arrow keys + Enter for Konami code + navigation)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") {
+      if (
+        holdStartup ||
+        isBooting ||
+        welcomeStage === "showing" ||
+        welcomeStage === "fading-out"
+      ) {
         return;
       }
       const target = e.target as HTMLElement | null;
@@ -845,6 +858,7 @@ export default function IpodMobile({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    holdStartup,
     isBooting,
     welcomeStage,
     isHiddenMusicUnlocked,
@@ -929,7 +943,9 @@ export default function IpodMobile({
 
   const runWheelZoneButton = (codeInput: CodeInput, fallbackAction: () => void) => {
     if (didScrubWheelRef.current) return;
-    if (isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") return;
+    if (holdStartup || isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") {
+      return;
+    }
     playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
     handleMusicWheelCodeInput(codeInput, fallbackAction);
   };
@@ -1285,6 +1301,7 @@ export default function IpodMobile({
                   {currentScreen === "projects" && <IpodProjectsView />}
                   {currentScreen === "employment" && <IpodEmploymentView />}
                   {currentScreen === "education" && <IpodEducationView />}
+                  {currentScreen === "share" && <IpodShareView />}
                 </div>
               )}
 
@@ -1306,10 +1323,12 @@ export default function IpodMobile({
                 />
               )}
 
-              <BootScreen
-                onBootActiveChange={setIsBooting}
-                hideGlobalCursor={false}
-              />
+              {!holdStartup && (
+                <BootScreen
+                  onBootActiveChange={setIsBooting}
+                  hideGlobalCursor={false}
+                />
+              )}
             </div>
           </div>
         </div>

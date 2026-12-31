@@ -591,6 +591,7 @@ export default function OsScreen({
   bootCycle = 0,
   isPoweredOff = false,
   isInteractionDisabled = false,
+  holdStartup = false,
   onBeforeNavigate,
   onZoomedCursorMove,
 }: {
@@ -600,6 +601,7 @@ export default function OsScreen({
   bootCycle?: number;
   isPoweredOff?: boolean;
   isInteractionDisabled?: boolean;
+  holdStartup?: boolean;
   onBeforeNavigate?: () => void;
   onZoomedCursorMove?: (offsetX: number, offsetY: number) => void;
 }) {
@@ -1070,7 +1072,7 @@ export default function OsScreen({
   openTabWindowRef.current = openTabWindow;
 
   useEffect(() => {
-    if (isBooting || isPoweredOff || didAutoOpenAboutRef.current) return;
+    if (holdStartup || isBooting || isPoweredOff || didAutoOpenAboutRef.current) return;
     if (welcomeStage === "showing" || welcomeStage === "fading-out") return;
 
     let seenInSession = false;
@@ -1102,7 +1104,7 @@ export default function OsScreen({
     }, 750);
 
       return () => window.clearTimeout(promptTimer);
-  }, [isBooting, isPoweredOff, welcomeStage]);
+  }, [holdStartup, isBooting, isPoweredOff, welcomeStage]);
 
   const markWelcomeSeen = () => {
     try {
@@ -1430,7 +1432,7 @@ export default function OsScreen({
       onMouseEnter={updateCursorPosition}
       onMouseLeave={hideCursor}
       className={`${
-        isPoweredOff || isInteractionDisabled ? "" : "os-custom-cursor "
+        isPoweredOff || isInteractionDisabled || holdStartup ? "" : "os-custom-cursor "
       }${
         isTempleMode
           ? "temple-os-root bg-[#efefef]"
@@ -1919,7 +1921,7 @@ export default function OsScreen({
                     <RecordPlayerPage
                       isOpen={Boolean(openTabs["tab-6"])}
                       isPoweredOff={isPoweredOff}
-                      isBooting={isBooting}
+                      isBooting={isBooting || holdStartup}
                       isZoomedOut={isZoomedOut}
                       isMaximized={Boolean(maximizedTabs["tab-6"])}
                       isHiddenMusicUnlocked={isHiddenMusicUnlocked}
@@ -2185,7 +2187,7 @@ export default function OsScreen({
                 })}
               </ReactGridLayout>
               <ScamPopups
-                isActive={!isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
+                isActive={!holdStartup && !isBooting && !isPoweredOff && welcomeStage === "done" && !scamsDisabled}
                 isPaused={
                   isInteractionDisabled ||
                   isGuitarGameActive ||
@@ -2268,6 +2270,7 @@ export default function OsScreen({
         </>
       )}
       {!isPoweredOff &&
+        !holdStartup &&
         (bootMode === "temple" ? (
           <TempleBootScreen
             key={`${bootCycle}-${localBootCycle}-temple`}
@@ -2316,7 +2319,7 @@ export default function OsScreen({
         )}
       </div>
       <MichaelAi
-        isVisible={!isBooting && !isPoweredOff && welcomeStage === "done"}
+        isVisible={!holdStartup && !isBooting && !isPoweredOff && welcomeStage === "done"}
         isInteractionDisabled={isInteractionDisabled}
         isChatOpen={Boolean(openTabs["tab-11"]) && !minimizedTabs["tab-11"]}
         isTempleMode={isTempleMode}

@@ -175,7 +175,7 @@ export function IpodWelcomeSheet({
           }}
         >
           <span className="text-[11px] font-bold text-[#18181b] tracking-tight">
-            Michael Tahirovic's Portfolio
+            Michael Tahirovic&apos;s Portfolio
           </span>
         </div>
 

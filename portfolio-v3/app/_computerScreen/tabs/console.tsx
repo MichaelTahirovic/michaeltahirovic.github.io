@@ -8,6 +8,10 @@ import {
   type FileExplorerEntry,
 } from "@/app/_computerScreen/tabs/fileExplorer";
 import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
+import {
+  buildShareLink,
+  parseConsoleShareArgs,
+} from "@/app/_shareLink/shareLink";
 import { useDestruction } from "@/app/deskComponents/destructionMode";
 
 interface ConsoleProps {
@@ -32,12 +36,13 @@ interface ConsoleProps {
   onExitTempleMode?: () => void;
 }
 
-type LineKind = "system" | "command" | "output" | "success" | "info" | "error";
+type LineKind = "system" | "command" | "output" | "success" | "info" | "error" | "link";
 
 interface TerminalLine {
   id: number;
   kind: LineKind;
   text: string;
+  copyValue?: string;
 }
 
 interface AppEntry {
@@ -197,6 +202,7 @@ const COMMAND_NAMES = [
   "neofetch",
   "ver",
   "scams",
+  "share",
   "exit",
 ] as const;
 
@@ -245,6 +251,7 @@ const LINE_STYLE: Record<LineKind, string> = {
   success: "text-[#4ade80]",
   info: "text-[#facc15]",
   error: "text-[#f87171]",
+  link: "text-[#38bdf8] underline decoration-[#38bdf8]/70 hover:text-[#7dd3fc] cursor-pointer text-left break-all",
 };
 
 const TEMPLE_LINE_STYLE: Record<LineKind, string> = {
@@ -254,6 +261,7 @@ const TEMPLE_LINE_STYLE: Record<LineKind, string> = {
   success: "text-[#008800] font-bold",
   info: "text-[#aa5500] font-bold",
   error: "text-[#aa0000] font-bold",
+  link: "text-[#0000aa] underline hover:text-[#0000ff] cursor-pointer text-left break-all",
 };
 
 export default function ConsolePage({
@@ -293,9 +301,71 @@ export default function ConsolePage({
   const [input, setInput] = useState("");
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
+  const [copiedLineId, setCopiedLineId] = useState<number | null>(null);
 
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleCopyLine = (lineId: number, value: string) => {
+    const finish = () => {
+      setCopiedLineId(lineId);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedLineId(null);
+      }, 1800);
+    };
+
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(value)
+        .then(finish)
+        .catch(() => {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = value;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            finish();
+          } catch {
+            // Ignore copy errors
+          }
+        });
+      return;
+    }
+
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      finish();
+    } catch {
+      // Ignore copy errors
+    }
+  };
 
   const currentDir = dirStack[dirStack.length - 1] ?? null;
   const activeRootEntry =
@@ -480,6 +550,32 @@ export default function ConsolePage({
       return;
     }
 
+    if (verb === "share") {
+      const parsed = parseConsoleShareArgs(rest);
+      if (!parsed.ok) {
+        appendLines([
+          echoEntry,
+          ...parsed.errorLines.map((text) => ({ kind: "error" as const, text })),
+        ]);
+        return;
+      }
+
+      const url = buildShareLink(window.location.origin, parsed.payload);
+      appendLines([
+        echoEntry,
+        {
+          kind: "success",
+          text: "Custom share link generated (click link to copy):",
+        },
+        {
+          kind: "link",
+          text: url,
+          copyValue: url,
+        },
+      ]);
+      return;
+    }
+
     if (verb === "scams") {
       const arg = normalizeToken(rest);
       if (!arg) {
@@ -574,6 +670,7 @@ export default function ConsolePage({
             : "  neofetch / ver    Display MTOS system specs",
         },
         { kind: "output", text: "  scams <state>     Enable or disable scam popups (enabled/disabled)" },
+        { kind: "output", text: "  share [name] [loc] Generate a custom envelope share link ([custom] optional)" },
         { kind: "output", text: "  exit              Close Console window" },
         { kind: "output", text: "" },
         { kind: "info", text: "Tip: Type 'cd Recycle Bin' to explore files, or type any app/file name directly." },
@@ -965,8 +1062,34 @@ export default function ConsolePage({
     >
       <div className="space-y-0.5 whitespace-pre-wrap break-words">
         {lines.map((line) => (
-          <div key={line.id} className={`min-h-[1.25em] ${activeLineStyle[line.kind]}`}>
-            {line.text}
+          <div key={line.id} className={`min-h-[1.25em] ${line.copyValue ? "" : activeLineStyle[line.kind]}`}>
+            {line.copyValue ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCopyLine(line.id, line.copyValue!);
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+                title="Click to copy link"
+                className={`inline-flex flex-wrap items-center gap-2 bg-transparent border-0 p-0 font-mono text-xs sm:text-[13px] ${activeLineStyle[line.kind]}`}
+              >
+                <span className="break-all text-left">{line.text}</span>
+                {copiedLineId === line.id && (
+                  <span
+                    className={`no-underline shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      isTempleMode
+                        ? "bg-[#008800] text-white"
+                        : "bg-[#4ade80] text-[#052e16]"
+                    }`}
+                  >
+                    [Copied!]
+                  </span>
+                )}
+              </button>
+            ) : (
+              line.text
+            )}
           </div>
         ))}
       </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Tab from "./components/tab";
 import BootScreen from "./components/bootScreen";
 import WelcomePopup from "./components/welcomePopup";
+import MichaelAi from "./components/michaelAi";
 import ScamPopups from "./components/scamPopups";
 import TreeSquirrelEasterEgg from "./components/treeSquirrelEasterEgg";
 import TvSnow, { type TvSnowPhase } from "./components/tvSnow";
@@ -30,6 +31,7 @@ import RecordPlayerPage, {
 } from "@/app/_computerScreen/tabs/recordPlayer";
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
+import MichaelAiChat from "@/app/_computerScreen/tabs/michaelAiChat";
 import FileExplorer, {
   getGamesDirectory,
   RECYCLE_BIN_DIRECTORY,
@@ -43,6 +45,10 @@ import {
   unlockHiddenMusic,
   useHiddenMusicUnlocked,
 } from "@/app/_computerScreen/utils/hiddenMusicStore";
+import {
+  triggerMichaelAiEvent,
+  type MichaelAiEventName,
+} from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   playRetroUiSound,
   preloadRetroUiSound,
@@ -314,6 +320,10 @@ const buildDefaultAppLayout = (maxCols: number, maxRows: number): Layout => {
   const cols = Math.max(1, maxCols);
   const rows = Math.max(1, maxRows);
   const occupied = new Set<string>();
+  // Reserve the bottom-right cell for MichaelAi so icons never overlap him
+  if (cols > 1 || rows > 1) {
+    occupied.add(`${cols - 1},${rows - 1}`);
+  }
 
   return APP_IDS.map((id) => {
     const placement = APP_ICON_POSITIONS[id];
@@ -372,6 +382,10 @@ const clampIconsToGrid = (layout: Layout, maxCols: number, maxRows: number): Lay
   const cols = Math.max(1, maxCols);
   const rows = Math.max(1, maxRows);
   const occupied = new Set<string>();
+  // Reserve the bottom-right cell for MichaelAi
+  if (cols > 1 || rows > 1) {
+    occupied.add(`${cols - 1},${rows - 1}`);
+  }
 
   return layout.map((item) => {
     let x = Math.min(Math.max(0, item.x), cols - 1);
@@ -405,6 +419,11 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
   "tab-8": { title: "Recycle Bin", icon: "/media/osScreen/recyclebinicon.png" },
   "tab-9": { title: "Reviews", icon: "/media/osScreen/reviewsicon.png" },
   "tab-10": { title: "Games", icon: "/media/osScreen/folderIcon.png" },
+  "tab-11": {
+    title: "MichaelAi Chat",
+    icon: "/media/osScreen/michaelfacetmp.png",
+    isRoundBadge: true,
+  },
   ...Object.fromEntries(
     OS_GAMES.map((game) => [game.tabId, { title: game.title, icon: game.icon }])
   ),
@@ -434,6 +453,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-8", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
   { i: "tab-9", x: 14, y: 2, w: 38, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-10", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
+  { i: "tab-11", x: 20, y: 2, w: 32, h: 17, minW: 18, minH: 11, isBounded: true },
   ...OS_GAMES.map((game) => ({
     i: game.tabId,
     x: 8,
@@ -687,6 +707,7 @@ export default function OsScreen({
         setBootMode("temple");
         setIsBooting(true);
         setLocalBootCycle((prev) => prev + 1);
+        triggerMichaelAiEvent("secret-temple-enter");
       }, 1100),
       window.setTimeout(() => {
         setTvSnowPhase("out");
@@ -703,6 +724,7 @@ export default function OsScreen({
     setIconGridResetVersion((v) => v + 1);
     setIsTempleMode(false);
     setBootMode("mtos");
+    triggerMichaelAiEvent("secret-temple-exit");
   }, []);
 
   const updateCursorPosition = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -792,8 +814,9 @@ export default function OsScreen({
   const fluidCols = Math.max(1, Math.floor(width / FLUID_STEP));
 
   // Responsive icon grid metrics (shrinks icon sizing & updates grid when screen is small)
+  // +1 slot reserved in bottom-right corner for MichaelAi
   const iconGrid = useMemo(
-    () => computeIconGridMetrics(width, containerHeight, APP_IDS.length),
+    () => computeIconGridMetrics(width, containerHeight, APP_IDS.length + 1),
     [width, containerHeight]
   );
 
@@ -812,10 +835,12 @@ export default function OsScreen({
     const keepIconsInScreen: LayoutConstraint = {
       name: "keepIconsInScreen",
       constrainPosition(_item, x, y) {
-        return {
-          x: Math.min(Math.max(0, x), maxX),
-          y: Math.min(Math.max(0, y), maxY),
-        };
+        let nx = Math.min(Math.max(0, x), maxX);
+        const ny = Math.min(Math.max(0, y), maxY);
+        if ((maxX > 0 || maxY > 0) && nx === maxX && ny === maxY) {
+          nx = Math.max(0, maxX - 1);
+        }
+        return { x: nx, y: ny };
       },
     };
 
@@ -879,6 +904,7 @@ export default function OsScreen({
     'tab-8': false,
     'tab-9': false,
     'tab-10': false,
+    'tab-11': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -895,6 +921,7 @@ export default function OsScreen({
     'tab-8': false,
     'tab-9': false,
     'tab-10': false,
+    'tab-11': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -911,6 +938,7 @@ export default function OsScreen({
     'tab-8': false,
     'tab-9': false,
     'tab-10': false,
+    'tab-11': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -941,6 +969,7 @@ export default function OsScreen({
     'tab-8': 12,
     'tab-9': 13,
     'tab-10': 14,
+    'tab-11': 15 + OS_GAMES.length,
     ...Object.fromEntries(OS_GAMES.map((game, idx) => [game.tabId, 15 + idx])),
     'tab-instagram': 6,
     'tab-linkedin': 7,
@@ -948,7 +977,7 @@ export default function OsScreen({
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const topZRef = useRef(14 + OS_GAMES.length);
+  const topZRef = useRef(15 + OS_GAMES.length);
   const allocateNextZ = useCallback(() => {
     topZRef.current += 1;
     return topZRef.current;
@@ -985,7 +1014,7 @@ export default function OsScreen({
     }
   };
 
-  const openTabWindow = (tabId: string) => {
+  const openTabWindow = (tabId: string, silent = false) => {
     if (tabId === "tab-1") {
       didAutoOpenAboutRef.current = true;
     }
@@ -997,6 +1026,18 @@ export default function OsScreen({
 
     resetTabBounds(tabId);
     bringToFront(tabId);
+
+    if (!silent && tabId !== "tab-11") {
+      const gameMatch = OS_GAMES.find((g) => g.tabId === tabId);
+      if (gameMatch) {
+        triggerMichaelAiEvent("game-open", { label: gameMatch.title });
+      } else if (
+        tabId in TABS_META &&
+        (tabId.startsWith("tab-") && tabId !== "tab-10" || tabId === "tab-10")
+      ) {
+        triggerMichaelAiEvent(tabId as MichaelAiEventName);
+      }
+    }
   };
 
   const openAppFromIcon = (tabId: string) => {
@@ -1019,6 +1060,9 @@ export default function OsScreen({
 
   const openRouteFromIcon = (href: string) => {
     if (didDragIconRef.current) return;
+    if (href === "/professional") {
+      triggerMichaelAiEvent("professional-site");
+    }
     navigateToRoute(href);
   };
 
@@ -1045,8 +1089,8 @@ export default function OsScreen({
       // Wait for the 700ms boot screen fade-out plus a short pause before opening About Me & Record Player
       const timer = window.setTimeout(() => {
         didAutoOpenAboutRef.current = true;
-        openTabWindowRef.current("tab-1");
-        openTabWindowRef.current("tab-6");
+        openTabWindowRef.current("tab-1", true);
+        openTabWindowRef.current("tab-6", true);
       }, 950);
 
         return () => window.clearTimeout(timer);
@@ -1080,8 +1124,8 @@ export default function OsScreen({
       welcomeDismissTimerRef.current = null;
       didAutoOpenAboutRef.current = true;
       setWelcomeStage("done");
-      openTabWindowRef.current("tab-1");
-      openTabWindowRef.current("tab-6");
+      openTabWindowRef.current("tab-1", true);
+      openTabWindowRef.current("tab-6", true);
     }, 420);
   };
 
@@ -1118,6 +1162,10 @@ export default function OsScreen({
 
   useEffect(() => {
     if (!expandedPreviewFile) return;
+
+    if (expandedPreviewFile.name.toLowerCase().includes("crazydoggy")) {
+      triggerMichaelAiEvent("recycle-homework");
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -2027,6 +2075,40 @@ export default function OsScreen({
                   </Tab>
                 </div>
 
+                {/* Tab 11: MichaelAi Chat */}
+                <div
+                  key="tab-11"
+                  style={{ zIndex: activeZ["tab-11"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-11")}
+                  className={`${
+                    openTabs["tab-11"] && !minimizedTabs["tab-11"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-11"] && !minimizedTabs["tab-11"] && maximizedTabs["tab-11"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-11"
+                    title="MichaelAi Chat"
+                    icon="/media/osScreen/michaelfacetmp.png"
+                    isRoundIcon
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-11"]}
+                    isMaximized={maximizedTabs["tab-11"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <MichaelAiChat />
+                  </Tab>
+                </div>
+
                 {/* Embedded Game Tabs */}
                 {OS_GAMES.map((game) => {
                   const isVisible = Boolean(openTabs[game.tabId]) && !minimizedTabs[game.tabId];
@@ -2233,6 +2315,13 @@ export default function OsScreen({
           />
         )}
       </div>
+      <MichaelAi
+        isVisible={!isBooting && !isPoweredOff && welcomeStage === "done"}
+        isInteractionDisabled={isInteractionDisabled}
+        isChatOpen={Boolean(openTabs["tab-11"]) && !minimizedTabs["tab-11"]}
+        isTempleMode={isTempleMode}
+        onOpenChat={() => openTabWindow("tab-11", true)}
+      />
       <TvSnow phase={tvSnowPhase} />
       <div
         aria-hidden="true"

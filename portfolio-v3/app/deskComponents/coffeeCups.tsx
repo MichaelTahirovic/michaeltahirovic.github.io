@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useDestruction } from "./destructionMode";
 import { useRoomLighting } from "./roomLighting";
 
@@ -154,6 +155,7 @@ export default function CoffeeCups() {
       setIsBroken(true);
       setShakeCount(0);
       notifyMugsBroken();
+      triggerMichaelAiEvent("secret-mug-break");
       playAudioSegment(
         breakAudioRef,
         BREAK_SFX_SRC,
@@ -177,6 +179,7 @@ export default function CoffeeCups() {
         0.7
       );
       setShakeCount((c) => c + 1);
+      triggerMichaelAiEvent("mug-clink");
     }
   };
 

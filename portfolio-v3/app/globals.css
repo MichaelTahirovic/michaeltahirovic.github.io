@@ -807,6 +807,100 @@ body {
   will-change: transform, opacity;
 }
 
+@keyframes michaelai-idle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.michaelai-idle-float {
+  animation: michaelai-idle-float 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes michaelai-react-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.14) rotate(-4deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.michaelai-react-pop {
+  animation: michaelai-react-pop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes michaelai-react-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  18% {
+    transform: translate3d(-4px, -2px, 0) rotate(-6deg);
+  }
+  36% {
+    transform: translate3d(4px, 1px, 0) rotate(6deg);
+  }
+  54% {
+    transform: translate3d(-3px, -1px, 0) rotate(-4deg);
+  }
+  72% {
+    transform: translate3d(3px, 1px, 0) rotate(4deg);
+  }
+}
+
+.michaelai-react-shake {
+  animation: michaelai-react-shake 420ms ease-in-out;
+}
+
+@keyframes michaelai-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.84);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.michaelai-bubble-in {
+  transform-origin: 85% 100%;
+  animation: michaelai-bubble-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes michaelai-typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.michaelai-typing-dot {
+  animation: michaelai-typing-bounce 1s ease-in-out infinite;
+}
+
 /* ================= MICHAEL'S TEMPLE OS (TERRY DAVIS 16-COLOR VGA) ================= */
 
 .temple-os-root {

@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { setSpeakerDamageLevel } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 import { preloadDeskCutouts } from "./cutoutImage";
 
@@ -790,6 +791,7 @@ export function DestructionProvider({
     setRepairPromptAnchor(null);
     setSwingState(null);
     setIsActive(true);
+    triggerMichaelAiEvent("destruction-start");
   }, [isHammerUnlocked, repairPhase, preloadDestructionSfx]);
 
   const toggleRepairPrompt = useCallback(
@@ -932,6 +934,7 @@ export function DestructionProvider({
           mugsBrokenNormalRef.current = true;
           playCeramicShatterSfx();
         }
+        triggerMichaelAiEvent("destruction-break", { id, stage: nextStage });
       }
 
       if (id === "mugs") {
@@ -994,6 +997,7 @@ export function DestructionProvider({
         setRepairNonce((n) => n + 1);
         setSpeakerDamageLevel(0);
         onRepairCompleteRef.current?.();
+        triggerMichaelAiEvent("destruction-repair");
       }, 640),
       window.setTimeout(() => {
         setRepairPhase("fading-out");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useCutoutSrc } from "./cutoutImage";
 import { useDestruction } from "./destructionMode";
 import GuitarHeroGame, { type GuitarRestingPose } from "./guitarHeroGame";
@@ -85,6 +86,7 @@ export default function RockBandGuitar({
     setRestingPose(measureRestingPose());
     setShowPrompt(false);
     setIsShredding(true);
+    triggerMichaelAiEvent("guitar-shred");
   };
 
   const handleCloseGame = useCallback(() => {

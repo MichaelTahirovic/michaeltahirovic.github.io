@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
+import { triggerMichaelAiEvent } from "./_computerScreen/utils/michaelAiStore";
 import OsScreen from "./_computerScreen/osScreen";
 import CrtDamageOverlay from "./deskComponents/crtDamageOverlay";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
@@ -397,6 +398,7 @@ function HomeContent({
 
     if (powerState === "on") {
       setPowerState("turning-off");
+      triggerMichaelAiEvent("monitor-power", { isOn: false });
       powerTimerRef.current = window.setTimeout(() => {
         setPowerState("off");
         powerTimerRef.current = null;
@@ -404,6 +406,7 @@ function HomeContent({
     } else {
       setBootCycle((prev) => prev + 1);
       setPowerState("turning-on");
+      triggerMichaelAiEvent("monitor-power", { isOn: true });
       powerTimerRef.current = window.setTimeout(() => {
         setPowerState("on");
         powerTimerRef.current = null;
@@ -451,6 +454,7 @@ function HomeContent({
     console.log("Escaping matrix, zooming out.");
     setIsZoomedOut((prev) => {
       const next = !prev;
+      triggerMichaelAiEvent(next ? "zoom-out" : "zoom-in");
       if (!next) {
         setIsUnderDesk(false);
       }
@@ -507,7 +511,10 @@ function HomeContent({
             isZoomedOut={isZoomedOut}
             onToggleLamp={() => {
               if (!effectivePowerBarOn || isDestructionActive) return;
-              setIsLampOn((prev) => !prev);
+              setIsLampOn((prev) => {
+                triggerMichaelAiEvent("lamp-toggle", { isOn: !prev });
+                return !prev;
+              });
             }}
             onTogglePowerBar={handlePowerBarToggle}
             onTogglePcPower={handlePowerToggle}
@@ -665,7 +672,11 @@ function HomeContent({
             {isZoomedOut && (
               <DeskPanToggle
                 isUnderDesk={isUnderDesk}
-                onToggle={() => setIsUnderDesk((prev) => !prev)}
+                onToggle={() =>
+                  setIsUnderDesk((prev) => {
+                    return !prev;
+                  })
+                }
               />
             )}
             </Preview3DProvider>

@@ -30,6 +30,7 @@ import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import RecordPlayerPage, { type Track } from "@/app/_computerScreen/tabs/recordPlayer";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
+import MichaelAiChat from "@/app/_computerScreen/tabs/michaelAiChat";
 import SocialEmbed, {
   type SocialPlatform,
 } from "@/app/_computerScreen/tabs/socialEmbed";
@@ -2043,6 +2044,25 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
               onNavigate={navigateToRoute}
               onExpandPreview={setExpandedPreviewFile}
             />
+          </TempleFloatingWindow>
+
+          <TempleFloatingWindow
+            tabId="tab-11"
+            title="MICHAELAI"
+            pathText="C:/Home/MichaelAi.HC"
+            noPadding
+            zIndex={activeZ["tab-11"] ?? 2}
+            isVisible={Boolean(openTabs["tab-11"]) && !minimizedTabs["tab-11"]}
+            isMaximized={Boolean(maximizedTabs["tab-11"])}
+            bounds={windowBounds["tab-11"] ?? getInitialBounds("tab-11")}
+            containerRef={workspaceRef}
+            onFocus={() => bringToFront("tab-11")}
+            onMoveResize={handleMoveResize}
+            onMinimize={() => minimizeTab("tab-11")}
+            onToggleMaximize={() => toggleMaximizeTab("tab-11")}
+            onClose={() => closeTab("tab-11")}
+          >
+            <MichaelAiChat />
           </TempleFloatingWindow>
 
           {OS_GAMES.map((game) => (

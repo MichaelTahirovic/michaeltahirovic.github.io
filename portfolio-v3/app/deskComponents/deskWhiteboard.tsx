@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useCutoutSrc } from "./cutoutImage";
 import { useDestruction } from "./destructionMode";
 import { usePreview3D } from "./preview3D";
@@ -45,6 +46,7 @@ export default function DeskWhiteboard() {
   const boardRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLDivElement>(null);
   const posRef = useRef({ x: INITIAL_NOTE_POS.x, y: INITIAL_NOTE_POS.y });
+  const didRevealSecretRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
@@ -91,6 +93,15 @@ export default function DeskWhiteboard() {
       if (noteRef.current) {
         noteRef.current.style.left = `${nextX.toFixed(2)}%`;
         noteRef.current.style.top = `${nextY.toFixed(2)}%`;
+      }
+
+      if (
+        !didRevealSecretRef.current &&
+        (Math.abs(nextX - INITIAL_NOTE_POS.x) > 10 ||
+          Math.abs(nextY - INITIAL_NOTE_POS.y) > 14)
+      ) {
+        didRevealSecretRef.current = true;
+        triggerMichaelAiEvent("secret-whiteboard-note");
       }
     };
 

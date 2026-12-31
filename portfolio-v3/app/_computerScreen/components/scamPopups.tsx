@@ -1,5 +1,6 @@
 "use client";
 
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   useCallback,
   useEffect,
@@ -1065,20 +1066,24 @@ export default function ScamPopups({
 
   const closePopup = useCallback((id: number) => {
     setPopups((prev) => prev.filter((p) => p.id !== id));
+    triggerMichaelAiEvent("scam-close");
   }, []);
 
   const triggerMoneyRain = useCallback(() => {
     setShowMoneyRain(true);
+    triggerMichaelAiEvent("scam-click");
     scheduleTimer(() => setShowMoneyRain(false), 2800);
   }, [scheduleTimer]);
 
   const triggerRamBsod = useCallback(() => {
     setShowRamBsod(true);
+    triggerMichaelAiEvent("scam-click");
     scheduleTimer(() => setShowRamBsod(false), 6000);
   }, [scheduleTimer]);
 
   const spawnExtraPopups = useCallback(
     (count: number) => {
+      triggerMichaelAiEvent("scam-click");
       setPopups((prev) => {
         const slotsLeft = MAX_CONCURRENT_POPUPS - prev.length;
         const toSpawn = Math.min(count, slotsLeft);

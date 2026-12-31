@@ -6,6 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   getDeskSpeakerControls,
   resumeRetroSpeakerContext,
@@ -121,6 +122,7 @@ export default function DeskSpeakers() {
       }
       dragRef.current = null;
       setActiveDial(null);
+      triggerMichaelAiEvent("speaker-dial", { dial });
     };
 
   const handleDialKeyDown =

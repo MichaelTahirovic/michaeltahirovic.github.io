@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCutoutSrc } from "./cutoutImage";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useDestruction } from "./destructionMode";
 import {
   createUnderDeskWorld,
@@ -271,6 +272,7 @@ export default function GarbageBin({ isActive }: { isActive: boolean }) {
       const world = worldRef.current;
       if (world) {
         releaseGrab(world);
+        triggerMichaelAiEvent("garbage-throw");
       }
       setIsDragging(false);
       window.removeEventListener("pointermove", handleMove);

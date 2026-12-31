@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useCutoutSrc } from "./cutoutImage";
 import { useDestruction } from "./destructionMode";
 import {
@@ -519,6 +520,7 @@ export default function DeskFan() {
   const startOverdriveLaunch = () => {
     clearFlightTimers();
     setFlightPhase("launching");
+    triggerMichaelAiEvent("secret-fan-launch");
 
     const airborneTimer = window.setTimeout(() => {
       setFlightPhase("airborne");
@@ -533,6 +535,7 @@ export default function DeskFan() {
       playCrashClip("metalBreakElectric", 0.04, 0.9, 0.9);
       setFlightPhase("crashed");
       notifyFanBroken();
+      triggerMichaelAiEvent("secret-fan-crash");
     }, FAN_LAUNCH_DURATION_MS + FAN_AIRBORNE_WAIT_MS + FAN_FALL_DURATION_MS);
 
     flightTimersRef.current = [airborneTimer, fallTimer, crashTimer];
@@ -544,8 +547,11 @@ export default function DeskFan() {
     if (!isFanOn) {
       setIsFanOn(true);
       setSpeed(1);
+      triggerMichaelAiEvent("fan-speed", { speed: 1 });
     } else if (speed < 16) {
-      setSpeed((s) => (s < 16 ? ((s * 2) as FanSpeed) : 16));
+      const nextSpeed = (speed * 2) as FanSpeed;
+      setSpeed(nextSpeed);
+      triggerMichaelAiEvent("fan-speed", { speed: nextSpeed });
     } else {
       startOverdriveLaunch();
     }

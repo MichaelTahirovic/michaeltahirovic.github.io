@@ -1,5 +1,6 @@
 "use client";
 
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   createContext,
   useCallback,
@@ -514,6 +515,7 @@ export function Preview3DProvider({
   const open3DPreview = useCallback(
     (item: Preview3DItem) => {
       if (!isEnabledRef.current) return;
+      triggerMichaelAiEvent("preview-3d", { label: item.title });
       if (pendingOpenTimerRef.current !== null) {
         window.clearTimeout(pendingOpenTimerRef.current);
         pendingOpenTimerRef.current = null;

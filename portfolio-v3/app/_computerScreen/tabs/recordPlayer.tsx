@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   attachAudioToRetroSpeaker,
   detachAudioFromRetroSpeaker,
@@ -490,6 +491,7 @@ export default function RecordPlayerPage({
       stopScratchAudio();
       historyRef.current.push(currentIndex);
       setSwapPhase("out");
+      triggerMichaelAiEvent("record-swap");
 
       const outTimer = window.setTimeout(() => {
         shouldAutoPlayOnLoadRef.current = true;
@@ -610,6 +612,7 @@ export default function RecordPlayerPage({
         isScratchingRef.current = true;
         setIsScratching(true);
         setScratchDirection("hold");
+        triggerMichaelAiEvent("record-scratch");
         setAutoplayBlocked(false);
         audioRef.current?.pause();
       }

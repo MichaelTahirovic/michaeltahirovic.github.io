@@ -7,6 +7,7 @@ import {
   type FileExplorerDirectory,
   type FileExplorerEntry,
 } from "@/app/_computerScreen/tabs/fileExplorer";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import { useDestruction } from "@/app/deskComponents/destructionMode";
 
 interface ConsoleProps {
@@ -418,6 +419,7 @@ export default function ConsolePage({
         ]);
       } else {
         onEnableAdamMode?.();
+        triggerMichaelAiEvent("secret-adammode");
         if (dirStack[0]?.id === "games") {
           setDirStack([getGamesDirectory(true)]);
         }
@@ -466,6 +468,7 @@ export default function ConsolePage({
         ]);
       } else {
         unlockHammer();
+        triggerMichaelAiEvent("secret-hammertime");
         appendLines([
           echoEntry,
           {
@@ -498,6 +501,7 @@ export default function ConsolePage({
           ]);
         } else {
           onSetScamsDisabled?.(true);
+          triggerMichaelAiEvent("console-command", { command: "scams disabled" });
           appendLines([
             echoEntry,
             { kind: "success", text: "Scam popups disabled." },
@@ -514,6 +518,7 @@ export default function ConsolePage({
           ]);
         } else {
           onSetScamsDisabled?.(false);
+          triggerMichaelAiEvent("console-command", { command: "scams enabled" });
           appendLines([
             echoEntry,
             { kind: "success", text: "Scam popups enabled." },
@@ -549,6 +554,7 @@ export default function ConsolePage({
     }
 
     if (verb === "help" || verb === "?") {
+      triggerMichaelAiEvent("console-command", { command: "help" });
       appendLines([
         echoEntry,
         { kind: "info", text: "Available commands:" },

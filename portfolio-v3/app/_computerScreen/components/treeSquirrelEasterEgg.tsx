@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { triggerMichaelAiEvent } from "@/app/_computerScreen/utils/michaelAiStore";
 import {
   playRetroUiSound,
   preloadRetroUiSound,
@@ -55,11 +56,13 @@ export default function TreeSquirrelEasterEgg({
     playRetroUiSound(SQUIRREL_SFX_SRC, SQUIRREL_SFX_VOLUME);
 
     if (isUnlocked || phase === "vinyl-ready" || phase === "collected") {
+      triggerMichaelAiEvent("secret-tree-repeat");
       return;
     }
 
     clearTossTimer();
     setPhase("tossing");
+    triggerMichaelAiEvent("secret-tree-squirrel");
     tossTimerRef.current = window.setTimeout(() => {
       tossTimerRef.current = null;
       setPhase("vinyl-ready");
@@ -73,6 +76,7 @@ export default function TreeSquirrelEasterEgg({
     playRetroUiSound(COIN_SFX_SRC, COIN_SFX_VOLUME);
     onUnlockHiddenMusic();
     onVinylCollected?.();
+    triggerMichaelAiEvent("secret-vinyl-found");
   };
 
   const showSquirrel = !isUnlocked && phase === "tossing";

@@ -1,6 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import {
+  getPortfolioKv,
+  type CloudflareKvNamespace,
+} from "@/app/api/_lib/cloudflareKv";
 
 export interface ReviewItem {
   id: string;
@@ -29,30 +33,12 @@ const MAX_REVIEWS = 200;
 const MAX_NAME_LEN = 60;
 const MAX_MESSAGE_LEN = 600;
 const MAX_AVATAR_DATA_URL_LEN = 80_000;
-const REDIS_LIST_KEY = "mtos:reviews:v1";
+const KV_KEY = "mtos:reviews:v1";
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "reviews.json");
 const DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 let fileWriteQueue: Promise<void> = Promise.resolve();
-
-function getRedisConfig(): { url: string; token: string } | null {
-  const url = (
-    process.env.UPSTASH_REDIS_REST_URL ??
-    process.env.KV_REST_API_URL ??
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
-  const token = (
-    process.env.UPSTASH_REDIS_REST_TOKEN ??
-    process.env.KV_REST_API_TOKEN ??
-    ""
-  ).trim();
-
-  if (!url || !token) return null;
-  return { url, token };
-}
 
 function pickRandomColor(preferred?: unknown): string {
   if (
@@ -115,67 +101,32 @@ async function appendLocalReview(review: ReviewItem): Promise<void> {
   await nextWrite;
 }
 
-async function readRedisReviews(url: string, token: string): Promise<ReviewItem[]> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(["LRANGE", REDIS_LIST_KEY, 0, MAX_REVIEWS - 1]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis read failed (${res.status})`);
+async function readKvReviews(kv: CloudflareKvNamespace): Promise<ReviewItem[]> {
+  const raw = await kv.get(KV_KEY, "text");
+  if (!raw) return [];
+  try {
+    return parseReviewList(JSON.parse(raw)).slice(0, MAX_REVIEWS);
+  } catch {
+    return [];
   }
-
-  const payload = (await res.json()) as { result?: unknown };
-  const rows = Array.isArray(payload.result) ? payload.result : [];
-  const parsed = rows
-    .map((entry) => {
-      if (typeof entry !== "string") return null;
-      try {
-        return JSON.parse(entry) as unknown;
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean);
-
-  return parseReviewList(parsed);
 }
 
-async function appendRedisReview(
-  url: string,
-  token: string,
+async function appendKvReview(
+  kv: CloudflareKvNamespace,
   review: ReviewItem
 ): Promise<void> {
-  const res = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify([
-      ["LPUSH", REDIS_LIST_KEY, JSON.stringify(review)],
-      ["LTRIM", REDIS_LIST_KEY, 0, MAX_REVIEWS - 1],
-    ]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis write failed (${res.status})`);
-  }
+  const existing = await readKvReviews(kv);
+  const updated = [review, ...existing].slice(0, MAX_REVIEWS);
+  await kv.put(KV_KEY, JSON.stringify(updated));
 }
 
 export async function GET() {
   try {
-    const redis = getRedisConfig();
-    if (redis) {
-      const reviews = await readRedisReviews(redis.url, redis.token);
+    const kv = await getPortfolioKv();
+    if (kv) {
+      const reviews = await readKvReviews(kv);
       return NextResponse.json(
-        { reviews, storage: "redis" as const },
+        { reviews, storage: "cloudflare-kv" as const },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -246,9 +197,9 @@ export async function POST(request: Request) {
   };
 
   try {
-    const redis = getRedisConfig();
-    if (redis) {
-      await appendRedisReview(redis.url, redis.token, review);
+    const kv = await getPortfolioKv();
+    if (kv) {
+      await appendKvReview(kv, review);
     } else {
       await appendLocalReview(review);
     }

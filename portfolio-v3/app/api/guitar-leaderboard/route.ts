@@ -1,6 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import {
+  getPortfolioKv,
+  type CloudflareKvNamespace,
+} from "@/app/api/_lib/cloudflareKv";
 
 export type GuitarLeaderboardSongId =
   | "cocktail-jazz"
@@ -28,29 +32,11 @@ const MAX_ENTRIES = 250;
 const MAX_NAME_LEN = 24;
 const MAX_SCORE = 5_000_000;
 const MAX_STREAK = 5_000;
-const REDIS_LIST_KEY = "mtos:guitar-leaderboard:v1";
+const KV_KEY = "mtos:guitar-leaderboard:v1";
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "guitar-leaderboard.json");
 
 let fileWriteQueue: Promise<void> = Promise.resolve();
-
-function getRedisConfig(): { url: string; token: string } | null {
-  const url = (
-    process.env.UPSTASH_REDIS_REST_URL ??
-    process.env.KV_REST_API_URL ??
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
-  const token = (
-    process.env.UPSTASH_REDIS_REST_TOKEN ??
-    process.env.KV_REST_API_TOKEN ??
-    ""
-  ).trim();
-
-  if (!url || !token) return null;
-  return { url, token };
-}
 
 function computeGrade(accuracy: number): "S" | "A" | "B" | "C" | "D" {
   if (accuracy >= 95) return "S";
@@ -131,63 +117,26 @@ async function appendLocalEntry(
   return updated;
 }
 
-async function readRedisEntries(
-  url: string,
-  token: string
+async function readKvEntries(
+  kv: CloudflareKvNamespace
 ): Promise<LeaderboardEntry[]> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(["LRANGE", REDIS_LIST_KEY, 0, MAX_ENTRIES - 1]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis read failed (${res.status})`);
+  const raw = await kv.get(KV_KEY, "text");
+  if (!raw) return [];
+  try {
+    return parseEntryList(JSON.parse(raw));
+  } catch {
+    return [];
   }
-
-  const payload = (await res.json()) as { result?: unknown };
-  const rows = Array.isArray(payload.result) ? payload.result : [];
-  const parsed = rows
-    .map((entry) => {
-      if (typeof entry !== "string") return null;
-      try {
-        return JSON.parse(entry) as unknown;
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean);
-
-  return parseEntryList(parsed);
 }
 
-async function appendRedisEntry(
-  url: string,
-  token: string,
+async function appendKvEntry(
+  kv: CloudflareKvNamespace,
   entry: LeaderboardEntry
 ): Promise<LeaderboardEntry[]> {
-  const res = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify([
-      ["LPUSH", REDIS_LIST_KEY, JSON.stringify(entry)],
-      ["LTRIM", REDIS_LIST_KEY, 0, MAX_ENTRIES - 1],
-    ]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis write failed (${res.status})`);
-  }
-
-  return readRedisEntries(url, token);
+  const existing = await readKvEntries(kv);
+  const updated = sortEntries([entry, ...existing]).slice(0, MAX_ENTRIES);
+  await kv.put(KV_KEY, JSON.stringify(updated));
+  return updated;
 }
 
 export async function GET(request: Request) {
@@ -195,11 +144,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const songFilter = searchParams.get("songId");
 
-    const redis = getRedisConfig();
-    const allEntries = redis
-      ? await readRedisEntries(redis.url, redis.token)
-      : await readLocalEntries();
-    const storage = redis ? ("redis" as const) : ("file" as const);
+    const kv = await getPortfolioKv();
+    const allEntries = kv ? await readKvEntries(kv) : await readLocalEntries();
+    const storage = kv ? ("cloudflare-kv" as const) : ("file" as const);
 
     const entries =
       songFilter && VALID_SONG_IDS.has(songFilter as GuitarLeaderboardSongId)
@@ -290,9 +237,9 @@ export async function POST(request: Request) {
   };
 
   try {
-    const redis = getRedisConfig();
-    const entries = redis
-      ? await appendRedisEntry(redis.url, redis.token, entry)
+    const kv = await getPortfolioKv();
+    const entries = kv
+      ? await appendKvEntry(kv, entry)
       : await appendLocalEntry(entry);
 
     return NextResponse.json(

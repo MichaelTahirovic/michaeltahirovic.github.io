@@ -82,6 +82,8 @@ export type MichaelAiEventName =
   | "preview-3d"
   | "mug-clink"
   | "fan-speed"
+  | "garbage-throw"
+  | "guitar-shred"
   | "secret-tree-squirrel"
   | "secret-vinyl-found"
   | "secret-tree-repeat"
@@ -263,6 +265,14 @@ const EVENT_LINES: Partial<Record<MichaelAiEventName, readonly ReactionLine[]>> 
   "fan-speed": [
     { text: "That's better. My processor was overheating.", emotion: "happy" },
     { text: "I bet it can go even faster.", emotion: "suspicious" },
+  ],
+  "garbage-throw": [
+    { text: "Hey! Keep my workspace clean!", emotion: "annoyed" },
+    { text: "Nice shot. Future NBA draft pick right here.", emotion: "smirk" },
+  ],
+  "guitar-shred": [
+    { text: "Shred it like it's 2007!", emotion: "happy" },
+    { text: "Don't wake the neighbors.", emotion: "smirk" },
   ],
   // Secrets (high priority!)
   "secret-tree-squirrel": [

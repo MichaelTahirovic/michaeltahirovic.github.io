@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local persisted reviews data
 /.data
+
+# cloudflare / opennext
+/.open-next
+/.wrangler

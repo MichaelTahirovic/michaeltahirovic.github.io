@@ -1,0 +1,26 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "michael-portfolio",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-01-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "michael-portfolio"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "PORTFOLIO_KV",
+			"id": "0ce310c1332b4ee9be26282342283940"
+		}
+	]
+}

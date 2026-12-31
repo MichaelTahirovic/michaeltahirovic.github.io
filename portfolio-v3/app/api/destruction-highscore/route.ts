@@ -1,6 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import {
+  getPortfolioKv,
+  type CloudflareKvNamespace,
+} from "@/app/api/_lib/cloudflareKv";
 
 interface HighScoreRecord {
   bestTimeMs: number;
@@ -9,29 +13,11 @@ interface HighScoreRecord {
 
 const MIN_TIME_MS = 500;
 const MAX_TIME_MS = 86_400_000;
-const REDIS_KEY = "mtos:destruction-highscore:v1";
+const KV_KEY = "mtos:destruction-highscore:v1";
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "destruction-highscore.json");
 
 let fileWriteQueue: Promise<void> = Promise.resolve();
-
-function getRedisConfig(): { url: string; token: string } | null {
-  const url = (
-    process.env.UPSTASH_REDIS_REST_URL ??
-    process.env.KV_REST_API_URL ??
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
-  const token = (
-    process.env.UPSTASH_REDIS_REST_TOKEN ??
-    process.env.KV_REST_API_TOKEN ??
-    ""
-  ).trim();
-
-  if (!url || !token) return null;
-  return { url, token };
-}
 
 function parseRecord(raw: unknown): HighScoreRecord | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -87,39 +73,23 @@ async function saveLocalRecordIfFaster(
   return result;
 }
 
-async function readRedisRecord(
-  url: string,
-  token: string
+async function readKvRecord(
+  kv: CloudflareKvNamespace
 ): Promise<HighScoreRecord | null> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(["GET", REDIS_KEY]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis read failed (${res.status})`);
-  }
-
-  const payload = (await res.json()) as { result?: unknown };
-  if (typeof payload.result !== "string") return null;
+  const raw = await kv.get(KV_KEY, "text");
+  if (!raw) return null;
   try {
-    return parseRecord(JSON.parse(payload.result));
+    return parseRecord(JSON.parse(raw));
   } catch {
     return null;
   }
 }
 
-async function saveRedisRecordIfFaster(
-  url: string,
-  token: string,
+async function saveKvRecordIfFaster(
+  kv: CloudflareKvNamespace,
   timeMs: number
 ): Promise<{ record: HighScoreRecord; isNewGlobalBest: boolean }> {
-  const existing = await readRedisRecord(url, token);
+  const existing = await readKvRecord(kv);
   if (existing !== null && timeMs >= existing.bestTimeMs) {
     return { record: existing, isNewGlobalBest: false };
   }
@@ -129,30 +99,15 @@ async function saveRedisRecordIfFaster(
     achievedAt: new Date().toISOString(),
   };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(["SET", REDIS_KEY, JSON.stringify(updated)]),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Redis write failed (${res.status})`);
-  }
-
+  await kv.put(KV_KEY, JSON.stringify(updated));
   return { record: updated, isNewGlobalBest: true };
 }
 
 export async function GET() {
   try {
-    const redis = getRedisConfig();
-    const record = redis
-      ? await readRedisRecord(redis.url, redis.token)
-      : await readLocalRecord();
-    const storage = redis ? ("redis" as const) : ("file" as const);
+    const kv = await getPortfolioKv();
+    const record = kv ? await readKvRecord(kv) : await readLocalRecord();
+    const storage = kv ? ("cloudflare-kv" as const) : ("file" as const);
 
     return NextResponse.json(
       {
@@ -199,9 +154,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const redis = getRedisConfig();
-    const { record, isNewGlobalBest } = redis
-      ? await saveRedisRecordIfFaster(redis.url, redis.token, rawTimeMs)
+    const kv = await getPortfolioKv();
+    const { record, isNewGlobalBest } = kv
+      ? await saveKvRecordIfFaster(kv, rawTimeMs)
       : await saveLocalRecordIfFaster(rawTimeMs);
 
     return NextResponse.json(

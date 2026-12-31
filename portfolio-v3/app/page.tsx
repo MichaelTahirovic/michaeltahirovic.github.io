@@ -72,12 +72,32 @@ function getUrlSearchServerSnapshot(): string {
   return "";
 }
 
+function getCrtCurveScale(isZoomedOut: boolean): number {
+  if (typeof window === "undefined") {
+    return isZoomedOut ? 32 : 20;
+  }
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (isZoomedOut) {
+    const screenW = Math.min(vw * 1.2705, vh * 1.617) * 0.616;
+    return Math.max(18, screenW * 0.036);
+  }
+  const screenW = vw * 0.99;
+  return Math.max(12, Math.min(36, screenW * 0.014));
+}
+
 // Generates a radial barrel-distortion displacement map for the SVG CRT filter
 function CrtSvgFilter({ isZoomedOut }: { isZoomedOut: boolean }) {
   const [mapUrl, setMapUrl] = useState<string>("");
   const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
   const crtScaleRef = useRef(20);
   const didMountRef = useRef(false);
+  const isZoomedOutRef = useRef(isZoomedOut);
+  const isAnimatingRef = useRef(false);
+
+  useEffect(() => {
+    isZoomedOutRef.current = isZoomedOut;
+  }, [isZoomedOut]);
 
   useEffect(() => {
     const size = 256;
@@ -113,37 +133,56 @@ function CrtSvgFilter({ isZoomedOut }: { isZoomedOut: boolean }) {
   }, []);
 
   useEffect(() => {
+    const handleResize = () => {
+      if (isAnimatingRef.current) return;
+      const next = getCrtCurveScale(isZoomedOutRef.current);
+      crtScaleRef.current = next;
+      displacementRef.current?.setAttribute("scale", next.toFixed(2));
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!mapUrl) return;
+    const target = getCrtCurveScale(isZoomedOut);
     if (!didMountRef.current) {
       didMountRef.current = true;
+      crtScaleRef.current = target;
+      displacementRef.current?.setAttribute("scale", target.toFixed(2));
       return;
     }
 
-    const target = isZoomedOut ? 60 : 20;
     const start = crtScaleRef.current;
     const delay = isZoomedOut ? 0 : 300;
     const duration = 1400;
     let rafId = 0;
+    isAnimatingRef.current = true;
 
     const timeoutId = window.setTimeout(() => {
       const startTime = performance.now();
       const step = (now: number) => {
+        const liveTarget = getCrtCurveScale(isZoomedOutRef.current);
         const t = Math.min(1, (now - startTime) / duration);
         const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        const next = start + (target - start) * eased;
+        const next = start + (liveTarget - start) * eased;
         crtScaleRef.current = next;
         displacementRef.current?.setAttribute("scale", next.toFixed(2));
         if (t < 1) {
           rafId = window.requestAnimationFrame(step);
+        } else {
+          isAnimatingRef.current = false;
         }
       };
       rafId = window.requestAnimationFrame(step);
     }, delay);
 
     return () => {
+      isAnimatingRef.current = false;
       window.clearTimeout(timeoutId);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [isZoomedOut]);
+  }, [isZoomedOut, mapUrl]);
 
   if (!mapUrl) return null;
 
@@ -641,9 +680,15 @@ function HomeContent({
                     ref={crtMonitorRef}
                     className={`relative transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] will-change-transform ${isZoomedOut ? "delay-0 w-[min(127.05vw,161.7vh)] h-[min(101.06vw,127.05vh)] translate-y-[-8vh] z-2 pointer-events-none" : "delay-300 w-screen h-screen translate-y-0"}`}
                   >
+                    {/* Dark CRT glass backing tucked behind bezel so no wall gaps show around corners */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute bg-[#050608] transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                    />
+                    {/* OsScreen viewport constrained strictly inside the visible CRT cutout beneath crtMonitor.png */}
                     <div
                       style={{ filter: "url(#crt-curve)" }}
-                      className={`absolute bg-[#050608] overflow-hidden pointer-events-auto transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                      className={`absolute z-[1] bg-[#050608] overflow-hidden pointer-events-auto transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[61.6%] h-[62.2%] top-[10.4%] left-[18.4%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
                     >
                       <div
                         className={`w-full h-full origin-center ${
@@ -688,7 +733,12 @@ function HomeContent({
                           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.06)_0%,rgba(5,6,8,0.85)_55%,#020305_100%)]"
                         />
                       )}
-
+                    </div>
+                    {/* Damage, off-state dim, and destruction hit-target overlay over the CRT glass */}
+                    <div
+                      aria-hidden={!canSmashCrt}
+                      className={`absolute z-[2] overflow-hidden pointer-events-none transition-all duration-[1450ms] ease-[cubic-bezier(0.45,0,0.25,1)] ${isZoomedOut ? "delay-0 w-[67.5%] h-[68%] top-[8%] left-[15.5%] rounded-0" : "delay-300 w-[99%] h-[99%] top-[0.5%] left-[0.5%] rounded-4xl"}`}
+                    >
                       <CrtDamageOverlay stage={stages.crt} />
 
                       {isZoomedOut && !effectiveLampOn && !isCrtLightOn && (
@@ -717,7 +767,7 @@ function HomeContent({
                         transitionTimingFunction: "cubic-bezier(0.45, 0, 0.25, 1)",
                         transitionDelay: isZoomedOut ? "0ms, 150ms, 0ms, 0ms" : "400ms, 800ms, 300ms, 300ms",
                       }}
-                      className={`pointer-events-none select-none will-change-transform relative w-full h-full origin-[49%_42%] ${
+                      className={`pointer-events-none select-none will-change-transform relative z-[3] w-full h-full origin-[49%_42%] ${
                         isZoomedOut ? "scale-100 opacity-100 top-0" : "scale-[1.5] opacity-0 top-15"
                       }`}
                     >

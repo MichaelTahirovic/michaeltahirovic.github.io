@@ -823,7 +823,7 @@ const SONG_REACTION_LINES: Record<string, ReactionLine> = {
   animals: { text: "🐺", emotion: "smirk" },
   "one-beer": { text: "ITS DOOMSDAY", emotion: "happy" },
   "virtual-insanity": { text: "I taught my parrot this one", emotion: "proud" },
-  loser: { text: "Knew this one before Spider-man btw", emotion: "smirk" },
+  loser: { text: "Knew this one before Spider-man btw. Literally me.", emotion: "smirk" },
   "careless-whisper": { text: "🎷", emotion: "smirk" },
 };
 

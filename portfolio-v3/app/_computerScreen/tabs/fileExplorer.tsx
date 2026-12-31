@@ -90,6 +90,13 @@ export const RECYCLE_BIN_DIRECTORY: FileExplorerDirectory = {
           src: "/media/recycleBin/crazydoggystyle.gif",
           icon: "/media/osScreen/unknownfileicon.png",
         },
+        {
+          id: "myhonestreaction",
+          kind: "file",
+          name: "myhonestreaction.gif",
+          src: "/media/recycleBin/myhonestreaction.gif",
+          icon: "/media/recycleBin/myhonestreaction-preview.png",
+        },
       ],
     },
   ],

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { TransformWrapper, TransformComponent, useControls } from "react-zoom-pan-pinch";
 import { triggerMichaelAiEvent } from "./_computerScreen/utils/michaelAiStore";
 import OsScreen from "./_computerScreen/osScreen";
+import IpodMobile from "./_mobileIpod/ipodMobile";
 import CrtDamageOverlay from "./deskComponents/crtDamageOverlay";
 import Desk, { type DeskHandle } from "./deskComponents/desk";
 import DeskPanToggle from "./deskComponents/deskPanToggle";
@@ -27,9 +28,10 @@ const ROOM_AMBIENT_VOLUME = 0.10;
 const TV_OFF_SFX_SRC = "/soundEffects/freesound_community-tv-off-39915.mp3";
 const TV_OFF_SFX_VOLUME = 0.65;
 
-// Set page to load with just os screen
+// Set page to load with just os screen on desktop
 function DefaultLoadPosition() {
   useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) return;
     // Scroll to os center on mount
     window.scrollTo({
       left: window.innerWidth * 0.5,
@@ -37,6 +39,22 @@ function DefaultLoadPosition() {
       behavior: "instant",
     });
   }, []);
+}
+
+const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
+
+function subscribeMobileMedia(callback: () => void): () => void {
+  const media = window.matchMedia(MOBILE_MEDIA_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getIsMobileSnapshot(): boolean {
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function getIsMobileServerSnapshot(): boolean | null {
+  return null;
 }
 
 // Generates a radial barrel-distortion displacement map for the SVG CRT filter
@@ -151,7 +169,20 @@ function CrtSvgFilter({ isZoomedOut }: { isZoomedOut: boolean }) {
 export default function Home() {
   DefaultLoadPosition();
 
+  const isMobile = useSyncExternalStore(
+    subscribeMobileMedia,
+    getIsMobileSnapshot,
+    getIsMobileServerSnapshot
+  );
   const [isZoomedOut, setIsZoomedOut] = useState(false);
+
+  if (isMobile === null) {
+    return <div className="w-screen h-[100dvh] bg-[#050608]" />;
+  }
+
+  if (isMobile) {
+    return <IpodMobile />;
+  }
 
   return (
     <DestructionProvider isZoomedOut={isZoomedOut}>

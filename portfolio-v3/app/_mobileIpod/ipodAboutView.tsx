@@ -41,6 +41,13 @@ const PROFILE = {
     "Michael has a high score of 665 in Crossy Road.",
     "Michael once received a standing ovation for his interpretation of 'The Theme from New York, New York' during a 3am karaoke session at a conference in New York.",
     "Mike's Hard Lemonade follows Michael on his personal Instagram account.",
+    "Michael has reached max trophies in Clash Royale and has been playing since 2016.",
+    "Michael loves to swim and has won several medals in competitive swimming. His favourite stroke is butterfly.",
+    "Michael's favourite video game is Splitgate, a niche indie game mixing Halo, and Portal. Titanfall 2 is his favourite game that is still active.",
+    "Michael's favourite programming language is C. (Don't ask him to write anything in it though.)",
+    "Michael is half Bosnian, a quarter German, and a quarter Newfie!",
+    "Michael has starred in several student films, even taking the lead in one. He considers acting a fun hobby and potential career path.",
+    "Michael is proud of you for looking at all these fun facts :)",
   ],
 };
 

@@ -32,7 +32,7 @@ function VinylRecordDisc({
   const sheenId = `vinyl-sheen-${song.id}`;
 
   return (
-    <div className="relative h-[146px] w-[146px] sm:h-[168px] sm:w-[168px] flex items-center justify-center">
+    <div className="relative h-[clamp(96px,20vh,158px)] w-[clamp(96px,20vh,158px)] flex items-center justify-center">
       {/* Accent spotlight halo behind active centered record */}
       <div
         aria-hidden="true"
@@ -235,7 +235,10 @@ export default function GuitarRecordCarousel({
 
   const getSpacing = useCallback(() => {
     const w = containerRef.current?.clientWidth ?? 700;
-    return w < 520 ? 172 : 226;
+    const h = containerRef.current?.clientHeight ?? 180;
+    const byHeight = Math.round(h * 1.15);
+    const byWidth = w < 520 ? 156 : 216;
+    return Math.max(124, Math.min(byWidth, byHeight));
   }, []);
 
   const applyCardTransforms = useCallback(() => {
@@ -449,9 +452,9 @@ export default function GuitarRecordCarousel({
   const canNext = selectedIndex < songs.length - 1;
 
   return (
-    <div className="relative flex flex-col items-center w-full select-none">
+    <div className="relative flex flex-col items-center w-full shrink-0 select-none">
       {/* Carousel viewport */}
-      <div className="relative w-full h-[182px] sm:h-[204px] flex items-center justify-center border-2 border-zinc-600/80 bg-zinc-950/75 shadow-[inset_0_0_32px_rgba(168,85,247,0.12)]">
+      <div className="relative w-full h-[clamp(112px,23vh,188px)] flex items-center justify-center border-2 border-zinc-600/80 bg-zinc-950/75 shadow-[inset_0_0_32px_rgba(168,85,247,0.12)]">
         {/* Previous record chevron */}
         <button
           type="button"
@@ -525,8 +528,8 @@ export default function GuitarRecordCarousel({
       </div>
 
       {/* Pagination bars & hint */}
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-1">
           {songs.map((song, idx) => {
             const isSelected = idx === selectedIndex;
             return (
@@ -535,17 +538,17 @@ export default function GuitarRecordCarousel({
                 type="button"
                 aria-label={`Select ${song.title}`}
                 onClick={() => startSpringTo(idx)}
-                className={`h-2 border transition-all cursor-pointer ${
+                className={`h-1.5 border transition-all cursor-pointer ${
                   isSelected
-                    ? "w-7 border-purple-200 bg-purple-400"
-                    : "w-3 border-zinc-600 bg-zinc-700 hover:bg-zinc-500"
+                    ? "w-6 border-purple-200 bg-purple-400"
+                    : "w-2.5 border-zinc-600 bg-zinc-700 hover:bg-zinc-500"
                 }`}
               />
             );
           })}
         </div>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          Drag or scroll records
+        <span className="hidden sm:inline text-[9px] font-semibold uppercase tracking-[0.15em] text-zinc-400">
+          Drag or scroll records • Easy → Hard
         </span>
       </div>
     </div>

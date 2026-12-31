@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import type { LeaderboardEntry } from "@/app/api/guitar-leaderboard/route";
 import { useHiddenMusicUnlocked } from "@/app/_computerScreen/utils/hiddenMusicStore";
 import {
+  DIFFICULTY_RANK,
   GUITAR_GEOMETRY,
   GUITAR_SONGS,
   LANE_CONFIGS,
@@ -47,12 +48,21 @@ interface HudSnapshot {
   countdownLabel: string;
 }
 
-interface BurstEffect {
+interface FlameBurst {
   lane: number;
   color: string;
   lightColor: string;
   bornAt: number;
   kind: "PERFECT" | "GOOD";
+  seed: number;
+}
+
+interface ActiveSustain {
+  noteIdx: number;
+  lane: number;
+  startTime: number;
+  endTime: number;
+  lastTickTime: number;
 }
 
 interface JudgementEffect {
@@ -66,6 +76,9 @@ const COUNTDOWN_DURATION = 1.8;
 const PERFECT_WINDOW = 0.09;
 const GOOD_WINDOW = 0.175;
 const AUTO_MISS_THRESHOLD = 0.185;
+const SUSTAIN_RELEASE_GRACE = 0.14;
+const SUSTAIN_TICK_SEC = 0.15;
+const PREVIEW_MAX_SEC = 28;
 const HIGHWAY_TOP_SCALE = 0.52;
 const DIVIDER_PCTS = [24.89, 27.45, 30.0, 32.55, 35.11, 37.39] as const;
 const LOCAL_LB_KEY = "mtos:guitar-hero-leaderboard:v1";
@@ -196,6 +209,157 @@ function writeLocalPlayerName(name: string): void {
   }
 }
 
+function drawFlameTongue(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  baseY: number,
+  halfW: number,
+  height: number,
+  sway: number
+): void {
+  ctx.beginPath();
+  ctx.moveTo(cx - halfW, baseY);
+  ctx.bezierCurveTo(
+    cx - halfW * 1.18,
+    baseY - height * 0.36,
+    cx - halfW * 0.42 + sway * 0.45,
+    baseY - height * 0.72,
+    cx + sway,
+    baseY - height
+  );
+  ctx.bezierCurveTo(
+    cx + halfW * 0.42 + sway * 0.45,
+    baseY - height * 0.72,
+    cx + halfW * 1.18,
+    baseY - height * 0.36,
+    cx + halfW,
+    baseY
+  );
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawGuitarHeroFlame(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  strikeY: number,
+  laneW: number,
+  color: string,
+  lightColor: string,
+  age01: number,
+  isPerfect: boolean,
+  seed: number,
+  timeSec: number,
+  continuous: boolean
+): void {
+  const fade = continuous ? 1 : clamp(1 - age01, 0, 1);
+  if (fade <= 0.01) return;
+
+  const flicker1 = Math.sin(timeSec * 38 + seed * 11.3);
+  const flicker2 = Math.cos(timeSec * 53 + seed * 7.7);
+  const pulse = continuous
+    ? 0.92 + 0.14 * flicker1
+    : 0.72 + (1 - Math.abs(age01 - 0.25) / 0.75) * 0.55;
+  const heightScale = (isPerfect ? 1.2 : 0.95) * pulse;
+  const baseH = laneW * (continuous ? 1.48 : 1.72) * heightScale;
+  const baseHalfW = laneW * (continuous ? 0.46 : 0.52) * (continuous ? 1 : 1 - age01 * 0.32);
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+
+  // 1. Purple-line impact flash halo
+  const haloR = laneW * (continuous ? 0.78 : 0.72 + age01 * 0.65);
+  const halo = ctx.createRadialGradient(bx, strikeY, 0, bx, strikeY, haloR);
+  halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+  halo.addColorStop(0.28, lightColor);
+  halo.addColorStop(0.62, color);
+  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.globalAlpha = fade * (continuous ? 0.72 : 0.88);
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.ellipse(bx, strikeY, haloR, haloR * 0.48, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Outer roaring Guitar Hero flame (amber/orange + lane tint)
+  const outerGrad = ctx.createLinearGradient(bx, strikeY, bx, strikeY - baseH);
+  outerGrad.addColorStop(0, color);
+  outerGrad.addColorStop(0.42, "#f97316");
+  outerGrad.addColorStop(0.78, "#facc15");
+  outerGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+  ctx.globalAlpha = fade * (continuous ? 0.82 : 0.9);
+  ctx.fillStyle = outerGrad;
+  drawFlameTongue(ctx, bx, strikeY + 2, baseHalfW * 1.05, baseH, flicker1 * laneW * 0.14);
+
+  // Side flame licks for classic Guitar Hero blaze silhouette
+  ctx.globalAlpha = fade * 0.62;
+  drawFlameTongue(
+    ctx,
+    bx - baseHalfW * 0.42,
+    strikeY + 2,
+    baseHalfW * 0.52,
+    baseH * (0.68 + 0.1 * flicker2),
+    -laneW * 0.16 + flicker2 * 4
+  );
+  drawFlameTongue(
+    ctx,
+    bx + baseHalfW * 0.42,
+    strikeY + 2,
+    baseHalfW * 0.52,
+    baseH * (0.68 - 0.1 * flicker1),
+    laneW * 0.16 - flicker1 * 4
+  );
+
+  // 3. Mid golden flame
+  const midH = baseH * 0.72;
+  const midGrad = ctx.createLinearGradient(bx, strikeY, bx, strikeY - midH);
+  midGrad.addColorStop(0, "#ffffff");
+  midGrad.addColorStop(0.35, "#fde047");
+  midGrad.addColorStop(0.8, "#fb923c");
+  midGrad.addColorStop(1, "rgba(251, 146, 60, 0)");
+  ctx.globalAlpha = fade * 0.92;
+  ctx.fillStyle = midGrad;
+  drawFlameTongue(ctx, bx, strikeY + 1, baseHalfW * 0.64, midH, flicker2 * laneW * 0.09);
+
+  // 4. White-hot inner flame core
+  const coreH = baseH * 0.42;
+  ctx.globalAlpha = fade * 0.96;
+  ctx.fillStyle = "#ffffff";
+  drawFlameTongue(ctx, bx, strikeY + 1, baseHalfW * 0.34, coreH, -flicker1 * 2.5);
+
+  // 5. Initial impact ring on strike bar (bursts only)
+  if (!continuous && age01 < 0.65) {
+    const ringT = age01 / 0.65;
+    const ringR = laneW * (0.45 + ringT * (isPerfect ? 1.1 : 0.8));
+    ctx.globalAlpha = (1 - ringT) * 0.85;
+    ctx.strokeStyle = isPerfect ? "#fef08a" : lightColor;
+    ctx.lineWidth = (isPerfect ? 3.5 : 2.5) * (1 - ringT * 0.5);
+    ctx.beginPath();
+    ctx.ellipse(bx, strikeY, ringR, ringR * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 6. Rising incandescent sparks / embers
+  const sparkCount = continuous ? 6 : 8;
+  for (let s = 0; s < sparkCount; s++) {
+    const phase = continuous
+      ? (timeSec * (2.2 + (s % 3) * 0.55) + seed * 3.1 + s * 0.37) % 1
+      : age01;
+    const angle = ((s / sparkCount) - 0.5) * 1.4 + Math.sin(seed * 9 + s * 4.1) * 0.35;
+    const spread = laneW * (0.55 + (s % 3) * 0.28);
+    const sx = bx + Math.sin(angle) * spread * phase + Math.sin(phase * 9 + s) * 3;
+    const sy = strikeY - phase * baseH * (1.05 + (s % 3) * 0.24);
+    const sr = (1 - phase) * (s % 2 === 0 ? 3.2 : 2.1);
+    if (sr <= 0.3) continue;
+    ctx.globalAlpha = (1 - phase) * fade * 0.95;
+    ctx.fillStyle = s % 3 === 0 ? "#ffffff" : s % 3 === 1 ? "#fef08a" : lightColor;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 function getLaneFromKeyboardEvent(e: KeyboardEvent): number {
   for (let i = 0; i < LANE_CONFIGS.length; i++) {
     const lane = LANE_CONFIGS[i];
@@ -240,7 +404,9 @@ function GuitarHeroOverlay({
   );
   const [phase, setPhase] = useState<GamePhase>("menu");
   const [selectedSongId, setSelectedSongId] =
-    useState<GuitarSongId>("game-8-bit");
+    useState<GuitarSongId>("cocktail-jazz");
+  const [isPreviewMuted, setIsPreviewMuted] = useState(false);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
   const [lbScope, setLbScope] = useState<"song" | "all">("song");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() =>
     readLocalLeaderboard()
@@ -272,12 +438,15 @@ function GuitarHeroOverlay({
     null,
   ]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewDebounceRef = useRef<number | null>(null);
+  const previewFadeRef = useRef<number | null>(null);
+  const blobUrlCacheRef = useRef<Map<string, string>>(new Map());
   const missAudioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const strumFlashAtRef = useRef(0);
 
   const phaseRef = useRef<GamePhase>("menu");
-  const selectedSongRef = useRef<GuitarSongChart>(GUITAR_SONGS[1]);
+  const selectedSongRef = useRef<GuitarSongChart>(GUITAR_SONGS[0]);
   const pressedLanesRef = useRef<boolean[]>([
     false,
     false,
@@ -285,7 +454,9 @@ function GuitarHeroOverlay({
     false,
     false,
   ]);
-  const noteStatesRef = useRef<Uint8Array>(new Uint8Array(0)); // 0=pending, 1=hit, 2=missed
+  // 0=pending, 1=hit/done, 2=missed, 3=holding sustain, 4=sustain released early
+  const noteStatesRef = useRef<Uint8Array>(new Uint8Array(0));
+  const activeSustainsRef = useRef<ActiveSustain[]>([]);
   const scoreRef = useRef(0);
   const streakRef = useRef(0);
   const maxStreakRef = useRef(0);
@@ -298,7 +469,8 @@ function GuitarHeroOverlay({
   const audioStartedRef = useRef(false);
   const lastHudPushRef = useRef(0);
   const lastCountdownLabelRef = useRef("3");
-  const burstsRef = useRef<BurstEffect[]>([]);
+  const burstsRef = useRef<FlameBurst[]>([]);
+  const burstSeedRef = useRef(1);
   const judgementRef = useRef<JudgementEffect | null>(null);
   const flashLanesRef = useRef<number[]>([0, 0, 0, 0, 0]);
   const isClosingRef = useRef(false);
@@ -307,13 +479,14 @@ function GuitarHeroOverlay({
   const onCloseRef = useRef(onClose);
 
   const isHiddenMusicUnlocked = useHiddenMusicUnlocked();
-  const availableSongs = useMemo(
-    () =>
-      isHiddenMusicUnlocked
-        ? GUITAR_SONGS
-        : GUITAR_SONGS.filter((s) => !s.hidden),
-    [isHiddenMusicUnlocked]
-  );
+  const availableSongs = useMemo(() => {
+    const filtered = isHiddenMusicUnlocked
+      ? [...GUITAR_SONGS]
+      : GUITAR_SONGS.filter((s) => !s.hidden);
+    return filtered.sort(
+      (a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]
+    );
+  }, [isHiddenMusicUnlocked]);
 
   const selectedSong = useMemo(
     () =>
@@ -446,6 +619,22 @@ function GuitarHeroOverlay({
     }
   }, []);
 
+  const stopPreviewAudio = useCallback(() => {
+    if (previewDebounceRef.current !== null) {
+      window.clearTimeout(previewDebounceRef.current);
+      previewDebounceRef.current = null;
+    }
+    if (previewFadeRef.current !== null) {
+      window.clearInterval(previewFadeRef.current);
+      previewFadeRef.current = null;
+    }
+    const audio = audioRef.current;
+    if (audio && phaseRef.current === "menu") {
+      audio.pause();
+      audio.volume = 0;
+    }
+  }, []);
+
   const stopSongAudio = useCallback(() => {
     const audio = audioRef.current;
     if (audio) {
@@ -486,8 +675,11 @@ function GuitarHeroOverlay({
       if (states[i] === 0) {
         states[i] = 2;
         missRef.current += 1;
+      } else if (states[i] === 3) {
+        states[i] = 1;
       }
     }
+    activeSustainsRef.current = [];
     stopSongAudio();
     phaseRef.current = "results";
     setPhase("results");
@@ -514,6 +706,7 @@ function GuitarHeroOverlay({
           lightColor: cfg.lightColor,
           bornAt: now,
           kind: "PERFECT",
+          seed: burstSeedRef.current++,
         });
         flashLanesRef.current[lane] = now;
         judgementRef.current = {
@@ -536,6 +729,7 @@ function GuitarHeroOverlay({
           lightColor: cfg.lightColor,
           bornAt: now,
           kind: "GOOD",
+          seed: burstSeedRef.current++,
         });
         flashLanesRef.current[lane] = now;
         judgementRef.current = {
@@ -620,7 +814,23 @@ function GuitarHeroOverlay({
         for (let k = 0; k < groupIndices.length; k++) {
           const noteIdx = groupIndices[k];
           const lane = groupLanes[k];
-          states[noteIdx] = 1;
+          const hitNote = song.notes[noteIdx];
+          const hasSustain =
+            typeof hitNote.duration === "number" && hitNote.duration >= 0.25;
+
+          if (hasSustain && hitNote.duration) {
+            states[noteIdx] = 3;
+            activeSustainsRef.current.push({
+              noteIdx,
+              lane,
+              startTime: hitNote.time,
+              endTime: hitNote.time + hitNote.duration,
+              lastTickTime: Math.max(songTime, hitNote.time),
+            });
+          } else {
+            states[noteIdx] = 1;
+          }
+
           if (kind === "PERFECT") {
             perfectRef.current += 1;
           } else {
@@ -639,6 +849,7 @@ function GuitarHeroOverlay({
             lightColor: cfg.lightColor,
             bornAt: now,
             kind,
+            seed: burstSeedRef.current++,
           });
           flashLanesRef.current[lane] = now;
         }
@@ -677,13 +888,20 @@ function GuitarHeroOverlay({
       if (activeEl instanceof HTMLElement) {
         activeEl.blur();
       }
+      stopPreviewAudio();
       stopSongAudio();
 
       const audio = audioRef.current;
       if (audio) {
-        const absoluteSrc = new URL(target.src, window.location.href).href;
+        const cachedBlobUrl = blobUrlCacheRef.current.get(target.src);
+        const nextSrc =
+          cachedBlobUrl ??
+          `${target.src}${target.src.includes("?") ? "&" : "?"}gh=1`;
+        const absoluteSrc = cachedBlobUrl
+          ? cachedBlobUrl
+          : new URL(nextSrc, window.location.href).href;
         if (audio.src !== absoluteSrc) {
-          audio.src = target.src;
+          audio.src = nextSrc;
           audio.load();
         }
         audio.volume = 0.72;
@@ -695,6 +913,7 @@ function GuitarHeroOverlay({
       }
 
       noteStatesRef.current = new Uint8Array(target.notes.length);
+      activeSustainsRef.current = [];
       scoreRef.current = 0;
       streakRef.current = 0;
       maxStreakRef.current = 0;
@@ -718,11 +937,12 @@ function GuitarHeroOverlay({
       setPhase("countdown");
       pushHudSnapshot("3");
     },
-    [pushHudSnapshot, stopSongAudio]
+    [pushHudSnapshot, stopPreviewAudio, stopSongAudio]
   );
 
   const returnToMenu = useCallback(() => {
     stopSongAudio();
+    activeSustainsRef.current = [];
     phaseRef.current = "menu";
     setPhase("menu");
     burstsRef.current = [];
@@ -732,7 +952,9 @@ function GuitarHeroOverlay({
   const beginClose = useCallback(() => {
     if (isClosingRef.current) return;
     isClosingRef.current = true;
+    stopPreviewAudio();
     stopSongAudio();
+    activeSustainsRef.current = [];
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -750,7 +972,7 @@ function GuitarHeroOverlay({
       closeTimerRef.current = null;
       onCloseRef.current();
     }, 720);
-  }, [stopSongAudio]);
+  }, [stopPreviewAudio, stopSongAudio]);
 
   // Mount lifecycle: pause desktop record player, double-rAF animate guitar from under-desk, listen for resize
   useEffect(() => {
@@ -768,6 +990,7 @@ function GuitarHeroOverlay({
     const handleResize = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
     };
+    const blobCache = blobUrlCacheRef.current;
     window.addEventListener("resize", handleResize);
 
     return () => {
@@ -784,7 +1007,12 @@ function GuitarHeroOverlay({
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      stopPreviewAudio();
       stopSongAudio();
+      blobCache.forEach((blobUrl) => {
+        URL.revokeObjectURL(blobUrl);
+      });
+      blobCache.clear();
       if (missAudioCtxRef.current) {
         void missAudioCtxRef.current.close().catch(() => {});
         missAudioCtxRef.current = null;
@@ -793,7 +1021,202 @@ function GuitarHeroOverlay({
         new CustomEvent("mtos:shred-mode", { detail: { active: false } })
       );
     };
-  }, [stopSongAudio]);
+  }, [stopPreviewAudio, stopSongAudio]);
+
+  // Menu song preview: plays the currently selected song starting partway through
+  useEffect(() => {
+    if (
+      phase !== "menu" ||
+      stage !== "active" ||
+      isPreviewMuted ||
+      isClosingRef.current
+    ) {
+      stopPreviewAudio();
+      return;
+    }
+
+    const preview = audioRef.current;
+    if (!preview) return;
+
+    let cancelled = false;
+    let gestureRetryAttached = false;
+    let startedPlayback = false;
+    const abortController = new AbortController();
+    const previewStart = Math.max(0, selectedSong.previewStartSec);
+    const previewEnd = Math.min(
+      Math.max(previewStart + 8, selectedSong.durationSec - 1),
+      previewStart + PREVIEW_MAX_SEC
+    );
+
+    const startFadeIn = () => {
+      if (previewFadeRef.current !== null) {
+        window.clearInterval(previewFadeRef.current);
+      }
+      let vol = 0.04;
+      preview.volume = vol;
+      previewFadeRef.current = window.setInterval(() => {
+        if (cancelled || preview.paused || phaseRef.current !== "menu") {
+          if (previewFadeRef.current !== null) {
+            window.clearInterval(previewFadeRef.current);
+            previewFadeRef.current = null;
+          }
+          return;
+        }
+        vol = Math.min(0.48, vol + 0.045);
+        preview.volume = vol;
+        if (vol >= 0.48 && previewFadeRef.current !== null) {
+          window.clearInterval(previewFadeRef.current);
+          previewFadeRef.current = null;
+        }
+      }, 45);
+    };
+
+    const seekToPreviewStart = () => {
+      const targetStart =
+        Number.isFinite(preview.duration) && preview.duration > 10
+          ? clamp(previewStart, 0, Math.max(0, preview.duration - 8))
+          : previewStart;
+      try {
+        preview.currentTime = targetStart;
+      } catch {
+        // Ignore if not seekable yet
+      }
+    };
+
+    const handleTimeUpdate = () => {
+      if (cancelled || preview.paused || phaseRef.current !== "menu") return;
+      if (preview.currentTime >= previewEnd) {
+        seekToPreviewStart();
+      }
+    };
+
+    const removeGestureRetry = () => {
+      if (!gestureRetryAttached) return;
+      gestureRetryAttached = false;
+      window.removeEventListener("pointerdown", retryPlay, true);
+      window.removeEventListener("keydown", retryPlay, true);
+    };
+
+    const playPreview = () => {
+      if (
+        cancelled ||
+        startedPlayback ||
+        phaseRef.current !== "menu" ||
+        isClosingRef.current
+      ) {
+        return;
+      }
+      startedPlayback = true;
+      seekToPreviewStart();
+      preview.volume = 0.04;
+      void preview
+        .play()
+        .then(() => {
+          if (cancelled || phaseRef.current !== "menu") {
+            preview.pause();
+            return;
+          }
+          removeGestureRetry();
+          startFadeIn();
+        })
+        .catch(() => {
+          startedPlayback = false;
+          if (!cancelled && !gestureRetryAttached) {
+            gestureRetryAttached = true;
+            window.addEventListener("pointerdown", retryPlay, {
+              capture: true,
+              once: true,
+            });
+            window.addEventListener("keydown", retryPlay, {
+              capture: true,
+              once: true,
+            });
+          }
+        });
+    };
+
+    const retryPlay = () => {
+      gestureRetryAttached = false;
+      playPreview();
+    };
+
+    const handleLoadedMetadata = () => {
+      if (!cancelled) {
+        playPreview();
+      }
+    };
+
+    preview.addEventListener("timeupdate", handleTimeUpdate);
+
+    // Load into an in-memory Blob URL (cached per song) so seeking to previewStartSec
+    // is instant & exact even when dev servers serve 200 OK without byte-range support
+    previewDebounceRef.current = window.setTimeout(() => {
+      previewDebounceRef.current = null;
+      if (cancelled || phaseRef.current !== "menu") return;
+
+      const loadAndPlayUrl = (playableUrl: string) => {
+        if (cancelled || phaseRef.current !== "menu") return;
+        if (preview.src !== playableUrl) {
+          preview.pause();
+          preview.addEventListener("loadedmetadata", handleLoadedMetadata, {
+            once: true,
+          });
+          preview.src = playableUrl;
+          preview.load();
+        } else if (preview.readyState >= 1) {
+          playPreview();
+        } else {
+          preview.addEventListener("loadedmetadata", handleLoadedMetadata, {
+            once: true,
+          });
+        }
+      };
+
+      const cached = blobUrlCacheRef.current.get(selectedSong.src);
+      if (cached) {
+        loadAndPlayUrl(cached);
+        return;
+      }
+
+      void fetch(selectedSong.src, { signal: abortController.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error("Audio fetch failed");
+          return res.blob();
+        })
+        .then((blob) => {
+          if (cancelled) return;
+          const existing = blobUrlCacheRef.current.get(selectedSong.src);
+          const blobUrl = existing ?? URL.createObjectURL(blob);
+          if (!existing) {
+            blobUrlCacheRef.current.set(selectedSong.src, blobUrl);
+          }
+          loadAndPlayUrl(blobUrl);
+        })
+        .catch(() => {
+          if (cancelled || abortController.signal.aborted) return;
+          const fallbackSrc = `${selectedSong.src}${selectedSong.src.includes("?") ? "&" : "?"}gh=1`;
+          loadAndPlayUrl(new URL(fallbackSrc, window.location.href).href);
+        });
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      abortController.abort();
+      removeGestureRetry();
+      preview.removeEventListener("timeupdate", handleTimeUpdate);
+      preview.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      stopPreviewAudio();
+    };
+  }, [
+    phase,
+    stage,
+    selectedSong.id,
+    selectedSong.src,
+    selectedSong.previewStartSec,
+    selectedSong.durationSec,
+    isPreviewMuted,
+    stopPreviewAudio,
+  ]);
 
   // Fetch persistent leaderboard on mount
   useEffect(() => {
@@ -988,8 +1411,45 @@ function GuitarHeroOverlay({
           songTimeRef.current += dt;
         }
 
-        // Auto-miss notes that passed the hit line
+        // Update active held long/sustain notes
         const states = noteStatesRef.current;
+        if (activeSustainsRef.current.length > 0) {
+          const nextSustains: ActiveSustain[] = [];
+          const stNow = songTimeRef.current;
+          for (const s of activeSustainsRef.current) {
+            const held = pressedLanesRef.current[s.lane];
+            if (stNow >= s.endTime - 0.05) {
+              states[s.noteIdx] = 1;
+              scoreRef.current += 25 * getMultiplier(streakRef.current);
+              const cfg = LANE_CONFIGS[s.lane];
+              burstsRef.current.push({
+                lane: s.lane,
+                color: cfg.color,
+                lightColor: cfg.lightColor,
+                bornAt: now,
+                kind: "PERFECT",
+                seed: burstSeedRef.current++,
+              });
+              flashLanesRef.current[s.lane] = now;
+            } else if (!held) {
+              if (stNow >= s.endTime - SUSTAIN_RELEASE_GRACE) {
+                states[s.noteIdx] = 1;
+              } else {
+                states[s.noteIdx] = 4;
+              }
+            } else {
+              while (stNow - s.lastTickTime >= SUSTAIN_TICK_SEC) {
+                s.lastTickTime += SUSTAIN_TICK_SEC;
+                scoreRef.current += 35 * getMultiplier(streakRef.current);
+              }
+              flashLanesRef.current[s.lane] = now;
+              nextSustains.push(s);
+            }
+          }
+          activeSustainsRef.current = nextSustains;
+        }
+
+        // Auto-miss notes that passed the hit line
         let missedAny = false;
         for (let i = 0; i < song.notes.length; i++) {
           if (states[i] !== 0) continue;
@@ -1045,8 +1505,7 @@ function GuitarHeroOverlay({
       let divXs: readonly number[];
       let laneCenterXs: readonly number[];
       let laneWidths: readonly number[];
-      let neckTopY: number;
-      let botY: number;
+      let strikeY: number;
       let cx: number;
 
       if (hasAllRects) {
@@ -1063,34 +1522,35 @@ function GuitarHeroOverlay({
           (r) => r.left + r.width / 2 - canvasRect.left
         );
         laneWidths = rects.map((r) => r.width);
-        neckTopY = rects[0].top - canvasRect.top;
-        botY = rects[0].top + rects[0].height / 2 - canvasRect.top;
+        strikeY = rects[0].top - canvasRect.top;
         cx = (divXs[0] + divXs[5]) / 2;
       } else {
         divXs = lay.dividerBottomXs;
         laneCenterXs = lay.laneBottomXs;
         laneWidths = lay.laneWidths;
-        neckTopY = lay.neckTopY;
-        botY = lay.targetCenterY;
+        strikeY = lay.neckTopY;
         cx = lay.targetCenterX;
       }
 
-      const hSpan = Math.max(100, botY - topY);
-      const neckTopDepth = clamp((neckTopY - topY) / hSpan, 0.2, 0.99);
+      // Depth 0 = top of highway, Depth 1 = exact purple strike line (top edge of neck)
+      const hSpan = Math.max(100, strikeY - topY);
       const leftEdgeBotX = divXs[0];
       const rightEdgeBotX = divXs[5];
 
-      // Reach 100% of fret button width at neckTopY so notes drop straight down each key center
       const taperAt = (depth: number) => {
-        const t = clamp(depth / neckTopDepth, 0, 1);
+        const t = clamp(depth, 0, 1);
         return HIGHWAY_TOP_SCALE + (1 - HIGHWAY_TOP_SCALE) * t;
       };
       const xAt = (botX: number, depth: number) =>
         cx + (botX - cx) * taperAt(depth);
       const yAt = (depth: number) => topY + depth * hSpan;
+      const depthForTime = (t: number, songTime: number) => {
+        const prog = 1 - (t - songTime) / APPROACH_TIME;
+        return Math.pow(clamp(prog, 0, 1.15), 1.48);
+      };
 
-      // Highway deck backdrop (stops seamlessly at top edge of the guitar neck so 1-5 stay crisp)
-      const deckGrad = ctx.createLinearGradient(0, topY, 0, neckTopY);
+      // Highway deck backdrop (stops seamlessly at purple strike line on top edge of guitar neck)
+      const deckGrad = ctx.createLinearGradient(0, topY, 0, strikeY);
       deckGrad.addColorStop(0, "rgba(6, 10, 24, 0.22)");
       deckGrad.addColorStop(0.2, "rgba(7, 11, 24, 0.80)");
       deckGrad.addColorStop(1, "rgba(10, 14, 28, 0.92)");
@@ -1098,15 +1558,15 @@ function GuitarHeroOverlay({
       ctx.beginPath();
       ctx.moveTo(xAt(leftEdgeBotX, 0) - 8, topY);
       ctx.lineTo(xAt(rightEdgeBotX, 0) + 8, topY);
-      ctx.lineTo(xAt(rightEdgeBotX, neckTopDepth) + 10, neckTopY);
-      ctx.lineTo(xAt(leftEdgeBotX, neckTopDepth) - 10, neckTopY);
+      ctx.lineTo(xAt(rightEdgeBotX, 1) + 10, strikeY);
+      ctx.lineTo(xAt(leftEdgeBotX, 1) - 10, strikeY);
       ctx.closePath();
       ctx.fillStyle = deckGrad;
       ctx.fill();
 
       // Side glowing highway rails aligned to exact left/right fret edges
       ctx.lineWidth = 3;
-      const railGrad = ctx.createLinearGradient(0, topY, 0, neckTopY);
+      const railGrad = ctx.createLinearGradient(0, topY, 0, strikeY);
       railGrad.addColorStop(0, "rgba(161, 161, 170, 0.12)");
       railGrad.addColorStop(0.35, "rgba(192, 132, 252, 0.55)");
       railGrad.addColorStop(1, "rgba(228, 228, 231, 0.9)");
@@ -1114,9 +1574,9 @@ function GuitarHeroOverlay({
 
       ctx.beginPath();
       ctx.moveTo(xAt(leftEdgeBotX, 0) - 6, topY);
-      ctx.lineTo(xAt(leftEdgeBotX, neckTopDepth) - 8, neckTopY);
+      ctx.lineTo(xAt(leftEdgeBotX, 1) - 8, strikeY);
       ctx.moveTo(xAt(rightEdgeBotX, 0) + 6, topY);
-      ctx.lineTo(xAt(rightEdgeBotX, neckTopDepth) + 8, neckTopY);
+      ctx.lineTo(xAt(rightEdgeBotX, 1) + 8, strikeY);
       ctx.stroke();
 
       // Exact 6 lane divider rays aligned to the 5 actual fret dividers on the neck
@@ -1125,7 +1585,7 @@ function GuitarHeroOverlay({
         const bx = divXs[i];
         ctx.beginPath();
         ctx.moveTo(xAt(bx, 0), topY);
-        ctx.lineTo(xAt(bx, neckTopDepth), neckTopY);
+        ctx.lineTo(xAt(bx, 1), strikeY);
         ctx.strokeStyle =
           i === 0 || i === 5
             ? "rgba(255,255,255,0.28)"
@@ -1147,7 +1607,7 @@ function GuitarHeroOverlay({
           const startD = 0.14;
           const tlY = yAt(startD);
 
-          const stripGrad = ctx.createLinearGradient(0, tlY, 0, neckTopY);
+          const stripGrad = ctx.createLinearGradient(0, tlY, 0, strikeY);
           stripGrad.addColorStop(0, "rgba(0,0,0,0)");
           stripGrad.addColorStop(1, cfg.glow);
 
@@ -1157,8 +1617,8 @@ function GuitarHeroOverlay({
           ctx.beginPath();
           ctx.moveTo(xAt(lBot, startD), tlY);
           ctx.lineTo(xAt(rBot, startD), tlY);
-          ctx.lineTo(xAt(rBot, neckTopDepth), neckTopY);
-          ctx.lineTo(xAt(lBot, neckTopDepth), neckTopY);
+          ctx.lineTo(xAt(rBot, 1), strikeY);
+          ctx.lineTo(xAt(lBot, 1), strikeY);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
@@ -1179,7 +1639,7 @@ function GuitarHeroOverlay({
         const prog = 1 - dtBeat / APPROACH_TIME;
         if (prog < 0) continue;
         const d = Math.pow(clamp(prog, 0, 1.1), 1.48);
-        if (d > neckTopDepth) continue;
+        if (d > 1) continue;
         const y = yAt(d);
         const isMeasure = b % 4 === 0;
         ctx.strokeStyle = isMeasure
@@ -1191,24 +1651,116 @@ function GuitarHeroOverlay({
         ctx.stroke();
       }
 
-      // Strike bar at exact top edge of the guitar neck (pulses purple when Space is strummed)
+      // Purple strike line at exact top edge of the guitar neck (notes hit when bottom edge touches it)
       const strumAge = now - strumFlashAtRef.current;
       const strumGlow = strumAge < 150 ? 1 - strumAge / 150 : 0;
       ctx.save();
+      ctx.shadowColor = "rgba(168, 85, 247, 0.9)";
+      ctx.shadowBlur = 8 + strumGlow * 14;
       ctx.strokeStyle =
         strumGlow > 0
-          ? `rgba(192, 132, 252, ${(0.55 + strumGlow * 0.45).toFixed(3)})`
-          : "rgba(212, 212, 216, 0.72)";
-      ctx.lineWidth = 2.5 + strumGlow * 4.5;
+          ? `rgba(233, 213, 255, ${(0.88 + strumGlow * 0.12).toFixed(3)})`
+          : "rgba(192, 132, 252, 0.88)";
+      ctx.lineWidth = 3.5 + strumGlow * 3.5;
       ctx.beginPath();
-      ctx.moveTo(xAt(leftEdgeBotX, neckTopDepth) - 10, neckTopY);
-      ctx.lineTo(xAt(rightEdgeBotX, neckTopDepth) + 10, neckTopY);
+      ctx.moveTo(xAt(leftEdgeBotX, 1) - 10, strikeY);
+      ctx.lineTo(xAt(rightEdgeBotX, 1) + 10, strikeY);
       ctx.stroke();
       ctx.restore();
 
-      // Notes descending along their exact perspective lane rays straight onto each fret key
       const songTime = songTimeRef.current;
       const states = noteStatesRef.current;
+      const timeSec = now / 1000;
+
+      // 1) Draw sustain / long-note glowing tails behind note heads
+      for (let i = 0; i < song.notes.length; i++) {
+        const note = song.notes[i];
+        if (!note.duration || note.duration < 0.25) continue;
+        const st = states[i];
+        if (st === 1) continue; // completed sustain
+
+        const endTime = note.time + note.duration;
+        if (note.time - songTime > APPROACH_TIME) break;
+        if (endTime < songTime - 0.08) continue;
+
+        const isHeld = st === 3;
+        const isDead = st === 2 || st === 4;
+        const headTime = isHeld
+          ? songTime
+          : isDead
+          ? Math.max(note.time, songTime)
+          : note.time;
+        const visibleEnd = Math.min(endTime, songTime + APPROACH_TIME);
+        if (visibleEnd <= headTime + 0.01) continue;
+
+        const cfg = LANE_CONFIGS[note.lane];
+        const segs = 10;
+        const pts: Array<{ x: number; y: number; w: number }> = [];
+        for (let s = 0; s <= segs; s++) {
+          const frac = s / segs;
+          const tSample = headTime + (visibleEnd - headTime) * frac;
+          const d = depthForTime(tSample, songTime);
+          const rxSample =
+            laneWidths[note.lane] * (0.22 + clamp(d, 0, 1.05) * 0.21);
+          const rySample = rxSample * 0.44;
+          const ySample = isHeld && s === 0 ? strikeY : yAt(d) - rySample * 0.55;
+          const xBase = xAt(laneCenterXs[note.lane], d);
+          const wobble =
+            isHeld && s > 0 && s < segs
+              ? Math.sin(timeSec * 42 + frac * 9) * 2.2
+              : 0;
+          const halfRibbon =
+            laneWidths[note.lane] *
+            (0.085 + clamp(d, 0, 1) * 0.095) *
+            (isHeld ? 1.2 : 1);
+          pts.push({ x: xBase + wobble, y: ySample, w: halfRibbon });
+        }
+
+        if (pts.length < 2) continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x - pts[0].w, pts[0].y);
+        for (let s = 1; s < pts.length; s++) {
+          ctx.lineTo(pts[s].x - pts[s].w, pts[s].y);
+        }
+        for (let s = pts.length - 1; s >= 0; s--) {
+          ctx.lineTo(pts[s].x + pts[s].w, pts[s].y);
+        }
+        ctx.closePath();
+
+        if (isDead) {
+          ctx.fillStyle = "rgba(113, 113, 122, 0.32)";
+          ctx.fill();
+        } else {
+          ctx.shadowColor = isHeld ? cfg.lightColor : cfg.glow;
+          ctx.shadowBlur = isHeld ? 18 : 10;
+          ctx.fillStyle = isHeld ? cfg.lightColor : cfg.color;
+          ctx.globalAlpha = isHeld ? 0.92 : 0.78;
+          ctx.fill();
+
+          // Bright center spine inside sustain beam
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let s = 1; s < pts.length; s++) {
+            ctx.lineTo(pts[s].x, pts[s].y);
+          }
+          ctx.strokeStyle = isHeld ? "#ffffff" : cfg.lightColor;
+          ctx.lineWidth = Math.max(2, pts[0].w * (isHeld ? 0.95 : 0.65));
+          ctx.lineCap = "round";
+          ctx.globalAlpha = isHeld ? 0.98 : 0.85;
+          ctx.stroke();
+
+          // Rounded glowing cap at tail end
+          const topPt = pts[pts.length - 1];
+          ctx.fillStyle = isHeld ? "#ffffff" : cfg.lightColor;
+          ctx.beginPath();
+          ctx.arc(topPt.x, topPt.y, topPt.w * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 2) Notes descending so their BOTTOM EDGE touches the purple strike line at dtNote === 0
       for (let i = 0; i < song.notes.length; i++) {
         if (states[i] !== 0) continue;
         const note = song.notes[i];
@@ -1222,12 +1774,14 @@ function GuitarHeroOverlay({
         const depth = Math.pow(clamp(prog, 0, 1.15), 1.48);
         const cfg = LANE_CONFIGS[note.lane];
         const noteX = xAt(laneCenterXs[note.lane], depth);
-        const noteY = yAt(depth);
-        const rx = laneWidths[note.lane] * (0.22 + depth * 0.21);
+        const rx = laneWidths[note.lane] * (0.22 + clamp(depth, 0, 1.08) * 0.21);
         const ry = rx * 0.44;
+        // Align BOTTOM of note puck (noteY + ry) directly to yAt(depth) === strikeY at depth === 1
+        const noteY = yAt(depth) - ry;
         const fadeIn = prog < 0.12 ? prog / 0.12 : 1;
         const fadeOut =
           dtNote < -0.06 ? clamp(1 - (-dtNote - 0.06) / 0.13, 0, 1) : 1;
+        const isLongNote = Boolean(note.duration && note.duration >= 0.25);
 
         ctx.save();
         ctx.globalAlpha = clamp(fadeIn * fadeOut, 0, 1);
@@ -1241,7 +1795,7 @@ function GuitarHeroOverlay({
         // Dark plastic rim
         ctx.fillStyle = "#090b10";
         ctx.beginPath();
-        ctx.ellipse(noteX, noteY + ry * 0.18, rx * 1.06, ry * 1.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(noteX, noteY + ry * 0.14, rx * 1.06, ry * 1.08, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Colored note puck
@@ -1263,9 +1817,11 @@ function GuitarHeroOverlay({
         ctx.ellipse(noteX, noteY, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // White specular ring
-        ctx.strokeStyle = "rgba(255,255,255,0.88)";
-        ctx.lineWidth = Math.max(1.2, rx * 0.12);
+        // White specular ring (gold-tinted inner halo for long sustain heads)
+        ctx.strokeStyle = isLongNote
+          ? "rgba(254, 240, 138, 0.96)"
+          : "rgba(255,255,255,0.88)";
+        ctx.lineWidth = Math.max(1.2, rx * (isLongNote ? 0.15 : 0.12));
         ctx.beginPath();
         ctx.ellipse(noteX, noteY, rx * 0.72, ry * 0.68, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -1273,44 +1829,52 @@ function GuitarHeroOverlay({
         ctx.restore();
       }
 
-      // Hit burst rings at exact fret button centers
-      const aliveBursts: BurstEffect[] = [];
+      // 3) Guitar Hero flame effect on the purple strike line for note hits
+      const aliveBursts: FlameBurst[] = [];
       for (const b of burstsRef.current) {
-        const age = (now - b.bornAt) / 290;
+        const age = (now - b.bornAt) / 360;
         if (age >= 1) continue;
         aliveBursts.push(b);
-        const bx = laneCenterXs[b.lane];
-        const by = botY;
-        const baseR = laneWidths[b.lane] * 0.52;
-        const r = baseR * (0.75 + age * (b.kind === "PERFECT" ? 1.55 : 1.15));
-
-        ctx.save();
-        ctx.globalAlpha = (1 - age) * (b.kind === "PERFECT" ? 0.95 : 0.75);
-        ctx.strokeStyle = b.kind === "PERFECT" ? "#fef9c3" : b.lightColor;
-        ctx.lineWidth = (b.kind === "PERFECT" ? 5 : 3.5) * (1 - age * 0.6);
-        ctx.beginPath();
-        ctx.ellipse(bx, by, r, r * 0.52, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Core flash glow
-        const g = ctx.createRadialGradient(bx, by, 0, bx, by, r * 0.85);
-        g.addColorStop(0, b.lightColor);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.globalAlpha = (1 - age) * 0.55;
-        ctx.beginPath();
-        ctx.ellipse(bx, by, r * 0.85, r * 0.45, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawGuitarHeroFlame(
+          ctx,
+          laneCenterXs[b.lane],
+          strikeY,
+          laneWidths[b.lane],
+          b.color,
+          b.lightColor,
+          age,
+          b.kind === "PERFECT",
+          b.seed,
+          timeSec,
+          false
+        );
       }
       burstsRef.current = aliveBursts;
 
-      // Floating judgement popup above the neck
+      // 4) Continuous burning Guitar Hero flames for currently held sustain notes
+      for (const s of activeSustainsRef.current) {
+        const cfg = LANE_CONFIGS[s.lane];
+        drawGuitarHeroFlame(
+          ctx,
+          laneCenterXs[s.lane],
+          strikeY,
+          laneWidths[s.lane],
+          cfg.color,
+          cfg.lightColor,
+          0.25,
+          true,
+          s.noteIdx + 7,
+          timeSec,
+          true
+        );
+      }
+
+      // Floating judgement popup above the purple strike line
       const j = judgementRef.current;
       if (j) {
         const age = (now - j.bornAt) / 560;
         if (age < 1) {
-          const jy = neckTopY - 46 - age * 34;
+          const jy = strikeY - 56 - age * 34;
           ctx.save();
           ctx.globalAlpha = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
           ctx.font =
@@ -1431,6 +1995,13 @@ function GuitarHeroOverlay({
     0,
     100
   );
+  const sustainNoteCount = useMemo(
+    () =>
+      selectedSong.notes.filter(
+        (n) => typeof n.duration === "number" && n.duration >= 0.25
+      ).length,
+    [selectedSong]
+  );
 
   const isActiveStage = stage === "active";
 
@@ -1443,8 +2014,16 @@ function GuitarHeroOverlay({
         stage === "exiting" ? "pointer-events-none" : ""
       }`}
     >
-      {/* Hidden audio element for song playback */}
-      <audio ref={audioRef} preload="auto" />
+      {/* Unified audio element for menu song previews and gameplay playback */}
+      <audio
+        ref={audioRef}
+        preload="auto"
+        onPlay={() => {
+          if (phaseRef.current === "menu") setIsPreviewPlaying(true);
+        }}
+        onPause={() => setIsPreviewPlaying(false)}
+        onEnded={() => setIsPreviewPlaying(false)}
+      />
 
       {/* Backdrop & concert stage lighting (fades cleanly so under-desk remains visible during flight) */}
       <div
@@ -1464,26 +2043,26 @@ function GuitarHeroOverlay({
 
       {/* Top navigation & status bar */}
       <header
-        className={`fixed top-0 inset-x-0 z-[465] flex items-center justify-between px-5 py-3.5 border-b-2 border-zinc-600/70 bg-zinc-950/90 transition-opacity ${
+        className={`fixed top-0 inset-x-0 z-[465] h-[50px] flex items-center justify-between px-4 sm:px-5 border-b-2 border-zinc-600/70 bg-zinc-950/90 transition-opacity ${
           isActiveStage
             ? "opacity-100 duration-300 delay-250"
             : "opacity-0 pointer-events-none duration-200"
         }`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <img
-            src="/media/osscreen/mtosLogo.svg"
+            src="/media/osScreen/mtosLogo.svg"
             alt=""
             aria-hidden="true"
-            className="inline-flex h-6 w-6 sm:h-7 sm:w-7 object-contain select-none pointer-events-none"
+            className="inline-flex h-6 w-6 object-contain select-none pointer-events-none"
           />
-          <h2 className="font-shredder text-xl sm:text-2xl text-purple-300 drop-shadow-[0_2px_12px_rgba(168,85,247,0.55)] leading-none">
+          <h2 className="font-shredder text-lg sm:text-2xl text-purple-300 drop-shadow-[0_2px_12px_rgba(168,85,247,0.55)] leading-none">
             Guitar Shredder
           </h2>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline-flex items-center gap-1 border-2 border-zinc-500/70 bg-zinc-900/90 px-3 py-1 text-[11px] font-medium text-zinc-200">
+        <div className="flex items-center gap-2">
+          <span className="hidden md:inline-flex items-center gap-1 border-2 border-zinc-500/70 bg-zinc-900/90 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200">
             Hold
             {LANE_CONFIGS.map((lane) => (
               <kbd
@@ -1498,12 +2077,12 @@ function GuitarHeroOverlay({
             <kbd className="inline-flex h-4 items-center justify-center border border-purple-400/70 bg-purple-950/85 px-1.5 text-[10px] font-bold text-purple-200">
               Space
             </kbd>
-            <span className="ml-0.5 text-zinc-300">to strum</span>
+            <span className="ml-0.5 text-zinc-300">• Hold long notes</span>
           </span>
           <button
             type="button"
             onClick={beginClose}
-            className="border-2 border-zinc-400/75 bg-zinc-800/90 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-100 hover:border-purple-400 hover:bg-purple-950/80 hover:text-purple-200 transition-colors cursor-pointer"
+            className="border-2 border-zinc-400/75 bg-zinc-800/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-zinc-100 hover:border-purple-400 hover:bg-purple-950/80 hover:text-purple-200 transition-colors cursor-pointer"
           >
             Exit (Esc)
           </button>
@@ -1715,19 +2294,19 @@ function GuitarHeroOverlay({
         </>
       )}
 
-      {/* Menu overlay: Song selector + persistent leaderboard */}
+      {/* Menu overlay: Song selector + persistent leaderboard (fits cleanly without scrolling) */}
       {phase === "menu" && (
         <div
-          className={`fixed inset-x-0 top-[62px] z-[460] flex justify-center px-4 overflow-y-auto transition-opacity ${
+          className={`fixed inset-x-0 top-[52px] z-[460] flex items-center justify-center px-3 sm:px-4 py-1.5 overflow-hidden transition-opacity ${
             isActiveStage
               ? "opacity-100 duration-300 delay-250"
               : "opacity-0 pointer-events-none duration-200"
           }`}
           style={{
-            bottom: `${Math.max(115, layout.neckH + 46)}px`,
+            bottom: `${Math.max(82, layout.neckH + 18)}px`,
           }}
         >
-          <div className="my-auto flex w-full max-w-[920px] flex-col gap-3 border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/92 p-3.5 sm:p-4 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
+          <div className="flex max-h-full w-full max-w-[940px] flex-col gap-2 border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/92 p-2.5 sm:p-3 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg overflow-hidden">
             {/* Top: Horizontal draggable & scrollable vinyl record carousel */}
             <GuitarRecordCarousel
               songs={availableSongs}
@@ -1737,71 +2316,100 @@ function GuitarHeroOverlay({
             />
 
             {/* Bottom row: Selected song details + compact persistent leaderboard */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-              <section className="md:col-span-7 flex flex-col justify-between border-2 border-zinc-600/80 bg-zinc-950/85 p-3.5 sm:p-4">
-                <div>
-                  <div className="flex items-start justify-between gap-2.5">
+            <div className="grid flex-1 min-h-0 grid-cols-12 gap-2.5 items-stretch overflow-hidden">
+              <section className="col-span-7 flex min-h-0 flex-col justify-between border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5 sm:p-3 overflow-hidden">
+                <div className="min-h-0">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-shredder truncate text-xl sm:text-2xl text-white leading-tight">
+                      <h3 className="font-shredder truncate text-base sm:text-xl text-white leading-tight">
                         {selectedSong.title}
                       </h3>
-                      <div className="mt-0.5 text-xs text-zinc-400">
+                      <div className="mt-0.5 truncate text-[11px] text-zinc-400">
                         {selectedSong.artist}
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 border-2 px-2 py-0.5 text-[10px] font-black tracking-wider ${DIFFICULTY_STYLES[selectedSong.difficulty]}`}
-                    >
-                      {selectedSong.difficulty}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsPreviewMuted((m) => !m)}
+                        title={
+                          isPreviewMuted
+                            ? "Unmute menu song preview"
+                            : "Mute menu song preview"
+                        }
+                        className={`border-2 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                          isPreviewMuted
+                            ? "border-zinc-600 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                            : isPreviewPlaying
+                            ? "border-purple-400/80 bg-purple-950/75 text-purple-200 hover:bg-purple-900/80"
+                            : "border-zinc-500/80 bg-zinc-900 text-zinc-300 hover:border-purple-400"
+                        }`}
+                      >
+                        {isPreviewMuted
+                          ? "♪ Muted"
+                          : isPreviewPlaying
+                          ? "♫ Previewing"
+                          : "♪ Preview"}
+                      </button>
+                      <span
+                        className={`border-2 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-black tracking-wider ${DIFFICULTY_STYLES[selectedSong.difficulty]}`}
+                      >
+                        {selectedSong.difficulty}
+                      </span>
+                    </div>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-300 leading-relaxed">
+                  <p className="mt-1.5 text-[11px] text-zinc-300 leading-snug line-clamp-2">
                     {selectedSong.description}
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-200">
-                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-zinc-200">
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-1.5 py-0.5">
                       {formatSongDuration(selectedSong.durationSec)}
                     </span>
-                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-1.5 py-0.5">
                       {selectedSong.bpm} BPM
                     </span>
-                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-2 py-1">
+                    <span className="border-2 border-zinc-600/75 bg-zinc-900 px-1.5 py-0.5">
                       {selectedSong.notes.length} notes
                     </span>
+                    {sustainNoteCount > 0 && (
+                      <span className="border-2 border-purple-500/50 bg-purple-950/40 px-1.5 py-0.5 text-purple-200">
+                        {sustainNoteCount} long
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => startSong(selectedSong)}
-                  className="font-shredder mt-3.5 w-full border-2 border-purple-200 bg-gradient-to-r from-purple-600 via-purple-500 to-fuchsia-600 py-2.5 text-lg sm:text-xl tracking-[0.08em] text-white shadow-[4px_4px_0px_rgba(24,24,27,0.95)] hover:brightness-110 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+                  className="font-shredder mt-2 w-full shrink-0 border-2 border-purple-200 bg-gradient-to-r from-purple-600 via-purple-500 to-fuchsia-600 py-1.5 sm:py-2 text-base sm:text-lg tracking-[0.08em] text-white shadow-[4px_4px_0px_rgba(24,24,27,0.95)] hover:brightness-110 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
                 >
                   Start Shredding
                 </button>
               </section>
 
               {/* Right column: Persistent leaderboard */}
-              <section className="md:col-span-5 flex flex-col border-2 border-zinc-600/80 bg-zinc-950/85 p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="font-shredder text-base text-purple-200 leading-none">
+              <section className="col-span-5 flex min-h-0 flex-col border-2 border-zinc-600/80 bg-zinc-950/85 p-2.5 overflow-hidden">
+                <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
+                  <h3 className="font-shredder text-sm sm:text-base text-purple-200 leading-none">
                     Leaderboard
                   </h3>
-                  <div className="inline-flex border-2 border-zinc-500/75 bg-zinc-900 p-0.5 text-[10px] font-bold">
+                  <div className="inline-flex border-2 border-zinc-500/75 bg-zinc-900 p-0.5 text-[9px] sm:text-[10px] font-bold">
                     <button
                       type="button"
                       onClick={() => setLbScope("song")}
-                      className={`px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                      className={`px-1.5 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
                         lbScope === "song"
                           ? "bg-purple-600 text-white"
                           : "text-zinc-400 hover:text-zinc-100"
                       }`}
                     >
-                      This Song
+                      Song
                     </button>
                     <button
                       type="button"
                       onClick={() => setLbScope("all")}
-                      className={`px-2 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                      className={`px-1.5 py-0.5 uppercase tracking-wider transition-colors cursor-pointer ${
                         lbScope === "all"
                           ? "bg-purple-600 text-white"
                           : "text-zinc-400 hover:text-zinc-100"
@@ -1812,22 +2420,22 @@ function GuitarHeroOverlay({
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto max-h-[126px] space-y-1.5 pr-1">
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1">
                   {lbLoading ? (
-                    <div className="py-6 text-center text-xs text-zinc-400">
+                    <div className="py-4 text-center text-xs text-zinc-400">
                       Loading scores...
                     </div>
                   ) : visibleLeaderboard.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-zinc-400">
+                    <div className="py-4 text-center text-xs text-zinc-400">
                       No scores yet. Be the first to shred!
                     </div>
                   ) : (
                     visibleLeaderboard.map((entry, idx) => (
                       <div
                         key={entry.id}
-                        className="flex items-center justify-between gap-2 border-2 border-zinc-700/75 bg-zinc-900/85 px-2.5 py-1 text-xs"
+                        className="flex items-center justify-between gap-2 border-2 border-zinc-700/75 bg-zinc-900/85 px-2 py-0.5 text-[11px]"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className={`w-5 text-center font-black tabular-nums ${
                               idx === 0
@@ -1845,7 +2453,7 @@ function GuitarHeroOverlay({
                             <div className="truncate font-semibold text-zinc-100">
                               {entry.name}
                             </div>
-                            <div className="truncate text-[10px] text-zinc-400">
+                            <div className="truncate text-[9px] text-zinc-400">
                               {lbScope === "all"
                                 ? `${songTitleById.get(entry.songId) ?? entry.songId} • `
                                 : ""}
@@ -1853,12 +2461,12 @@ function GuitarHeroOverlay({
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                           <span className="font-black tabular-nums text-purple-200">
                             {entry.score.toLocaleString()}
                           </span>
                           <span
-                            className={`border-2 px-1.5 py-0.5 text-[10px] font-black ${GRADE_STYLES[entry.grade]}`}
+                            className={`border-2 px-1 py-0 text-[9px] font-black ${GRADE_STYLES[entry.grade]}`}
                           >
                             {entry.grade}
                           </span>
@@ -1868,13 +2476,13 @@ function GuitarHeroOverlay({
                   )}
                 </div>
 
-                <div className="mt-2 pt-1.5 border-t-2 border-zinc-700/75 flex items-center justify-between text-[10px] text-zinc-400">
+                <div className="mt-1.5 pt-1 border-t-2 border-zinc-700/75 flex shrink-0 items-center justify-between text-[9px] text-zinc-400">
                   <span>
                     {lbStorage === "server"
                       ? "Saved globally"
-                      : "Saved locally on this browser"}
+                      : "Saved locally"}
                   </span>
-                  <span>Hold 1–5 &amp; press Space</span>
+                  <span>1–5 + Space • Hold long</span>
                 </div>
               </section>
             </div>
@@ -1885,16 +2493,16 @@ function GuitarHeroOverlay({
       {/* Results & save-to-leaderboard overlay */}
       {phase === "results" && (
         <div
-          className={`fixed inset-x-0 top-[62px] z-[460] flex justify-center px-4 overflow-y-auto transition-opacity ${
+          className={`fixed inset-x-0 top-[52px] z-[460] flex items-center justify-center px-3 sm:px-4 py-1.5 overflow-hidden transition-opacity ${
             isActiveStage
               ? "opacity-100 duration-300 delay-250"
               : "opacity-0 pointer-events-none duration-200"
           }`}
           style={{
-            bottom: `${Math.max(115, layout.neckH + 46)}px`,
+            bottom: `${Math.max(82, layout.neckH + 18)}px`,
           }}
         >
-          <div className="my-auto w-full max-w-[780px] border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/94 p-5 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
+          <div className="flex max-h-full w-full max-w-[780px] flex-col overflow-hidden border-4 border-zinc-400/75 border-t-purple-400 bg-zinc-900/94 p-4 shadow-[8px_8px_0px_rgba(126,34,206,0.45)] backdrop-blur-lg">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-zinc-700/80 pb-4">
               <div>
                 <div className="font-shredder text-xs sm:text-sm text-purple-300">
@@ -1984,7 +2592,7 @@ function GuitarHeroOverlay({
             )}
 
             {/* Updated top scores for this song */}
-            <div className="mt-4 max-h-[150px] overflow-y-auto space-y-1.5 pr-1">
+            <div className="mt-3 flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
               {sortLeaderboard(
                 leaderboard.filter((entry) => entry.songId === selectedSong.id)
               )

@@ -1,6 +1,6 @@
 export interface OsGameConfig {
   id: string;
-  unityGameId: string;
+  unityGameId?: string;
   tabId: string;
   title: string;
   icon: string;
@@ -42,6 +42,14 @@ export const STANDARD_OS_GAMES: readonly OsGameConfig[] = [
       "https://play.unity.com/api/v1/games/game/ec60e3a6-4181-4835-8176-aca1bbc4497d/build/latest/frame",
     externalUrl:
       "https://play.unity.com/en/games/ec60e3a6-4181-4835-8176-aca1bbc4497d/2-player-car-obstacle-game",
+  },
+  {
+    id: "cat-runner",
+    tabId: "tab-game-cat-runner",
+    title: "CatRunner",
+    icon: "/media/desk/controller.png",
+    embedUrl: "/games/cat-runner/index.html",
+    externalUrl: "https://michaeltahirovic.github.io/cat-runner/",
   },
 ];
 
@@ -114,5 +122,5 @@ export const OS_GAMES: readonly OsGameConfig[] = [
 ];
 
 export const ALLOWED_UNITY_GAME_IDS = new Set<string>(
-  OS_GAMES.map((game) => game.unityGameId)
+  OS_GAMES.map((game) => game.unityGameId).filter((id): id is string => Boolean(id))
 );

@@ -25,8 +25,11 @@ import {
   stopRetroSpeakerImmediately,
 } from "@/app/_computerScreen/utils/retroSpeakerAudio";
 import IpodAboutView, { type IpodSocialPlatform } from "./ipodAboutView";
+import IpodCatRunner from "./ipodCatRunner";
+import IpodCrossyRoad from "./ipodCrossyRoad";
 import IpodEducationView from "./ipodEducationView";
 import IpodEmploymentView from "./ipodEmploymentView";
+import type { IpodGameAction, IpodGameHandle } from "./ipodGamesTypes";
 import IpodProjectsView from "./ipodProjectsView";
 import IpodShareView from "./ipodShareView";
 import IpodSocialsView from "./ipodSocialsView";
@@ -69,6 +72,9 @@ type ScreenId =
   | "education"
   | "music"
   | "now-playing"
+  | "games"
+  | "game-crossy"
+  | "game-catrunner"
   | "share"
   | "socials"
   | "social-instagram"
@@ -98,13 +104,16 @@ interface IpodMenuItem {
 }
 
 const SCREEN_TITLES: Record<ScreenId, string> = {
-  home: "iPod",
+  home: "mPod",
   about: "About Me",
   projects: "Projects",
   employment: "Employment",
   education: "Education",
   music: "Music",
   "now-playing": "Now Playing",
+  games: "Games",
+  "game-crossy": "MTOS Crossy",
+  "game-catrunner": "CatRunner",
   share: "Share Link",
   socials: "Socials",
   "social-instagram": "Instagram",
@@ -112,7 +121,8 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   "social-github": "GitHub",
 };
 
-const MENU_SCREENS = new Set<ScreenId>(["home", "music", "socials"]);
+const MENU_SCREENS = new Set<ScreenId>(["home", "music", "games", "socials"]);
+const GAME_SCREENS = new Set<ScreenId>(["game-crossy", "game-catrunner"]);
 const MUSIC_CODE_SCREENS = new Set<ScreenId>(["music", "now-playing"]);
 
 function formatClockTime(seconds: number): string {
@@ -230,6 +240,9 @@ export default function IpodMobile({
   const codeIdleTimerRef = useRef<number | null>(null);
   const unlockToastTimerRef = useRef<number | null>(null);
   const codeStepRef = useRef(0);
+  const gameRef = useRef<IpodGameHandle | null>(null);
+  const wasPlayingBeforeGameRef = useRef(false);
+  const isGameScreen = GAME_SCREENS.has(currentScreen);
 
   const isWheelPointerDownRef = useRef(false);
   const didScrubWheelRef = useRef(false);
@@ -449,20 +462,43 @@ export default function IpodMobile({
     (id: ScreenId) => {
       clearPendingMenuBack();
       resetCodeProgress();
+      if (GAME_SCREENS.has(id) && !GAME_SCREENS.has(currentScreen)) {
+        const audio = audioRef.current;
+        const playingNow = Boolean(audio && !audio.paused);
+        wasPlayingBeforeGameRef.current = playingNow;
+        if (playingNow && audio) {
+          audio.pause();
+          setIsPlaying(false);
+        }
+      }
       setNavStack((prev) => {
         const top = prev[prev.length - 1];
         if (top?.id === id) return prev;
         return [...prev, { id, selectedIndex: 0 }];
       });
     },
-    [clearPendingMenuBack, resetCodeProgress]
+    [clearPendingMenuBack, resetCodeProgress, currentScreen]
   );
 
   const goBack = useCallback(() => {
     clearPendingMenuBack();
     resetCodeProgress();
-    setNavStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
-  }, [clearPendingMenuBack, resetCodeProgress]);
+    setNavStack((prev) => {
+      if (prev.length <= 1) return prev;
+      const leaving = prev[prev.length - 1]?.id;
+      const nextStack = prev.slice(0, -1);
+      const entering = nextStack[nextStack.length - 1]?.id;
+      if (leaving && GAME_SCREENS.has(leaving) && (!entering || !GAME_SCREENS.has(entering))) {
+        if (wasPlayingBeforeGameRef.current) {
+          wasPlayingBeforeGameRef.current = false;
+          window.setTimeout(() => {
+            attemptAudioPlay();
+          }, 80);
+        }
+      }
+      return nextStack;
+    });
+  }, [clearPendingMenuBack, resetCodeProgress, attemptAudioPlay]);
 
   const handleOpenSocial = useCallback(
     (platform: IpodSocialPlatform) => {
@@ -565,6 +601,7 @@ export default function IpodMobile({
           subtitle: activeTrack.title,
           action: { type: "screen", screen: "now-playing" },
         },
+        { id: "games", label: "Games", action: { type: "screen", screen: "games" } },
         { id: "socials", label: "Socials", action: { type: "screen", screen: "socials" } },
         { id: "share", label: "Share Link", action: { type: "screen", screen: "share" } },
         {
@@ -601,6 +638,23 @@ export default function IpodMobile({
           badgeColor: track.labelColor,
           action: { type: "track" as const, index: idx },
         })),
+      ];
+    }
+
+    if (currentScreen === "games") {
+      return [
+        {
+          id: "game-crossy",
+          label: "MTOS Crossy",
+          subtitle: "Mobile Exclusive",
+          action: { type: "screen", screen: "game-crossy" },
+        },
+        {
+          id: "game-catrunner",
+          label: "CatRunner",
+          subtitle: "Whiskers Rush 3D",
+          action: { type: "screen", screen: "game-catrunner" },
+        },
       ];
     }
 
@@ -801,6 +855,38 @@ export default function IpodMobile({
         return;
       }
 
+      if (isGameScreen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          goBack();
+          return;
+        }
+        const gameKeyMap: Record<string, IpodGameAction | undefined> = {
+          ArrowUp: "up",
+          w: "up",
+          W: "up",
+          ArrowDown: "down",
+          s: "down",
+          S: "down",
+          ArrowLeft: "left",
+          a: "left",
+          A: "left",
+          ArrowRight: "right",
+          d: "right",
+          D: "right",
+          Enter: "select",
+          " ": "select",
+          p: "pause",
+          P: "pause",
+        };
+        const gameAction = gameKeyMap[e.key];
+        if (gameAction) {
+          e.preventDefault();
+          gameRef.current?.sendInput(gameAction);
+        }
+        return;
+      }
+
       const keyMap: Record<string, CodeInput | undefined> = {
         ArrowUp: "up",
         ArrowDown: "down",
@@ -861,6 +947,7 @@ export default function IpodMobile({
     holdStartup,
     isBooting,
     welcomeStage,
+    isGameScreen,
     isHiddenMusicUnlocked,
     currentScreen,
     navStack.length,
@@ -884,6 +971,7 @@ export default function IpodMobile({
   };
 
   const handleWheelPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (isGameScreen) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('[data-wheel-center="true"]')) return;
 
@@ -942,12 +1030,27 @@ export default function IpodMobile({
   };
 
   const runWheelZoneButton = (codeInput: CodeInput, fallbackAction: () => void) => {
+    if (isGameScreen) return;
     if (didScrubWheelRef.current) return;
     if (holdStartup || isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") {
       return;
     }
     playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
     handleMusicWheelCodeInput(codeInput, fallbackAction);
+  };
+
+  const handleGameWheelPointerDown = (
+    action: IpodGameAction,
+    e: ReactPointerEvent<HTMLButtonElement>
+  ) => {
+    if (!isGameScreen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (holdStartup || isBooting || welcomeStage === "showing" || welcomeStage === "fading-out") {
+      return;
+    }
+    playWheelTick(tickCtxRef);
+    gameRef.current?.sendInput(action);
   };
 
   const selectedIdx = Math.min(
@@ -1083,6 +1186,11 @@ export default function IpodMobile({
             <div className="relative flex-1 min-h-0 overflow-hidden bg-white">
               {isMenuScreen ? (
                 <div className="flex flex-col h-full bg-white">
+                  {currentScreen === "games" && (
+                    <div className="shrink-0 px-3 py-1.5 border-b border-[#d4d4d8] bg-gradient-to-b from-[#f4f4f5] to-[#e4e4e7] text-center text-[10.5px] font-semibold text-[#52525b]">
+                      More (non-vibecoded) games available on desktop!
+                    </div>
+                  )}
                   <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#ececef]">
                     {currentMenuItems.map((item, idx) => {
                       const isSelected = idx === selectedIdx;
@@ -1184,6 +1292,13 @@ export default function IpodMobile({
                       </span>
                       <span className="text-[11px] font-bold text-[#52525b]">›</span>
                     </button>
+                  )}
+
+                  {/* Splash text at bottom of mobile main menu */}
+                  {currentScreen === "home" && (
+                    <div className="shrink-0 px-3 py-1.5 border-t border-[#d4d4d8] bg-[#fafafa] text-center text-[10px] font-semibold text-[#52525b]">
+                      Get the full Michael experience on desktop!
+                    </div>
                   )}
                 </div>
               ) : currentScreen === "now-playing" ? (
@@ -1290,6 +1405,14 @@ export default function IpodMobile({
                 <div className="h-full overflow-hidden flex flex-col">
                   <IpodSocialsView platform={activeSocialPlatform} />
                 </div>
+              ) : currentScreen === "game-crossy" ? (
+                <div className="h-full w-full overflow-hidden">
+                  <IpodCrossyRoad ref={gameRef} />
+                </div>
+              ) : currentScreen === "game-catrunner" ? (
+                <div className="h-full w-full overflow-hidden">
+                  <IpodCatRunner ref={gameRef} />
+                </div>
               ) : (
                 <div
                   ref={contentScrollRef}
@@ -1343,58 +1466,75 @@ export default function IpodMobile({
             onPointerCancel={handleWheelPointerUp}
             className="relative touch-none w-[min(212px,30dvh)] h-[min(212px,30dvh)] rounded-full bg-gradient-to-b from-[#34363c] via-[#26282d] to-[#1b1c20] border border-[#4a4d55]/75 shadow-[0_10px_24px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.16),inset_0_-2px_6px_rgba(0,0,0,0.5)] flex items-center justify-center"
           >
-            {/* MENU (Top) */}
+            {/* MENU / UP (Top) */}
             <button
               type="button"
+              onPointerDown={(e) => handleGameWheelPointerDown("up", e)}
               onClick={() => runWheelZoneButton("up", goBack)}
-              aria-label="Menu / Back"
-              className="absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 text-[10.5px] font-bold tracking-[0.14em] text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer"
+              aria-label={isGameScreen ? "Up" : "Menu / Back"}
+              className={`absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer ${
+                isGameScreen ? "text-[16px] leading-none" : "text-[10.5px] tracking-[0.14em]"
+              }`}
             >
-              MENU
+              {isGameScreen ? "▲" : "MENU"}
             </button>
 
-            {/* NEXT / FAST-FORWARD (Right) */}
+            {/* NEXT / RIGHT (Right) */}
             <button
               type="button"
+              onPointerDown={(e) => handleGameWheelPointerDown("right", e)}
               onClick={() => runWheelZoneButton("right", handleNextTrack)}
-              aria-label="Next track"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-[11px] font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer"
+              aria-label={isGameScreen ? "Right" : "Next track"}
+              className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-2 font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer ${
+                isGameScreen ? "text-[16px] leading-none" : "text-[11px]"
+              }`}
             >
-              ▶▶❚
+              {isGameScreen ? "▶" : "▶▶❚"}
             </button>
 
-            {/* PREV / REWIND (Left) */}
+            {/* PREV / LEFT (Left) */}
             <button
               type="button"
+              onPointerDown={(e) => handleGameWheelPointerDown("left", e)}
               onClick={() => runWheelZoneButton("left", handlePrevTrack)}
-              aria-label="Previous track"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 p-2 text-[11px] font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer"
+              aria-label={isGameScreen ? "Left" : "Previous track"}
+              className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-2 font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer ${
+                isGameScreen ? "text-[16px] leading-none" : "text-[11px]"
+              }`}
             >
-              ❚◀◀
+              {isGameScreen ? "◀" : "❚◀◀"}
             </button>
 
-            {/* PLAY / PAUSE (Bottom) */}
+            {/* PLAY/PAUSE / DOWN (Bottom) */}
             <button
               type="button"
+              onPointerDown={(e) => handleGameWheelPointerDown("down", e)}
               onClick={() => runWheelZoneButton("down", togglePlayPause)}
-              aria-label="Play or Pause"
-              className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 text-[10.5px] font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer"
+              aria-label={isGameScreen ? "Down" : "Play or Pause"}
+              className={`absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 font-bold text-[#e4e4e7] hover:text-white active:scale-95 cursor-pointer ${
+                isGameScreen ? "text-[16px] leading-none" : "text-[10.5px]"
+              }`}
             >
-              ▶❚❚
+              {isGameScreen ? "▼" : "▶❚❚"}
             </button>
 
             {/* Concave Piano-Black Center Select Button */}
             <button
               type="button"
               data-wheel-center="true"
+              onPointerDown={(e) => handleGameWheelPointerDown("select", e)}
               onClick={() => runWheelZoneButton("enter", handleDefaultCenterSelect)}
               aria-label="Select"
-              className="w-[37%] h-[37%] rounded-full bg-gradient-to-b from-[#111215] via-[#1c1e22] to-[#2c2f36] border border-[#454850] shadow-[inset_0_2px_6px_rgba(0,0,0,0.65),0_1px_1px_rgba(255,255,255,0.12)] active:scale-95 transition-transform cursor-pointer"
-            />
+              className="w-[37%] h-[37%] rounded-full bg-gradient-to-b from-[#111215] via-[#1c1e22] to-[#2c2f36] border border-[#454850] shadow-[inset_0_2px_6px_rgba(0,0,0,0.65),0_1px_1px_rgba(255,255,255,0.12)] active:scale-95 transition-transform cursor-pointer flex items-center justify-center text-[#d4d4d8] text-[12px]"
+            >
+              {isGameScreen ? "●" : null}
+            </button>
           </div>
 
           <span className="mt-1.5 text-[9.5px] font-medium tracking-[0.14em] text-[#71717a] uppercase">
-            MTOS iPod • Slide wheel to scroll
+            {isGameScreen
+              ? "Game Mode • Tap wheel to play • ‹ Back to exit"
+              : "MTOS mPod • Slide wheel to scroll"}
           </span>
         </div>
       </div>

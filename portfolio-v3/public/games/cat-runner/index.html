@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Whiskers Rush - Endless Cat Runner</title>
+  <meta name="description" content="A cute 3D Subway Surfers-style mobile endless runner. Chase the ball of yarn, dodge household obstacles, and collect tasty cat treats!">
+  <meta name="theme-color" content="#ff7e40">
+  
+  <!-- Favicon as cute cat emoji SVG -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Three.js self-hosted locally with CDN fallback -->
+  <script src="js/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 3D WebGL Canvas inserted here -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Confetti canvas for high-scores -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- HUD Overlay (visible during active gameplay) -->
+    <div id="hud" class="overlay-screen hidden">
+      <div class="hud-top">
+        <div class="stat-pill score-pill">
+          <span class="stat-icon">🏆</span>
+          <div class="stat-values">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-number">0</span>
+          </div>
+        </div>
+
+        <div class="stat-pill treats-pill">
+          <span class="stat-icon fish-bounce">🐟</span>
+          <div class="stat-values">
+            <span class="stat-label">TREATS</span>
+            <span id="hud-treats" class="stat-number">0</span>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <button id="btn-sound" class="icon-btn" aria-label="Toggle Sound" title="Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause Game" title="Pause">⏸</button>
+        </div>
+      </div>
+
+      <!-- Speed & Distance Gauge -->
+      <div class="hud-bottom">
+        <div class="speed-container">
+          <div class="speed-header">
+            <span>SPEED</span>
+            <span id="hud-speed-text">1.0x</span>
+          </div>
+          <div class="speed-bar-track">
+            <div id="speed-bar-fill" class="speed-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div class="distance-badge">
+          <span id="hud-distance">0</span>m
+        </div>
+      </div>
+
+      <!-- Action Indicator (Visual Cue for Swiping) -->
+      <div id="action-hint" class="action-hint hidden"></div>
+    </div>
+
+    <!-- On-screen Virtual Touch Controls (Optional for Mobile/Accessibility) -->
+    <div id="virtual-controls" class="virtual-controls hidden">
+      <div class="dpad-row">
+        <button id="vbtn-up" class="vbtn vbtn-up" aria-label="Jump">▲<span class="vbtn-sub">JUMP</span></button>
+      </div>
+      <div class="dpad-row dpad-middle">
+        <button id="vbtn-left" class="vbtn vbtn-left" aria-label="Move Left">◀</button>
+        <button id="vbtn-down" class="vbtn vbtn-down" aria-label="Crouch / Slide">▼<span class="vbtn-sub">SLIDE</span></button>
+        <button id="vbtn-right" class="vbtn vbtn-right" aria-label="Move Right">▶</button>
+      </div>
+    </div>
+
+    <!-- START / TITLE SCREEN -->
+    <div id="screen-start" class="overlay-screen active">
+      <div class="menu-card glass-panel">
+        <div class="brand-badge">🐾 3D ENDLESS RUNNER 🧶</div>
+        <h1 class="game-title">WHISKERS<br><span class="title-accent">RUSH!</span></h1>
+        <p class="tagline">Chase the magical ball of yarn!</p>
+
+        <!-- High Score Badge -->
+        <div class="high-score-banner">
+          <span class="crown-icon">👑</span>
+          <div class="high-score-text">
+            <span class="sub">BEST SCORE</span>
+            <span id="start-high-score" class="val">0</span>
+          </div>
+        </div>
+
+        <!-- Cat Breed / Skin Selector -->
+        <div class="skin-selector">
+          <span class="selector-label">CHOOSE YOUR CAT</span>
+          <div class="skin-options">
+            <button class="skin-btn active" data-skin="ginger" title="Ginger Tabby">
+              <span class="cat-preview ginger-preview"></span>
+              <span class="skin-name">Ginger</span>
+            </button>
+            <button class="skin-btn" data-skin="black" title="Void / Black Cat">
+              <span class="cat-preview black-preview"></span>
+              <span class="skin-name">Midnight</span>
+            </button>
+            <button class="skin-btn" data-skin="calico" title="Calico">
+              <span class="cat-preview calico-preview"></span>
+              <span class="skin-name">Calico</span>
+            </button>
+            <button class="skin-btn" data-skin="siamese" title="Siamese">
+              <span class="cat-preview siamese-preview"></span>
+              <span class="skin-name">Snowy</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn btn-primary btn-bounce">
+          <span class="btn-text">PLAY NOW!</span>
+          <span class="btn-subtext">Swipe or Arrow Keys</span>
+        </button>
+
+        <div class="instructions-pill">
+          <div class="instruction-item"><span>↔️</span> Swipe / ← → to Switch Lanes</div>
+          <div class="instruction-item"><span>⬆️</span> Swipe / ↑ to Jump Obstacles</div>
+          <div class="instruction-item"><span>⬇️</span> Swipe / ↓ to Slide Under Tables</div>
+          <div class="instruction-item"><span>🐟</span> Collect Treats for +50 pts</div>
+        </div>
+
+        <div class="menu-footer">
+          <label class="toggle-container">
+            <input type="checkbox" id="toggle-vcontrols">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Show Touch Buttons</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="menu-card glass-panel">
+        <h2 class="menu-heading">PAUSED</h2>
+        <p class="pause-tagline">Cat is taking a quick catnap... 💤</p>
+
+        <div class="pause-stats">
+          <div class="pause-stat">
+            <span class="stat-label">Current Score</span>
+            <span id="pause-score" class="stat-number">0</span>
+          </div>
+          <div class="pause-stat">
+            <span class="stat-label">Treats</span>
+            <span id="pause-treats" class="stat-number">0</span>
+          </div>
+        </div>
+
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn btn-primary">RESUME</button>
+          <button id="btn-restart-pause" class="btn btn-secondary">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="menu-card glass-panel gameover-card">
+        <div id="new-record-tag" class="new-record-tag hidden">🎉 NEW HIGH SCORE! 🎉</div>
+        <div class="gameover-cat-reaction" id="gameover-emoji">😿</div>
+        <h2 class="menu-heading">BONK!</h2>
+        <p id="gameover-subtitle" class="pause-tagline">Whiskers stumbled on an obstacle!</p>
+
+        <div class="stats-grid">
+          <div class="grid-stat highlight">
+            <span class="label">FINAL SCORE</span>
+            <span id="go-score" class="value">0</span>
+          </div>
+          <div class="grid-stat">
+            <span class="label">HIGH SCORE</span>
+            <span id="go-high-score" class="value">0</span>
+          </div>
+          <div class="grid-stat">
+            <span class="label">DISTANCE</span>
+            <span id="go-distance" class="value">0m</span>
+          </div>
+          <div class="grid-stat">
+            <span class="label">TREATS COLLECTED</span>
+            <span id="go-treats" class="value">0</span>
+          </div>
+        </div>
+
+        <button id="btn-retry" class="btn btn-primary btn-bounce">
+          <span class="btn-text">PLAY AGAIN</span>
+          <span class="btn-subtext">Tap or Press Space</span>
+        </button>
+
+        <button id="btn-menu" class="btn btn-tertiary">
+          Main Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio, Cat, Yarn, Track, Obstacles, and Game logic -->
+  <script src="js/audio.js"></script>
+  <script src="js/cat.js"></script>
+  <script src="js/yarn.js"></script>
+  <script src="js/obstacles.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/mtos-bridge.js"></script>
+</body>
+</html>

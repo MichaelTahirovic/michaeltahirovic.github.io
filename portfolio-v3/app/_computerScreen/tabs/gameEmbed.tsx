@@ -139,11 +139,13 @@ export default function GameEmbed({
     setRefreshKey((prev) => prev + 1);
   };
 
-  const iframeSrc = apiUrl(
-    `/api/unity-game/${encodeURIComponent(game.unityGameId)}${
-      loadMuted ? "?muted=1" : ""
-    }`
-  );
+  const iframeSrc = game.unityGameId
+    ? apiUrl(
+        `/api/unity-game/${encodeURIComponent(game.unityGameId)}${
+          loadMuted ? "?muted=1" : ""
+        }`
+      )
+    : `${game.embedUrl}${loadMuted ? (game.embedUrl.includes("?") ? "&muted=1" : "?muted=1") : ""}`;
 
   const showEnablePrompt = !isMuted && isAudioSuspended;
 

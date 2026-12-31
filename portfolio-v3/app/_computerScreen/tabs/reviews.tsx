@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ReviewItem } from "@/app/api/reviews/route";
+import { apiUrl } from "@/app/_computerScreen/utils/apiBase";
 
 const AVATAR_COLORS = [
   "#0054e3",
@@ -18,6 +19,57 @@ const AVATAR_COLORS = [
 
 const MAX_NAME_LEN = 60;
 const MAX_MESSAGE_LEN = 600;
+const OWN_REVIEW_STORAGE_KEY = "mtos_my_review_v1";
+
+interface StoredReviewAuth {
+  id: string;
+  editToken: string;
+}
+
+function readStoredReviewAuth(): StoredReviewAuth | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(OWN_REVIEW_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredReviewAuth> | null;
+    if (
+      parsed &&
+      typeof parsed.id === "string" &&
+      parsed.id.length > 0 &&
+      typeof parsed.editToken === "string" &&
+      parsed.editToken.length > 0
+    ) {
+      return { id: parsed.id, editToken: parsed.editToken };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredReviewAuth(auth: StoredReviewAuth): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(OWN_REVIEW_STORAGE_KEY, JSON.stringify(auth));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function clearStoredReviewAuth(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(OWN_REVIEW_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function buildReviewAuthHeaders(): Record<string, string> {
+  const auth = readStoredReviewAuth();
+  if (!auth) return {};
+  return { "x-review-auth": `${auth.id}:${auth.editToken}` };
+}
 
 function pickRandomAvatarColor(): string {
   return AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
@@ -69,8 +121,46 @@ async function resizeAvatarToDataUrl(file: File): Promise<string> {
   }
 }
 
+async function fetchReviewsFromApi(): Promise<{
+  reviews: ReviewItem[];
+  ownReviewId: string | null;
+}> {
+  const res = await fetch(apiUrl("/api/reviews"), {
+    cache: "no-store",
+    headers: buildReviewAuthHeaders(),
+  });
+  const data = (await res.json()) as {
+    reviews?: ReviewItem[];
+    ownReviewId?: string | null;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(data.error || "Unable to load reviews.");
+  }
+
+  const nextReviews = Array.isArray(data.reviews) ? data.reviews : [];
+  const nextOwnId =
+    typeof data.ownReviewId === "string" &&
+    nextReviews.some((r) => r.id === data.ownReviewId)
+      ? data.ownReviewId
+      : null;
+
+  // Clear stale localStorage credentials if that review no longer exists
+  const storedAuth = readStoredReviewAuth();
+  if (
+    storedAuth &&
+    !nextOwnId &&
+    !nextReviews.some((r) => r.id === storedAuth.id)
+  ) {
+    clearStoredReviewAuth();
+  }
+
+  return { reviews: nextReviews, ownReviewId: nextOwnId };
+}
+
 export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [ownReviewId, setOwnReviewId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -90,32 +180,50 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rigNoticeTimerRef = useRef<number | null>(null);
 
-  const loadReviews = useCallback(async () => {
+  const ownReview = ownReviewId
+    ? reviews.find((r) => r.id === ownReviewId) ?? null
+    : null;
+  const isEditingOwnReview = ownReview !== null;
+
+  const loadReviews = useCallback(async (): Promise<{
+    reviews: ReviewItem[];
+    ownReviewId: string | null;
+  } | null> => {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch("/api/reviews", { cache: "no-store" });
-      const data = (await res.json()) as { reviews?: ReviewItem[]; error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "Unable to load reviews.");
-      }
-      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      const result = await fetchReviewsFromApi();
+      setReviews(result.reviews);
+      setOwnReviewId(result.ownReviewId);
+      return result;
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Unable to load reviews.");
+      return null;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadReviews();
-  }, [loadReviews]);
-
-  useEffect(() => {
-    if (isOpen) {
-      void loadReviews();
-    }
-  }, [isOpen, loadReviews]);
+    let cancelled = false;
+    fetchReviewsFromApi()
+      .then((result) => {
+        if (cancelled) return;
+        setReviews(result.reviews);
+        setOwnReviewId(result.ownReviewId);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : "Unable to load reviews.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     return () => {
@@ -177,6 +285,35 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
     }
   };
 
+  const openEditForm = (review: ReviewItem) => {
+    setName(review.name);
+    setMessage(review.message);
+    setRating(5);
+    setHoverStar(null);
+    setRigNotice(null);
+    setAvatarDataUrl(review.avatarDataUrl);
+    setPreviewColor(review.avatarColor);
+    setFormError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    setShowForm(true);
+  };
+
+  const handleToggleForm = () => {
+    if (showForm) {
+      setFormError(null);
+      setShowForm(false);
+      return;
+    }
+    if (ownReview) {
+      openEditForm(ownReview);
+    } else {
+      resetForm();
+      setShowForm(true);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -189,7 +326,7 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
       return;
     }
     if (!trimmedMessage) {
-      setFormError("Please write a short review before posting.");
+      setFormError("Please write a short review before submitting.");
       return;
     }
 
@@ -197,27 +334,104 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
     setFormError(null);
 
     try {
-      const res = await fetch("/api/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: trimmedName,
-          rating: 5,
-          message: trimmedMessage,
-          avatarDataUrl,
-          avatarColor: previewColor,
-        }),
-      });
-      const data = (await res.json()) as { review?: ReviewItem; error?: string };
-      if (!res.ok || !data.review) {
-        throw new Error(data.error || "Could not post review.");
-      }
+      if (ownReview) {
+        const storedAuth = readStoredReviewAuth();
+        const res = await fetch(apiUrl("/api/reviews"), {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...buildReviewAuthHeaders(),
+          },
+          body: JSON.stringify({
+            id: ownReview.id,
+            editToken: storedAuth?.editToken,
+            name: trimmedName,
+            rating: 5,
+            message: trimmedMessage,
+            avatarDataUrl,
+            avatarColor: previewColor,
+          }),
+        });
+        const data = (await res.json()) as {
+          review?: ReviewItem;
+          ownReviewId?: string;
+          error?: string;
+        };
+        if (res.status === 404) {
+          clearStoredReviewAuth();
+          await loadReviews();
+          throw new Error(data.error || "Your review could not be found.");
+        }
+        if (!res.ok || !data.review) {
+          throw new Error(data.error || "Could not update your review.");
+        }
 
-      setReviews((prev) => [data.review!, ...prev]);
-      resetForm();
-      setShowForm(false);
+        const updated = data.review;
+        setReviews((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+        setOwnReviewId(updated.id);
+        setShowForm(false);
+      } else {
+        const res = await fetch(apiUrl("/api/reviews"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...buildReviewAuthHeaders(),
+          },
+          body: JSON.stringify({
+            name: trimmedName,
+            rating: 5,
+            message: trimmedMessage,
+            avatarDataUrl,
+            avatarColor: previewColor,
+          }),
+        });
+        const data = (await res.json()) as {
+          review?: ReviewItem;
+          ownReviewId?: string;
+          editToken?: string;
+          error?: string;
+        };
+
+        if (res.status === 409) {
+          const reloaded = await loadReviews();
+          const existing =
+            reloaded?.reviews.find((r) => r.id === reloaded.ownReviewId) ?? null;
+          if (existing) {
+            openEditForm(existing);
+          }
+          setFormError(
+            data.error ||
+              "You have already posted a review. You can edit your existing review instead."
+          );
+          return;
+        }
+
+        if (!res.ok || !data.review) {
+          throw new Error(data.error || "Could not post review.");
+        }
+
+        if (typeof data.editToken === "string" && data.editToken.length > 0) {
+          writeStoredReviewAuth({
+            id: data.review.id,
+            editToken: data.editToken,
+          });
+        }
+
+        setReviews((prev) => [data.review!, ...prev]);
+        setOwnReviewId(data.review.id);
+        resetForm();
+        setShowForm(false);
+      }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not post review.");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : ownReview
+            ? "Could not update your review."
+            : "Could not post review."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -257,18 +471,19 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
           <button
             type="button"
             onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => {
-              setFormError(null);
-              setShowForm((prev) => !prev);
-            }}
+            onClick={handleToggleForm}
             className="cursor-pointer win98-bevel bg-[#fef3c7] hover:bg-white text-[#78350f] px-2.5 py-1 text-[11px] font-bold"
           >
-            {showForm ? "← Back" : "+ Add Review"}
+            {showForm
+              ? "← Back"
+              : isEditingOwnReview
+                ? "Edit Your Review"
+                : "+ Add Review"}
           </button>
         </div>
       </div>
 
-      {/* ================= ADD REVIEW FORM ================= */}
+      {/* ================= ADD / EDIT REVIEW FORM ================= */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
@@ -276,8 +491,14 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
           className="win98-bevel bg-[#f7f6f0] p-2.5 space-y-2"
         >
           <div className="flex items-center justify-between border-b border-[#d4d0c8] pb-1">
-            <span className="text-xs font-bold text-[#78350f]">Write a Global Review</span>
-            <span className="text-[10px] text-zinc-600">Visible to all visitors</span>
+            <span className="text-xs font-bold text-[#78350f]">
+              {isEditingOwnReview ? "Edit Your Review" : "Write a Global Review"}
+            </span>
+            <span className="text-[10px] text-zinc-600">
+              {isEditingOwnReview
+                ? "You can edit your review anytime"
+                : "Visible to all visitors • 1 review per visitor"}
+            </span>
           </div>
 
           {/* Avatar Preview & Optional Photo Upload */}
@@ -444,7 +665,13 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
               onMouseDown={(e) => e.stopPropagation()}
               className="cursor-pointer win98-bevel bg-[#0054e3] hover:bg-[#1967ee] text-white px-4 py-1 text-xs font-bold disabled:opacity-60"
             >
-              {submitting ? "Posting..." : "Post Review"}
+              {submitting
+                ? isEditingOwnReview
+                  ? "Saving..."
+                  : "Posting..."
+                : isEditingOwnReview
+                  ? "Save Changes"
+                  : "Post Review"}
             </button>
           </div>
         </form>
@@ -485,7 +712,10 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
               <button
                 type="button"
                 onMouseDown={(e) => e.stopPropagation()}
-                onClick={() => setShowForm(true)}
+                onClick={() => {
+                  resetForm();
+                  setShowForm(true);
+                }}
                 className="cursor-pointer win98-bevel bg-[#0054e3] hover:bg-[#1967ee] text-white px-4 py-1.5 text-xs font-bold"
               >
                 Add a Review
@@ -493,53 +723,76 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
             </div>
           ) : (
             <div className="space-y-2">
-              {reviews.map((review) => (
-                <article
-                  key={review.id}
-                  className="win98-bevel bg-[#f7f6f0] p-2.5 flex items-start gap-2.5"
-                >
-                  <div
-                    className="w-11 h-11 shrink-0 win98-inset overflow-hidden flex items-center justify-center font-bold text-lg text-white select-none"
-                    style={{
-                      backgroundColor: review.avatarDataUrl ? "#111827" : review.avatarColor,
-                    }}
+              {reviews.map((review) => {
+                const isMine = ownReviewId !== null && review.id === ownReviewId;
+                return (
+                  <article
+                    key={review.id}
+                    className={`win98-bevel p-2.5 flex items-start gap-2.5 ${
+                      isMine ? "bg-[#fffbeb]" : "bg-[#f7f6f0]"
+                    }`}
                   >
-                    {review.avatarDataUrl ? (
-                      <img
-                        src={review.avatarDataUrl}
-                        alt={`${review.name}'s avatar`}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      getInitial(review.name)
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="text-xs font-bold text-zinc-900 truncate">
-                          {review.name}
-                        </span>
-                        <span
-                          className="text-xs text-amber-500 tracking-wide shrink-0"
-                          aria-label="5 out of 5 stars"
-                        >
-                          ★★★★★
-                        </span>
-                      </div>
-                      {review.createdAt && (
-                        <span className="text-[10px] text-zinc-500 shrink-0">
-                          {formatReviewDate(review.createdAt)}
-                        </span>
+                    <div
+                      className="w-11 h-11 shrink-0 win98-inset overflow-hidden flex items-center justify-center font-bold text-lg text-white select-none"
+                      style={{
+                        backgroundColor: review.avatarDataUrl ? "#111827" : review.avatarColor,
+                      }}
+                    >
+                      {review.avatarDataUrl ? (
+                        <img
+                          src={review.avatarDataUrl}
+                          alt={`${review.name}'s avatar`}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        getInitial(review.name)
                       )}
                     </div>
-                    <p className="text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap break-words">
-                      {review.message}
-                    </p>
-                  </div>
-                </article>
-              ))}
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="text-xs font-bold text-zinc-900 truncate">
+                            {review.name}
+                          </span>
+                          {isMine && (
+                            <span className="text-[10px] font-bold bg-[#fef3c7] text-[#78350f] border border-[#f59e0b] px-1.5 py-0 rounded-[2px] shrink-0">
+                              Your Review
+                            </span>
+                          )}
+                          <span
+                            className="text-xs text-amber-500 tracking-wide shrink-0"
+                            aria-label="5 out of 5 stars"
+                          >
+                            ★★★★★
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {review.createdAt && (
+                            <span className="text-[10px] text-zinc-500">
+                              {formatReviewDate(review.createdAt)}
+                              {review.updatedAt ? " (edited)" : ""}
+                            </span>
+                          )}
+                          {isMine && (
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onClick={() => openEditForm(review)}
+                              className="cursor-pointer win98-bevel bg-[#ece9d8] hover:bg-white px-2 py-0.5 text-[10px] font-bold text-[#78350f]"
+                            >
+                              Edit
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap break-words">
+                        {review.message}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -549,10 +802,14 @@ export default function ReviewsPage({ isOpen }: { isOpen?: boolean }) {
       <div className="win98-inset bg-[#ece9d8] px-2.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-700">
         <span>
           {reviews.length === 0
-            ? "0 global reviews"
+            ? "0 global reviews • 1 review per visitor"
             : `${reviews.length} global ${reviews.length === 1 ? "review" : "reviews"}`}
         </span>
-        <span>5.0 ★ Average • Ready</span>
+        <span>
+          {isEditingOwnReview
+            ? "Your review posted • 5.0 ★ Average"
+            : "5.0 ★ Average"}
+        </span>
       </div>
     </div>
   );

@@ -315,7 +315,7 @@ const EVENT_LINES: Partial<Record<MichaelAiEventName, readonly ReactionLine[]>> 
     { text: "Welcome to Michael's Temple V5.4.", emotion: "proud" },
   ],
   "secret-temple-exit": [
-    { text: "I must've been dreaming...", emotion: "happy" },
+    { text: "That was a weird dream...", emotion: "happy" },
   ],
   // Destruction mode lifecycle (high priority!)
   "destruction-start": [
@@ -499,7 +499,7 @@ export const COMMON_MICHAEL_AI_QUESTIONS: readonly CommonQuestionChip[] = [
   { label: "Skills", query: "What skills does he have?" },
   { label: "Hire / Contact", query: "How can I hire or contact Michael?" },
   { label: "Tech stack", query: "How was this website built?" },
-  { label: "Any secrets?", query: "Are there any secrets on this site?" },
+  { label: "Any secrets?", query: "Are there any secrets here?" },
 ];
 
 interface QaEntry {

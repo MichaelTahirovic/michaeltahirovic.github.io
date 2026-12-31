@@ -196,7 +196,7 @@ function ScamPopupCard({
   containerRef: RefObject<HTMLDivElement | null>;
   onFocus: (id: number) => void;
   onMove: (id: number, leftPct: number, topPct: number) => void;
-  onClose: (id: number) => void;
+  onClose: (id: number, closedViaX?: boolean) => void;
   onOpenTab: (tabId: string) => void;
   onTriggerMoneyRain: () => void;
   onTriggerRamBsod: () => void;
@@ -381,7 +381,7 @@ function ScamPopupCard({
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => onClose(popup.id)}
+          onClick={() => onClose(popup.id, true)}
           aria-label={`Close ${meta.windowTitle}`}
           className="win98-bevel bg-[#d4d0c8] hover:bg-[#e5534b] hover:text-white text-black w-4 h-4 flex items-center justify-center text-[10px] font-black leading-none cursor-pointer shrink-0"
         >
@@ -1064,9 +1064,11 @@ export default function ScamPopups({
     []
   );
 
-  const closePopup = useCallback((id: number) => {
+  const closePopup = useCallback((id: number, closedViaX = false) => {
     setPopups((prev) => prev.filter((p) => p.id !== id));
-    triggerMichaelAiEvent("scam-close");
+    if (closedViaX) {
+      triggerMichaelAiEvent("scam-close");
+    }
   }, []);
 
   const triggerMoneyRain = useCallback(() => {

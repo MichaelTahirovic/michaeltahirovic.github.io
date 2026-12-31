@@ -28,6 +28,8 @@ const HIGH_ENERGY_EMOTIONS = new Set<MichaelAiEmotion>([
   "panicked",
 ]);
 
+const EMOJI_ONLY_RE = /^(?:\p{Extended_Pictographic}|\uFE0F|\u200D|\s)+$/u;
+
 export default function MichaelAi({
   isVisible,
   isInteractionDisabled = false,
@@ -96,6 +98,9 @@ export default function MichaelAi({
     : "";
 
   const bottomClass = isTempleMode ? "bottom-3" : "bottom-[88px]";
+  const isEmojiOnly = Boolean(
+    message && message.trim().length > 0 && EMOJI_ONLY_RE.test(message.trim())
+  );
 
   return (
     <div
@@ -117,7 +122,11 @@ export default function MichaelAi({
             boxShadow:
               "0 -3px 0 0 #111, 0 3px 0 0 #111, -3px 0 0 0 #111, 3px 0 0 0 #111, 5px 5px 0 0 rgba(0,0,0,0.45)",
           }}
-          className="michaelai-bubble-in group relative max-w-[230px] sm:max-w-[260px] mr-4 mb-1.5 bg-[#fffef0] text-[#111111] px-3 py-2 font-pixel text-[9px] sm:text-[10px] leading-[1.55] tracking-[0.02em] pointer-events-auto"
+          className={`michaelai-bubble-in group relative mb-1.5 bg-[#fffef0] text-[#111111] pointer-events-auto ${
+            isEmojiOnly
+              ? "min-w-[68px] sm:min-w-[74px] mr-10 px-3.5 py-2 flex items-center justify-center"
+              : "max-w-[230px] sm:max-w-[260px] mr-4 px-3 py-2 font-pixel text-[9px] sm:text-[10px] leading-[1.55] tracking-[0.02em]"
+          }`}
         >
           {/* Hover-only close X button */}
           <button
@@ -130,19 +139,31 @@ export default function MichaelAi({
             ×
           </button>
 
-          <p className="break-words">{message}</p>
+          <p
+            className={
+              isEmojiOnly
+                ? "font-sans text-[30px] sm:text-[36px] leading-none text-center"
+                : "break-words"
+            }
+          >
+            {message}
+          </p>
 
           {/* Pixelated stepped speech tail pointing down-right to Michael's face */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-15 -bottom-[9px] w-[10px] h-[9px] bg-[#fffef0]"
+            className={`pointer-events-none absolute -bottom-[9px] w-[10px] h-[9px] bg-[#fffef0] ${
+              isEmojiOnly ? "left-1/2 -translate-x-1/2" : "right-15"
+            }`}
             style={{
               boxShadow: "-3px 0 0 0 #111, 3px 0 0 0 #111, 0 3px 0 0 #111",
             }}
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-14 -bottom-[15px] w-[6px] h-[6px] bg-[#fffef0]"
+            className={`pointer-events-none absolute -bottom-[15px] w-[6px] h-[6px] bg-[#fffef0] ${
+              isEmojiOnly ? "left-[calc(50%+4px)] -translate-x-1/2" : "right-14"
+            }`}
             style={{
               boxShadow: "-3px 0 0 0 #111, 3px 0 0 0 #111, 0 3px 0 0 #111",
             }}

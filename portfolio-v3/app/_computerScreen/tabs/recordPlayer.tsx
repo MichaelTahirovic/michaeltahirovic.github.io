@@ -556,6 +556,7 @@ export default function RecordPlayerPage({
   const swapToRecord = useCallback(
     (index: number) => {
       if (index < 0 || index >= activePlaylist.length) return;
+      const nextTrack = activePlaylist[index];
 
       if (index === currentIndex) {
         const audio = audioRef.current;
@@ -571,7 +572,7 @@ export default function RecordPlayerPage({
       stopScratchAudio();
       historyRef.current.push(currentIndex);
       setSwapPhase("out");
-      triggerMichaelAiEvent("record-swap");
+      triggerMichaelAiEvent("record-swap", { id: nextTrack?.id });
 
       const outTimer = window.setTimeout(() => {
         shouldAutoPlayOnLoadRef.current = true;
@@ -590,7 +591,7 @@ export default function RecordPlayerPage({
 
       swapTimersRef.current.push(outTimer);
     },
-    [activePlaylist.length, currentIndex, attemptPlay, clearSwapTimers, stopScratchAudio]
+    [activePlaylist, currentIndex, attemptPlay, clearSwapTimers, stopScratchAudio]
   );
 
   const handleNext = useCallback(() => {

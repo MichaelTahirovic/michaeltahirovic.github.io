@@ -819,6 +819,14 @@ export function triggerMichaelAiIdlePrompt(): void {
   sayMichaelAi(picked.item.text, picked.item.emotion, { priority: "high" });
 }
 
+const SONG_REACTION_LINES: Record<string, ReactionLine> = {
+  animals: { text: "🐺", emotion: "smirk" },
+  "one-beer": { text: "ITS DOOMSDAY", emotion: "happy" },
+  "virtual-insanity": { text: "I taught my parrot this one", emotion: "proud" },
+  loser: { text: "Knew this one before Spider-man btw", emotion: "smirk" },
+  "careless-whisper": { text: "🎷", emotion: "smirk" },
+};
+
 const HIGH_PRIORITY_EVENTS = new Set<MichaelAiEventName>([
   "secret-tree-squirrel",
   "secret-vinyl-found",
@@ -853,6 +861,16 @@ export function triggerMichaelAiEvent(
     }
     sayMichaelAi("HEY!! STOP BREAKING MY STUFF!!", "angry", { priority: "high" });
     return;
+  }
+
+  if (event === "record-swap" && detail?.id) {
+    const customSongLine = SONG_REACTION_LINES[detail.id];
+    if (customSongLine) {
+      sayMichaelAi(customSongLine.text, customSongLine.emotion, {
+        priority: "high",
+      });
+      return;
+    }
   }
 
   if (event === "game-open") {

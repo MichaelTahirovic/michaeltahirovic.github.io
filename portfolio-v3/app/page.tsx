@@ -466,11 +466,13 @@ function HomeContent({
   const effectiveLampOn = effectivePowerBarOn && isLampOn && stages.desklamp < 2;
   const isMonitorOff =
     !effectivePowerBarOn ||
+    stages.dimensionpc >= 2 ||
     stages.crt >= 2 ||
     powerState === "off" ||
     powerState === "turning-off";
   const isCrtLightOn =
     effectivePowerBarOn &&
+    stages.dimensionpc < 2 &&
     stages.crt < 2 &&
     (powerState === "on" || powerState === "turning-on");
   const canSmashCrt = isDestructionActive && isZoomedOut && !isUnderDesk;
@@ -566,7 +568,7 @@ function HomeContent({
                         className={`w-full h-full origin-center ${
                           powerState === "turning-off"
                             ? "crt-screen-power-off pointer-events-none"
-                            : powerState === "off"
+                            : isMonitorOff
                             ? "opacity-0 invisible pointer-events-none"
                             : powerState === "turning-on"
                             ? "crt-screen-power-on"
@@ -598,7 +600,7 @@ function HomeContent({
                         />
                       )}
 
-                      {powerState === "off" && (
+                      {isMonitorOff && powerState !== "turning-off" && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.06)_0%,rgba(5,6,8,0.85)_55%,#020305_100%)]"

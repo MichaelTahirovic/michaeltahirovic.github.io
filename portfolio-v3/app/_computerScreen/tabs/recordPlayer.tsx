@@ -19,6 +19,66 @@ export interface Track {
   isDefault?: boolean;
 }
 
+export interface ExternalPlaylist {
+  id: string;
+  title: string;
+  href: string;
+  accentColor: string;
+  imageSrc: string;
+}
+
+export const APPLE_MUSIC_PLAYLISTS: readonly ExternalPlaylist[] = [
+  {
+    id: "my-epic-playlist",
+    title: "My Epic Playlist",
+    href: "https://music.apple.com/ca/playlist/my-epic-playlist/pl.u-leyl096uP7g9Gp0",
+    accentColor: "#fa233b",
+    imageSrc: "/media/recordPlayer/myepciplaylist.jpg",
+  },
+  {
+    id: "family-friendly-bangers",
+    title: "Family Friendly Bangers",
+    href: "https://music.apple.com/ca/playlist/family-friendly-bangers/pl.u-AkAm89GflbWDeMV",
+    accentColor: "#f59e0b",
+    imageSrc: "/media/recordPlayer/familyfriendly.jpg",
+  },
+  {
+    id: "funky-jazz",
+    title: "Funky Jazz",
+    href: "https://music.apple.com/ca/playlist/funky-jazz/pl.u-AkAm8EeClbWDeMV",
+    accentColor: "#0284c7",
+    imageSrc: "/media/recordPlayer/funkyjazz.jpg",
+  },
+  {
+    id: "house-music",
+    title: "House Music",
+    href: "https://music.apple.com/ca/playlist/house-music/pl.u-leyl1pGCP7g9Gp0",
+    accentColor: "#8b5cf6",
+    imageSrc: "/media/recordPlayer/housemusic.jpg",
+  },
+  {
+    id: "hard-techno-bunker",
+    title: "Hard Techno Bunker",
+    href: "https://music.apple.com/ca/playlist/hard-techno-bunker/pl.f3cd6c0a70de4f25a57c05deb6e4da1e",
+    accentColor: "#e11d48",
+    imageSrc: "/media/recordPlayer/hardtechno.jpg",
+  },
+  {
+    id: "im-literally-iron-man",
+    title: "I'm Literally Iron Man",
+    href: "https://music.apple.com/ca/playlist/im-literally-iron-man/pl.u-RRbV087seJzZMjo",
+    accentColor: "#dc2626",
+    imageSrc: "/media/recordPlayer/literallyironman.jpg",
+  },
+  {
+    id: "fallout-76-appalachia-radio",
+    title: "Fallout 76 Appalachia Radio",
+    href: "https://music.apple.com/ca/playlist/fallout-76-appalachia-radio/pl.u-EdAVv0WI5DMJDo",
+    accentColor: "#16a34a",
+    imageSrc: "/media/recordPlayer/appalachiaradio.jpg",
+  },
+];
+
 /**
  * Tracks served from portfolio-v3/public/music/.
  * To add more songs to the Record Crate, drop an .mp3 into public/music/
@@ -278,6 +338,7 @@ export default function RecordPlayerPage({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isCrateOpen, setIsCrateOpen] = useState(false);
+  const [crateView, setCrateView] = useState<"records" | "playlists">("records");
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(true);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [swapPhase, setSwapPhase] = useState<SwapPhase>("idle");
@@ -477,6 +538,7 @@ export default function RecordPlayerPage({
       setSwapPhase("idle");
       setIsControlsCollapsed(true);
       setIsCrateOpen(false);
+      setCrateView("records");
       audio.pause();
       audio.currentTime = 0;
       setIsPlaying(false);
@@ -903,7 +965,7 @@ export default function RecordPlayerPage({
         className={`flex flex-col bg-[#0054e3] p-[3px] pt-0 border border-[#003c74] transition-all duration-200 ease-out ${
           isMaximized
             ? "absolute top-0 left-[18px] h-full w-[224px] z-30 shadow-[4px_0_16px_rgba(0,0,0,0.45)]"
-            : "absolute -top-[1px] right-[calc(100%+3px)] min-h-[210px] h-[calc(100%+2px)] w-[212px] z-20 rounded-l-[8px] shadow-[-4px_4px_14px_rgba(0,0,0,0.45)]"
+            : "absolute -top-12 right-[calc(100%+3px)] min-h-[250px] h-[calc(100%+2px)] w-[212px] z-20 rounded-l-[8px] shadow-[-4px_4px_14px_rgba(0,0,0,0.45)]"
         } ${
           isCrateOpen
             ? "opacity-100 translate-x-0 pointer-events-auto"
@@ -914,82 +976,158 @@ export default function RecordPlayerPage({
       >
         {/* Slim XP-styled Crate Header */}
         <div
-          className="flex items-center justify-between h-[26px] px-2 shrink-0 select-none"
+          className="flex items-center justify-between h-[26px] px-2 shrink-0 select-none gap-1"
           style={{
             background:
               "linear-gradient(180deg, #3c8cf8 0%, #0058ee 20%, #0046c7 85%, #0066ff 100%)",
           }}
         >
           <span className="text-[11px] font-bold text-white truncate [text-shadow:1px_1px_1px_#00246b]">
-            Record Crate ({crateTracks.length})
+            {crateView === "playlists"
+              ? "More Music"
+              : `Record Crate (${crateTracks.length})`}
           </span>
-          <button
-            type="button"
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => setIsCrateOpen(false)}
-            aria-label="Close Record Crate"
-            className="w-[17px] h-[17px] rounded-[2px] border border-white/85 flex items-center justify-center text-white text-[11px] font-bold leading-none hover:brightness-110 cursor-pointer"
-            style={{
-              background:
-                "linear-gradient(180deg, #f38b75 0%, #e14b2e 50%, #c73215 100%)",
-            }}
-          >
-            ×
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => {
+                setIsCrateOpen(false);
+                setCrateView("records");
+              }}
+              aria-label="Close Record Crate"
+              className="w-[17px] h-[17px] rounded-[2px] border border-white/85 flex items-center justify-center text-white text-[11px] font-bold leading-none hover:brightness-110 cursor-pointer"
+              style={{
+                background:
+                  "linear-gradient(180deg, #f38b75 0%, #e14b2e 50%, #c73215 100%)",
+              }}
+            >
+              ×
+            </button>
+          </div>
         </div>
 
         {/* Walnut Crate Interior */}
         <div className="flex-1 min-h-0 flex flex-col bg-[#241c17] border-t border-white/60 overflow-hidden">
-          <div className="rp-crate-scroll flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-2.5">
-            {crateTracks.map(({ track, index }) => (
-              <button
-                key={track.id}
-                type="button"
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  onFocusWindow?.();
-                }}
-                onClick={() => swapToRecord(index)}
-                className="group relative flex items-center pr-6 text-left cursor-pointer focus:outline-none"
-                title={`Load ${track.title} by ${track.artist} onto turntable`}
-              >
-                {/* Vinyl Disc Peeking Out Right */}
-                <div className="pointer-events-none absolute right-0.5 w-[56px] h-[56px] transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:rotate-12">
-                  <VinylRecordSvg
-                    labelColor={track.labelColor}
-                    className="w-full h-full drop-shadow-[1px_2px_3px_rgba(0,0,0,0.75)]"
-                  />
-                </div>
-
-                {/* Album Sleeve Front */}
-                <div className="relative z-10 w-full min-h-[54px] bg-[#f4efe4] text-[#1a1a1a] border-2 border-[#c7bca7] shadow-[2px_3px_6px_rgba(0,0,0,0.55)] overflow-hidden transition-transform duration-150 group-hover:-translate-x-0.5">
-                  <div
-                    className="h-[5px] w-full"
-                    style={{ backgroundColor: track.labelColor }}
-                  />
-                  <div className="p-2 flex flex-col justify-center gap-0.5">
-                    <div className="text-[11px] font-bold leading-tight truncate text-[#111827]">
-                      {track.title}
+          {crateView === "records" ? (
+            <>
+              <div className="rp-crate-scroll flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-2.5">
+                {crateTracks.map(({ track, index }) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      onFocusWindow?.();
+                    }}
+                    onClick={() => swapToRecord(index)}
+                    className="group relative flex items-center pr-6 text-left cursor-pointer focus:outline-none"
+                    title={`Load ${track.title} by ${track.artist} onto turntable`}
+                  >
+                    {/* Vinyl Disc Peeking Out Right */}
+                    <div className="pointer-events-none absolute right-0.5 w-[56px] h-[56px] transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:rotate-12">
+                      <VinylRecordSvg
+                        labelColor={track.labelColor}
+                        className="w-full h-full drop-shadow-[1px_2px_3px_rgba(0,0,0,0.75)]"
+                      />
                     </div>
-                    <div className="text-[10px] leading-tight truncate text-[#4b5563]">
-                      {track.artist}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
 
-          <div className="px-2 py-1.5 bg-[#1a1410] border-t border-[#3d3028] flex items-center justify-end shrink-0">
-            <button
-              type="button"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={handleShuffleNow}
-              className={`${RAISED_BTN} px-2.5 py-0.5 text-[10px] font-bold shrink-0`}
-            >
-              Shuffle
-            </button>
-          </div>
+                    {/* Album Sleeve Front */}
+                    <div className="relative z-10 w-full min-h-[54px] bg-[#f4efe4] text-[#1a1a1a] border-2 border-[#c7bca7] shadow-[2px_3px_6px_rgba(0,0,0,0.55)] overflow-hidden transition-transform duration-150 group-hover:-translate-x-0.5">
+                      <div
+                        className="h-[5px] w-full"
+                        style={{ backgroundColor: track.labelColor }}
+                      />
+                      <div className="p-2 flex flex-col justify-center gap-0.5">
+                        <div className="text-[11px] font-bold leading-tight truncate text-[#111827]">
+                          {track.title}
+                        </div>
+                        <div className="text-[10px] leading-tight truncate text-[#4b5563]">
+                          {track.artist}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="px-2 py-1.5 bg-[#1a1410] border-t border-[#3d3028] flex flex-col gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    onFocusWindow?.();
+                  }}
+                  onClick={() => setCrateView("playlists")}
+                  className={`${RAISED_BTN} w-full px-2 py-1 text-[10px] font-bold flex items-center justify-between gap-1`}
+                >
+                  <span className="truncate">♪ More music from Michael</span>
+                  <span aria-hidden="true" className="shrink-0">›</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="px-2 py-1.5 bg-[#1a1410] border-b border-[#3d3028] flex items-center justify-between gap-1.5 shrink-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#f3e8d2] truncate">
+                  Apple Music Playlists
+                </span>
+                <span className="text-[9px] text-[#c7bca7] shrink-0">
+                  {APPLE_MUSIC_PLAYLISTS.length} lists
+                </span>
+              </div>
+
+              <div className="rp-crate-scroll flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-2">
+                {APPLE_MUSIC_PLAYLISTS.map((playlist) => (
+                  <a
+                    key={playlist.id}
+                    href={playlist.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      onFocusWindow?.();
+                    }}
+                    className="group shrink-0 flex items-stretch bg-[#f4efe4] hover:bg-white text-[#1a1a1a] border-2 border-[#c7bca7] shadow-[2px_3px_6px_rgba(0,0,0,0.55)] overflow-hidden transition-transform duration-150"
+                    title={`Open ${playlist.title} on Apple Music`}
+                  >
+                    <div
+                      className="w-[46px] h-[46px] shrink-0 border-r-2 border-[#c7bca7] bg-[#1a1410] overflow-hidden"
+                    >
+                      <img
+                        src={playlist.imageSrc}
+                        alt={playlist.title}
+                        draggable={false}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 px-2 py-1 flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-bold leading-snug line-clamp-2 text-[#111827]">
+                        {playlist.title}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[11px] font-bold text-[#6b7280] group-hover:text-[#111827] shrink-0"
+                      >
+                        ↗
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+
+              <div className="px-2 py-1.5 bg-[#1a1410] border-t border-[#3d3028] flex items-center justify-between shrink-0">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => setCrateView("records")}
+                  className={`${RAISED_BTN} px-2.5 py-0.5 text-[10px] font-bold shrink-0`}
+                >
+                  ← Back to Records
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </aside>
 

@@ -21,7 +21,7 @@ const PROFILE = {
   photo: "/media/aboutMe/mike.jpeg",
   bio: [
     "Hey! I'm Michael Tahirovic, a fifth year business administration and computer science double degree student at Wilfrid Laurier University. I'm a big nerd with a passion for technology, innovation, and exploring the creative depths of the human mind.",
-    "Right now, I'm exploring opportunities in solution engineering, networking, and software development, especially with agentic infrastructure. I'm always on the lookout for new opportunities to learn, grow, and make a positive impact in the world. When I'm not coding or studying, you can usually find me at the gym, playing video games, or capturing the world through my camera lens.",
+    "Right now, I'm exploring opportunities in solution engineering, networking, and software development, especially with agentic infrastructure. I'm always on the lookout for new opportunities to learn, grow, and make a positive impact in the world. When I'm not coding or studying, you can usually find me at the gym, playing video games, listening to music, or making some other random crazy thing.",
   ],
   quickFacts: [
     { label: "Occupation", value: "BDR @ Monologix" },

@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import BootScreen from "@/app/_computerScreen/components/bootScreen";
 import {
+  APPLE_MUSIC_PLAYLISTS,
   DEFAULT_HIDDEN_TRACKS,
   PLAYLIST,
   type Track,
@@ -35,6 +36,7 @@ import IpodShareView from "./ipodShareView";
 import IpodSocialsView from "./ipodSocialsView";
 import {
   AlbumVinylDisc,
+  IPOD_BTN,
   IPOD_FONT_FAMILY,
   IpodBatteryIcon,
   IpodWelcomeSheet,
@@ -71,6 +73,7 @@ type ScreenId =
   | "employment"
   | "education"
   | "music"
+  | "more-music"
   | "now-playing"
   | "games"
   | "game-crossy"
@@ -91,6 +94,7 @@ interface ScreenEntry {
 type MenuAction =
   | { type: "screen"; screen: ScreenId }
   | { type: "route"; href: string }
+  | { type: "external"; href: string }
   | { type: "toggle-shuffle" }
   | { type: "toggle-loop" }
   | { type: "track"; index: number };
@@ -110,6 +114,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   employment: "Employment",
   education: "Education",
   music: "Music",
+  "more-music": "More Music",
   "now-playing": "Now Playing",
   games: "Games",
   "game-crossy": "MTOS Crossy",
@@ -121,7 +126,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   "social-github": "GitHub",
 };
 
-const MENU_SCREENS = new Set<ScreenId>(["home", "music", "games", "socials"]);
+const MENU_SCREENS = new Set<ScreenId>(["home", "music", "more-music", "games", "socials"]);
 const GAME_SCREENS = new Set<ScreenId>(["game-crossy", "game-catrunner"]);
 const MUSIC_CODE_SCREENS = new Set<ScreenId>(["music", "now-playing"]);
 
@@ -232,7 +237,7 @@ export default function IpodMobile({
   const welcomeDismissTimerRef = useRef<number | null>(null);
   const playUnlockCleanupRef = useRef<(() => void) | null>(null);
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
-  const activeMenuRowRef = useRef<HTMLButtonElement | null>(null);
+  const activeMenuRowRef = useRef<HTMLElement | null>(null);
   const wheelRef = useRef<HTMLDivElement | null>(null);
   const tickCtxRef = useRef<AudioContext | null>(null);
 
@@ -641,6 +646,16 @@ export default function IpodMobile({
       ];
     }
 
+    if (currentScreen === "more-music") {
+      return APPLE_MUSIC_PLAYLISTS.map((playlist) => ({
+        id: `playlist-${playlist.id}`,
+        label: playlist.title,
+        subtitle: "Apple Music",
+        badgeColor: playlist.accentColor,
+        action: { type: "external" as const, href: playlist.href },
+      }));
+    }
+
     if (currentScreen === "games") {
       return [
         {
@@ -692,6 +707,9 @@ export default function IpodMobile({
           break;
         case "route":
           navigateToRoute(item.action.href);
+          break;
+        case "external":
+          window.open(item.action.href, "_blank", "noopener,noreferrer");
           break;
         case "toggle-shuffle":
           setIsShuffled((prev) => !prev);
@@ -1191,43 +1209,30 @@ export default function IpodMobile({
                       More (non-vibecoded) games available on desktop!
                     </div>
                   )}
+                  {currentScreen === "more-music" && (
+                    <div className="shrink-0 px-3 py-1.5 border-b border-[#d4d4d8] bg-gradient-to-b from-[#f4f4f5] to-[#e4e4e7] text-center text-[10.5px] font-semibold text-[#52525b]">
+                      Michael&apos;s Apple Music Playlists
+                    </div>
+                  )}
                   <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#ececef]">
                     {currentMenuItems.map((item, idx) => {
                       const isSelected = idx === selectedIdx;
                       const isPlayingThisTrack =
                         currentScreen === "music" &&
                         item.id === `track-${activeTrack.id}`;
-                      return (
-                        <button
-                          key={item.id}
-                          ref={isSelected ? activeMenuRowRef : null}
-                          type="button"
-                          onClick={() => {
-                            playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
-                            setNavStack((prev) => {
-                              const next = [...prev];
-                              const top = next[next.length - 1];
-                              if (top) {
-                                next[next.length - 1] = { ...top, selectedIndex: idx };
-                              }
-                              return next;
-                            });
-                            activateMenuItem(item);
-                          }}
-                          style={
-                            isSelected
-                              ? {
-                                  background:
-                                    "linear-gradient(180deg, #52525b 0%, #3f3f46 49%, #27272a 51%, #3f3f46 100%)",
-                                }
-                              : undefined
+                      const rowStyle = isSelected
+                        ? {
+                            background:
+                              "linear-gradient(180deg, #52525b 0%, #3f3f46 49%, #27272a 51%, #3f3f46 100%)",
                           }
-                          className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-                            isSelected
-                              ? "text-white"
-                              : "text-[#18181b] hover:bg-[#f4f4f5]"
-                          }`}
-                        >
+                        : undefined;
+                      const rowClassName = `w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? "text-white"
+                          : "text-[#18181b] hover:bg-[#f4f4f5]"
+                      }`;
+                      const rowContent = (
+                        <>
                           <div className="flex items-center gap-2 min-w-0">
                             {item.badgeColor && (
                               <span
@@ -1262,21 +1267,101 @@ export default function IpodMobile({
                               }`}
                               aria-hidden="true"
                             >
-                              ›
+                              {item.action.type === "external" ? "↗" : "›"}
                             </span>
                           </div>
+                        </>
+                      );
+
+                      if (item.action.type === "external") {
+                        return (
+                          <a
+                            key={item.id}
+                            ref={
+                              isSelected
+                                ? (el) => {
+                                    activeMenuRowRef.current = el;
+                                  }
+                                : undefined
+                            }
+                            href={item.action.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
+                              setNavStack((prev) => {
+                                const next = [...prev];
+                                const top = next[next.length - 1];
+                                if (top) {
+                                  next[next.length - 1] = { ...top, selectedIndex: idx };
+                                }
+                                return next;
+                              });
+                            }}
+                            style={rowStyle}
+                            className={rowClassName}
+                          >
+                            {rowContent}
+                          </a>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={item.id}
+                          ref={
+                            isSelected
+                              ? (el) => {
+                                  activeMenuRowRef.current = el;
+                                }
+                              : undefined
+                          }
+                          type="button"
+                          onClick={() => {
+                            playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
+                            setNavStack((prev) => {
+                              const next = [...prev];
+                              const top = next[next.length - 1];
+                              if (top) {
+                                next[next.length - 1] = { ...top, selectedIndex: idx };
+                              }
+                              return next;
+                            });
+                            activateMenuItem(item);
+                          }}
+                          style={rowStyle}
+                          className={rowClassName}
+                        >
+                          {rowContent}
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* Subtle bottom-left arrow code hint inside Music app */}
+                  {/* More music button + subtle bottom-left arrow code hint inside Music app */}
                   {currentScreen === "music" && (
-                    <div className="shrink-0 px-2.5 py-1.5 border-t border-[#e4e4e7] bg-[#fafafa] flex items-center justify-between gap-2">
-                      {renderCodeHint()}
-                      <span className="text-[9px] text-[#71717a] tabular-nums">
-                        {visiblePlaylist.length} tracks
-                      </span>
+                    <div className="shrink-0 border-t border-[#d4d4d8] bg-[#fafafa]">
+                      <div className="px-2.5 pt-2 pb-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
+                            pushScreen("more-music");
+                          }}
+                          className={`${IPOD_BTN} w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold`}
+                        >
+                          <span className="truncate">♪ More music from Michael</span>
+                          <span aria-hidden="true" className="text-[#71717a] font-bold">
+                            ›
+                          </span>
+                        </button>
+                      </div>
+                      <div className="px-2.5 py-1 border-t border-[#e4e4e7] flex items-center justify-between gap-2">
+                        {renderCodeHint()}
+                        <span className="text-[9px] text-[#71717a] tabular-nums">
+                          {visiblePlaylist.length} tracks
+                        </span>
+                      </div>
                     </div>
                   )}
 
@@ -1393,8 +1478,21 @@ export default function IpodMobile({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-0.5">
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
                       {renderCodeHint()}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playRetroUiSound(COMPUTER_CLICK_SFX_SRC, 0.35);
+                          pushScreen("more-music");
+                        }}
+                        className={`${IPOD_BTN} px-2 py-0.5 text-[9.5px] font-semibold shrink-0 flex items-center gap-1`}
+                      >
+                        <span>More music from Michael</span>
+                        <span aria-hidden="true" className="text-[#71717a] font-bold">
+                          ›
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>

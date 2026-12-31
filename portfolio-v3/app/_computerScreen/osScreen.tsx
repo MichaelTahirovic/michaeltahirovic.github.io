@@ -1403,7 +1403,6 @@ export default function OsScreen({
             typeof (item as Track).title === "string" &&
             typeof (item as Track).artist === "string" &&
             typeof (item as Track).src === "string" &&
-            typeof (item as Track).tag === "string" &&
             typeof (item as Track).labelColor === "string"
         );
         if (validTracks.length > 0) {

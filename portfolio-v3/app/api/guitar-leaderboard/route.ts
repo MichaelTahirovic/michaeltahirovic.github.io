@@ -9,7 +9,19 @@ import {
 export type GuitarLeaderboardSongId =
   | "cocktail-jazz"
   | "game-8-bit"
-  | "hampsterdance";
+  | "hampsterdance"
+  | "omfg-hello"
+  | "chicago"
+  | "careless-whisper"
+  | "virtual-insanity"
+  | "one-beer"
+  | "animals"
+  | "dreamer"
+  | "she-bangs"
+  | "somewhere-i-belong"
+  | "black-hole-sun"
+  | "loser"
+  | "cry-for-me";
 
 export interface LeaderboardEntry {
   id: string;
@@ -26,6 +38,18 @@ const VALID_SONG_IDS = new Set<GuitarLeaderboardSongId>([
   "cocktail-jazz",
   "game-8-bit",
   "hampsterdance",
+  "omfg-hello",
+  "chicago",
+  "careless-whisper",
+  "virtual-insanity",
+  "one-beer",
+  "animals",
+  "dreamer",
+  "she-bangs",
+  "somewhere-i-belong",
+  "black-hole-sun",
+  "loser",
+  "cry-for-me",
 ]);
 
 const MAX_ENTRIES = 250;

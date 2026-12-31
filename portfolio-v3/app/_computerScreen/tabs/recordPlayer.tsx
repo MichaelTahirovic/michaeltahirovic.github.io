@@ -15,7 +15,6 @@ export interface Track {
   title: string;
   artist: string;
   src: string;
-  tag: string;
   labelColor: string;
   isDefault?: boolean;
 }
@@ -31,7 +30,6 @@ export const PLAYLIST: readonly Track[] = [
     title: "Cocktail Jazz",
     artist: "Alex Morgan",
     src: "/music/alex-morgan-cocktail-jazz-556233.mp3",
-    tag: "Ambient",
     labelColor: "#d97706",
     isDefault: true,
   },
@@ -40,19 +38,101 @@ export const PLAYLIST: readonly Track[] = [
     title: "Game 8-Bit On",
     artist: "Moodmode",
     src: "/music/moodmode-game-8-bit-on-278083.mp3",
-    tag: "8-Bit",
     labelColor: "#2563eb",
+  },
+  {
+    id: "hampsterdance",
+    title: "Whistle Stop (Hampster Dance)",
+    artist: "Original",
+    src: "/music/hampsterdance-song-whistle-stop-original.mp3",
+    labelColor: "#e11d48",
+  },
+  {
+    id: "omfg-hello",
+    title: "Hello",
+    artist: "OMFG",
+    src: "/music/OMFG%20-%20Hello%20(Official%20Audio).mp3",
+    labelColor: "#ec4899",
   },
 ];
 
 export const DEFAULT_HIDDEN_TRACKS: readonly Track[] = [
   {
-    id: "hampsterdance",
-    title: "Whistle Stop (Hampster Dance)",
-    artist: "Original",
-    src: "/music/hiddenMusic/hampsterdance-song-whistle-stop-original.mp3",
-    tag: "Hidden Track",
-    labelColor: "#e11d48",
+    id: "chicago",
+    title: "Chicago",
+    artist: "Michael Jackson",
+    src: "/music/hiddenMusic/Chicago.mp3",
+    labelColor: "#dc2626",
+  },
+  {
+    id: "careless-whisper",
+    title: "Careless Whisper",
+    artist: "George Michael",
+    src: "/music/hiddenMusic/George%20Michael%20-%20George%20Michael%20-%20Careless%20Whisper%20(Official%20Video).mp3",
+    labelColor: "#9333ea",
+  },
+  {
+    id: "virtual-insanity",
+    title: "Virtual Insanity",
+    artist: "Jamiroquai",
+    src: "/music/hiddenMusic/Jamiroquai%20-%20Virtual%20Insanity%20(Official%20Video).mp3",
+    labelColor: "#0284c7",
+  },
+  {
+    id: "one-beer",
+    title: "One Beer",
+    artist: "MF DOOM",
+    src: "/music/hiddenMusic/MF%20DOOM%20One%20Beer%20Official%20Video.mp3",
+    labelColor: "#16a34a",
+  },
+  {
+    id: "animals",
+    title: "Animals",
+    artist: "Maroon 5",
+    src: "/music/hiddenMusic/Maroon%205%20-%20Animals%20(Lyric%20Video).mp3",
+    labelColor: "#b91c1c",
+  },
+  {
+    id: "dreamer",
+    title: "Dreamer",
+    artist: "Ozzy Osbourne",
+    src: "/music/hiddenMusic/OZZY%20OSBOURNE%20-%20_Dreamer_%20(Official%20Video).mp3",
+    labelColor: "#6d28d9",
+  },
+  {
+    id: "she-bangs",
+    title: "She Bangs",
+    artist: "Ricky Martin",
+    src: "/music/hiddenMusic/Ricky%20Martin%20-%20She%20Bangs%20(Official%20English%20Version).mp3",
+    labelColor: "#ea580c",
+  },
+  {
+    id: "somewhere-i-belong",
+    title: "Somewhere I Belong",
+    artist: "Linkin Park",
+    src: "/music/hiddenMusic/Somewhere%20I%20Belong%20(Official%20Music%20Video)%20%5B4K%20UPGRADE%5D%20%E2%80%93%20Linkin%20Park.mp3",
+    labelColor: "#0891b2",
+  },
+  {
+    id: "black-hole-sun",
+    title: "Black Hole Sun",
+    artist: "Soundgarden",
+    src: "/music/hiddenMusic/Soundgarden%20-%20Black%20Hole%20Sun.mp3",
+    labelColor: "#ca8a04",
+  },
+  {
+    id: "loser",
+    title: "Loser",
+    artist: "Tame Impala",
+    src: "/music/hiddenMusic/Tame%20Impala%20-%20Loser%20(Official%20Video).mp3",
+    labelColor: "#7c3aed",
+  },
+  {
+    id: "cry-for-me",
+    title: "Cry For Me",
+    artist: "The Weeknd",
+    src: "/music/hiddenMusic/The%20Weeknd%20Cry%20For%20Me%20Audio.mp3",
+    labelColor: "#be123c",
   },
 ];
 
@@ -873,7 +953,7 @@ export default function RecordPlayerPage({
                 title={`Load ${track.title} by ${track.artist} onto turntable`}
               >
                 {/* Vinyl Disc Peeking Out Right */}
-                <div className="pointer-events-none absolute right-0.5 w-[56px] h-[56px] transition-transform duration-200 ease-out group-hover:translate-x-1.5 group-hover:rotate-12">
+                <div className="pointer-events-none absolute right-0.5 w-[56px] h-[56px] transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:rotate-12">
                   <VinylRecordSvg
                     labelColor={track.labelColor}
                     className="w-full h-full drop-shadow-[1px_2px_3px_rgba(0,0,0,0.75)]"

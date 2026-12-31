@@ -286,7 +286,7 @@ export default function IpodMobile({
   useEffect(() => {
     if (!isHiddenMusicUnlocked) return;
     let cancelled = false;
-    fetch("/api/hidden-music")
+    fetch("/api/hidden-music", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { tracks?: Track[] } | null) => {
         if (cancelled || !data || !Array.isArray(data.tracks)) return;
@@ -1341,9 +1341,6 @@ export default function IpodMobile({
                       <p className="text-[11.5px] font-medium text-[#52525b] truncate">
                         {activeTrack.artist}
                       </p>
-                      <span className="inline-block text-[9.5px] font-medium px-1.5 py-0.5 bg-white border border-[#d4d4d8] text-[#3f3f46] rounded">
-                        {activeTrack.tag}
-                      </span>
                     </div>
                   </div>
 

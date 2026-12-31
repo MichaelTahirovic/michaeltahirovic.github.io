@@ -325,7 +325,7 @@ export default function GuitarRecordCarousel({
     }
   }, [selectedIndex, startSpringTo]);
 
-  // Initial placement + resize listener
+  // Initial placement + resize listener + re-layout when songs list changes (e.g. hidden music unlocked)
   useEffect(() => {
     applyCardTransforms();
     const handleResize = () => applyCardTransforms();
@@ -338,7 +338,7 @@ export default function GuitarRecordCarousel({
         wheelSnapTimerRef.current = null;
       }
     };
-  }, [applyCardTransforms, stopAnimation]);
+  }, [applyCardTransforms, stopAnimation, songs.length]);
 
   // Non-passive horizontal/vertical wheel scroll listener
   useEffect(() => {
@@ -525,8 +525,8 @@ export default function GuitarRecordCarousel({
       </div>
 
       {/* Pagination bars & hint */}
-      <div className="mt-2 flex items-center gap-3">
-        <div className="flex items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
           {songs.map((song, idx) => {
             const isSelected = idx === selectedIndex;
             return (

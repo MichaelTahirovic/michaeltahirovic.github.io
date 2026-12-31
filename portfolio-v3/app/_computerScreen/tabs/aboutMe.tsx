@@ -45,8 +45,11 @@ const PROFILE = {
     "Michael loves to swim and has won several medals in competitive swimming. His favourite stroke is butterfly.",
     "Michael's favourite video game is Splitgate, a niche indie game mixing Halo, and Portal. Titanfall 2 is his favourite game that is still active.",
     "Michael's favourite programming language is C. (Don't ask him to write anything in it though.)",
+    "Michael loves helping people, whether friends and family, through social clubs like Me to We, Key Club, and Enactus, or a random stranger to make their day better.",
     "Michael is half Bosnian, a quarter German, and a quarter Newfie!",
     "Michael has starred in several student films, even taking lead in one, considers acting a fun hobby.",
+    "Michael loves nature, especially animals! He has been an earth ranger, loves dogs, and wants to push for climate initiatives whenever possible.",
+    "Michael is the most popular Instagram Notes influencer in the world. (That he knows of.)",
     "Michael is proud of you for looking at all these fun facts :)",
   ],
   links: [

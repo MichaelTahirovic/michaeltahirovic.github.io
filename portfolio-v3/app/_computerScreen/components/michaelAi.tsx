@@ -105,6 +105,7 @@ export default function MichaelAi({
   return (
     <div
       data-michael-ai="true"
+      data-michael-ai-emotion={emotion}
       className={`absolute ${bottomClass} right-8 z-[4500] flex flex-col items-end gap-1 pointer-events-none select-none transition-all duration-500 ease-out ${
         isVisible
           ? "opacity-100 translate-y-0 scale-100"
@@ -171,7 +172,7 @@ export default function MichaelAi({
         </div>
       )}
 
-      {/* MichaelAi face + emotion debug text beneath */}
+      {/* MichaelAi face sprite */}
       <div className="flex flex-col items-center">
         <div className="michaelai-idle-float">
           <button
@@ -195,14 +196,6 @@ export default function MichaelAi({
             />
           </button>
         </div>
-
-        {/* Debug text showing active emotion until final face sprites are added */}
-        <span
-          data-michael-ai-emotion={emotion}
-          className="mt-0.5 px-1.5 py-[1px] bg-black/75 border border-white/40 font-mono text-[9px] font-bold leading-tight text-yellow-200 tracking-wide whitespace-nowrap"
-        >
-          [{emotion}]
-        </span>
       </div>
     </div>
   );

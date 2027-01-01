@@ -21,23 +21,46 @@ export interface ReactionLine {
 
 /**
  * Face asset registry keyed by emotion.
- * Once real images are added under public/media/michaelAiFaces/, swap these
- * placeholder entries (e.g. "/media/michaelAiFaces/happy1.png", "happy2.png", ...).
- * Multiple entries per emotion are picked at random (avoiding back-to-back repeats).
+ * Files live under public/media/michaelAiFaces/<emotion><n>.png (1-indexed).
+ * To add more variations for any emotion (e.g. happy2.png, happy3.png),
+ * just bump its count in MICHAEL_AI_FACE_COUNTS below.
+ * Multiple entries per emotion are chosen uniformly at random, avoiding
+ * repeating the previous variant used for that emotion.
  */
-const PLACEHOLDER_FACE = "/media/osScreen/michaelfacetmp.png";
+const MICHAEL_AI_FACE_COUNTS: Record<MichaelAiEmotion, number> = {
+  happy: 1,
+  shocked: 1,
+  angry: 3,
+  neutral: 1,
+  annoyed: 1,
+  smirk: 1,
+  confused: 1,
+  proud: 1,
+  panicked: 1,
+  suspicious: 1,
+};
+
+function buildFaceVariants(
+  emotion: MichaelAiEmotion,
+  count: number
+): readonly string[] {
+  return Array.from(
+    { length: Math.max(1, count) },
+    (_, i) => `/media/michaelAiFaces/${emotion}${i + 1}.png`
+  );
+}
 
 export const MICHAEL_AI_FACES: Record<MichaelAiEmotion, readonly string[]> = {
-  happy: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  shocked: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  angry: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  neutral: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  annoyed: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  smirk: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  confused: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  proud: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  panicked: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
-  suspicious: [PLACEHOLDER_FACE, PLACEHOLDER_FACE],
+  happy: buildFaceVariants("happy", MICHAEL_AI_FACE_COUNTS.happy),
+  shocked: buildFaceVariants("shocked", MICHAEL_AI_FACE_COUNTS.shocked),
+  angry: buildFaceVariants("angry", MICHAEL_AI_FACE_COUNTS.angry),
+  neutral: buildFaceVariants("neutral", MICHAEL_AI_FACE_COUNTS.neutral),
+  annoyed: buildFaceVariants("annoyed", MICHAEL_AI_FACE_COUNTS.annoyed),
+  smirk: buildFaceVariants("smirk", MICHAEL_AI_FACE_COUNTS.smirk),
+  confused: buildFaceVariants("confused", MICHAEL_AI_FACE_COUNTS.confused),
+  proud: buildFaceVariants("proud", MICHAEL_AI_FACE_COUNTS.proud),
+  panicked: buildFaceVariants("panicked", MICHAEL_AI_FACE_COUNTS.panicked),
+  suspicious: buildFaceVariants("suspicious", MICHAEL_AI_FACE_COUNTS.suspicious),
 };
 
 export interface MichaelAiState {
@@ -630,29 +653,37 @@ export const MICHAEL_AI_FALLBACK_RESPONSES: readonly ReactionLine[] = [
 let lastFallbackIdx = -1;
 let lastIdleIdx = -1;
 const lastEventIdx = new Map<string, number>();
+const lastFaceVariantByEmotion = new Map<MichaelAiEmotion, number>();
 let lastRoutineBubbleAt = 0;
 
 function pickRandom<T>(list: readonly T[], prevIdx: number): { item: T; idx: number } {
   if (list.length <= 1) return { item: list[0], idx: 0 };
-  let idx = Math.floor(Math.random() * list.length);
-  if (idx === prevIdx) {
-    idx = (idx + 1) % list.length;
+  if (prevIdx >= 0 && prevIdx < list.length) {
+    let idx = Math.floor(Math.random() * (list.length - 1));
+    if (idx >= prevIdx) {
+      idx += 1;
+    }
+    return { item: list[idx], idx };
   }
+  const idx = Math.floor(Math.random() * list.length);
   return { item: list[idx], idx };
 }
 
 function pickFaceVariant(
-  emotion: MichaelAiEmotion,
-  prevEmotion: MichaelAiEmotion,
-  prevIndex: number
+  emotion: MichaelAiEmotion
 ): { src: string; index: number } {
   const variants = MICHAEL_AI_FACES[emotion];
-  if (variants.length <= 1) return { src: variants[0], index: 0 };
-  const picked = pickRandom(variants, prevEmotion === emotion ? prevIndex : -1);
+  if (variants.length <= 1) {
+    lastFaceVariantByEmotion.set(emotion, 0);
+    return { src: variants[0], index: 0 };
+  }
+  const prevIndex = lastFaceVariantByEmotion.get(emotion) ?? -1;
+  const picked = pickRandom(variants, prevIndex);
+  lastFaceVariantByEmotion.set(emotion, picked.idx);
   return { src: picked.item, index: picked.idx };
 }
 
-const initialFace = pickFaceVariant("happy", "happy", -1);
+const initialFace = pickFaceVariant("happy");
 
 let state: MichaelAiState = {
   emotion: "happy",
@@ -695,8 +726,8 @@ export function touchMichaelAiActivity(): void {
   state = { ...state, lastActivityAt: Date.now() };
 }
 
-export function setMichaelAiEmotionOnly(emotion: MichaelAiEmotion): void {
-  const face = pickFaceVariant(emotion, state.emotion, state.faceVariantIndex);
+export function setMichaelAiEmotionOnly(emotion: MichaelAiEmotion): string {
+  const face = pickFaceVariant(emotion);
   state = {
     ...state,
     emotion,
@@ -704,6 +735,7 @@ export function setMichaelAiEmotionOnly(emotion: MichaelAiEmotion): void {
     faceVariantIndex: face.index,
   };
   emit();
+  return face.src;
 }
 
 export function sayMichaelAi(
@@ -721,7 +753,7 @@ export function sayMichaelAi(
     lastRoutineBubbleAt = now;
   }
 
-  const face = pickFaceVariant(emotion, state.emotion, state.faceVariantIndex);
+  const face = pickFaceVariant(emotion);
   state = {
     ...state,
     emotion,
@@ -737,11 +769,7 @@ export function sayMichaelAi(
 export function dismissMichaelAiBubble(isManual: boolean): void {
   if (!isManual) {
     if (state.message === null) return;
-    const neutralFace = pickFaceVariant(
-      "neutral",
-      state.emotion,
-      state.faceVariantIndex
-    );
+    const neutralFace = pickFaceVariant("neutral");
     state = {
       ...state,
       message: null,
@@ -755,11 +783,7 @@ export function dismissMichaelAiBubble(isManual: boolean): void {
 
   const nextCloseCount = state.manualCloseCount + 1;
   if (nextCloseCount >= 3 && (!state.quietMode || nextCloseCount % 3 === 0)) {
-    const annoyedFace = pickFaceVariant(
-      "annoyed",
-      state.emotion,
-      state.faceVariantIndex
-    );
+    const annoyedFace = pickFaceVariant("annoyed");
     state = {
       ...state,
       manualCloseCount: nextCloseCount,
@@ -776,11 +800,7 @@ export function dismissMichaelAiBubble(isManual: boolean): void {
   }
 
   const nextEmotion: MichaelAiEmotion = nextCloseCount >= 2 ? "annoyed" : "neutral";
-  const face = pickFaceVariant(
-    nextEmotion,
-    state.emotion,
-    state.faceVariantIndex
-  );
+  const face = pickFaceVariant(nextEmotion);
   state = {
     ...state,
     manualCloseCount: nextCloseCount,

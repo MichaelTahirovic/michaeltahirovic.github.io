@@ -15,6 +15,7 @@ interface ChatMessage {
   sender: "user" | "ai";
   text: string;
   emotion?: MichaelAiEmotion;
+  faceSrc?: string;
 }
 
 const TYPING_DELAYS_MS = [850, 1050, 950, 1180] as const;
@@ -25,6 +26,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     sender: "ai",
     text: "Hey! I'm MichaelAi. Ask me anything about Michael, his projects, work experience, or why you should totally hire him!",
     emotion: "happy",
+    faceSrc: MICHAEL_AI_FACES.happy[0],
   },
 ];
 
@@ -72,6 +74,7 @@ export default function MichaelAiChat() {
     replyTimerRef.current = window.setTimeout(() => {
       replyTimerRef.current = null;
       const reply = getMichaelAiChatReply(text);
+      const chosenFaceSrc = setMichaelAiEmotionOnly(reply.emotion);
       setMessages((prev) => [
         ...prev,
         {
@@ -79,10 +82,10 @@ export default function MichaelAiChat() {
           sender: "ai",
           text: reply.text,
           emotion: reply.emotion,
+          faceSrc: chosenFaceSrc,
         },
       ]);
       setIsTyping(false);
-      setMichaelAiEmotionOnly(reply.emotion);
     }, delayMs);
   };
 
@@ -121,9 +124,6 @@ export default function MichaelAiChat() {
             Online — Virtual Portfolio Assistant
           </div>
         </div>
-        <span className="shrink-0 px-1.5 py-0.5 rounded-[2px] bg-black/35 border border-white/40 font-mono text-[9px] text-yellow-200">
-          [{aiState.emotion}]
-        </span>
       </div>
 
       {/* Scrollable conversation history */}
@@ -140,7 +140,9 @@ export default function MichaelAiChat() {
           }
 
           const avatarSrc =
-            MICHAEL_AI_FACES[msg.emotion ?? "neutral"][0] ?? aiState.faceSrc;
+            msg.faceSrc ??
+            MICHAEL_AI_FACES[msg.emotion ?? "neutral"][0] ??
+            aiState.faceSrc;
           return (
             <div key={msg.id} className="flex items-start gap-2">
               <img
@@ -153,11 +155,6 @@ export default function MichaelAiChat() {
               <div className="min-w-0 max-w-[82%] space-y-0.5">
                 <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
                   <span className="font-bold text-[#003c74]">MichaelAi</span>
-                  {msg.emotion && (
-                    <span className="font-mono text-[9px] text-zinc-400">
-                      [{msg.emotion}]
-                    </span>
-                  )}
                 </div>
                 <div className="rounded-[4px] bg-[#ffffe8] border border-[#c8c09c] px-2.5 py-1.5 text-[12px] leading-snug text-[#111827] shadow-[1px_1px_0_rgba(0,0,0,0.08)] whitespace-pre-line break-words">
                   {msg.text}

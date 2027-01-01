@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="52%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="496" cy="128" r="46" fill="#fff7ed" opacity="0.88"/>
+  <!-- Far Wasatch Peaks -->
+  <polygon points="0,295 88,162 178,244 268,118 378,236 474,140 572,228 640,174 640,400 0,400" fill="#475569"/>
+  <!-- Snow caps -->
+  <polygon points="268,118 228,176 254,166 268,184 286,162 310,174" fill="#f8fafc" opacity="0.92"/>
+  <polygon points="474,140 436,184 462,174 474,190 492,170 512,182" fill="#f8fafc" opacity="0.9"/>
+  <polygon points="88,162 56,210 78,198 88,214 106,196 122,206" fill="#f8fafc" opacity="0.82"/>
+  <!-- Mid Foothills -->
+  <polygon points="0,312 128,224 246,288 394,218 524,296 640,248 640,400 0,400" fill="#334155"/>
+  <!-- Valley floor & subtle skyline -->
+  <rect x="0" y="318" width="640" height="82" fill="#1e293b"/>
+  <g fill="#0f172a">
+    <rect x="206" y="286" width="22" height="36"/><rect x="234" y="272" width="26" height="50"/>
+    <rect x="266" y="264" width="20" height="58"/><rect x="292" y="280" width="28" height="42"/>
+    <rect x="326" y="288" width="22" height="34"/><rect x="354" y="278" width="20" height="44"/>
+  </g>
+  <rect x="18" y="18" width="224" height="50" rx="6" fill="#0f172a" fill-opacity="0.68" stroke="#fbbf24" stroke-opacity="0.7"/>
+  <text x="32" y="41" fill="#fde68a" font-family="Georgia, serif" font-size="18" font-weight="700" letter-spacing="1">SALT LAKE CITY</text>
+  <text x="32" y="58" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="10" letter-spacing="1.6">WASATCH RANGE • PLACEHOLDER</text>
+</svg>

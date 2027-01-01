@@ -63,6 +63,7 @@ export type MichaelAiEventName =
   | "tab-8"
   | "tab-9"
   | "tab-10"
+  | "tab-12"
   | "tab-instagram"
   | "tab-linkedin"
   | "tab-github"
@@ -210,6 +211,10 @@ const EVENT_LINES: Partial<Record<MichaelAiEventName, readonly ReactionLine[]>> 
   "tab-10": [
     { text: "Tell your boss this is integral for hiring.", emotion: "happy" },
     { text: "I promise I won't play these during work.", emotion: "smirk" },
+  ],
+  "tab-12": [
+    { text: "Mr. Worldwide over here. Spin that globe!", emotion: "proud" },
+    { text: "Four stops down, still waiting on a free flight to Tokyo.", emotion: "smirk" },
   ],
   "tab-instagram": [
     { text: "Cool photos! I wonder if he'll ever upload on here again.", emotion: "proud" },

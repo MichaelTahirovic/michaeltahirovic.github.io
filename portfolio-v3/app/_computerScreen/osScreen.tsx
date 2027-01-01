@@ -32,6 +32,7 @@ import RecordPlayerPage, {
 import NotesPage from "@/app/_computerScreen/tabs/notes";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import MichaelAiChat from "@/app/_computerScreen/tabs/michaelAiChat";
+import TravelLogsPage from "@/app/_computerScreen/tabs/travelLogs";
 import FileExplorer, {
   getGamesDirectory,
   RECYCLE_BIN_DIRECTORY,
@@ -61,7 +62,7 @@ const iconCompactor = getCompactor(null, false, true);
 // 2. Tab Grid Compactor: fluid, allows free overlap, tabs don't push each other
 const tabCompactor = getCompactor(null, true, false);
 
-const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"] as const;
+const APP_IDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"] as const;
 type AppId = (typeof APP_IDS)[number];
 
 type AppIconZone =
@@ -105,6 +106,7 @@ const APP_ICON_POSITIONS: Record<AppId, AppIconPlacement> = {
   i: "bottom-right", // Recycle Bin
   j: "top-left",     // Reviews
   k: "top-right",    // Games
+  l: "top-right",    // Travel Logs
 };
 const FLUID_STEP = 20;
 const ROW_PITCH = FLUID_STEP + 10;
@@ -424,6 +426,7 @@ const TABS_META: Record<string, { title: string; icon: string; isRoundBadge?: bo
     icon: "/media/osScreen/michaelfacetmp.png",
     isRoundBadge: true,
   },
+  "tab-12": { title: "Travel Logs", icon: "/media/osScreen/travellogsicon.svg" },
   ...Object.fromEntries(
     OS_GAMES.map((game) => [game.tabId, { title: game.title, icon: game.icon }])
   ),
@@ -454,6 +457,7 @@ const TABS_INIT_LAYOUT: Layout = [
   { i: "tab-9", x: 14, y: 2, w: 38, h: 18, minW: 16, minH: 10, isBounded: true },
   { i: "tab-10", x: 14, y: 2, w: 36, h: 16, minW: 16, minH: 10, isBounded: true },
   { i: "tab-11", x: 20, y: 2, w: 32, h: 17, minW: 18, minH: 11, isBounded: true },
+  { i: "tab-12", x: 9, y: 1, w: 52, h: 20, minW: 20, minH: 12, isBounded: true },
   ...OS_GAMES.map((game) => ({
     i: game.tabId,
     x: 8,
@@ -907,6 +911,7 @@ export default function OsScreen({
     'tab-9': false,
     'tab-10': false,
     'tab-11': false,
+    'tab-12': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -924,6 +929,7 @@ export default function OsScreen({
     'tab-9': false,
     'tab-10': false,
     'tab-11': false,
+    'tab-12': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -941,6 +947,7 @@ export default function OsScreen({
     'tab-9': false,
     'tab-10': false,
     'tab-11': false,
+    'tab-12': false,
     ...Object.fromEntries(OS_GAMES.map((game) => [game.tabId, false])),
     'tab-instagram': false,
     'tab-linkedin': false,
@@ -972,6 +979,7 @@ export default function OsScreen({
     'tab-9': 13,
     'tab-10': 14,
     'tab-11': 15 + OS_GAMES.length,
+    'tab-12': 16 + OS_GAMES.length,
     ...Object.fromEntries(OS_GAMES.map((game, idx) => [game.tabId, 15 + idx])),
     'tab-instagram': 6,
     'tab-linkedin': 7,
@@ -979,7 +987,7 @@ export default function OsScreen({
   });
 
   // Bring tab to front of all other tabs when clicked on
-  const topZRef = useRef(15 + OS_GAMES.length);
+  const topZRef = useRef(16 + OS_GAMES.length);
   const allocateNextZ = useCallback(() => {
     topZRef.current += 1;
     return topZRef.current;
@@ -1680,6 +1688,18 @@ export default function OsScreen({
                     gap={iconGrid.gap}
                   />
                 </div>
+                <div key="l" className="flex items-center justify-center pointer-events-auto">
+                  <AppIcon
+                    onAction={() => openAppFromIcon("tab-12")}
+                    source="/media/osScreen/travellogsicon.svg"
+                    appName="Travel Logs"
+                    cellWidth={iconGrid.cellWidth}
+                    iconSize={iconGrid.iconSize}
+                    fontSize={iconGrid.fontSize}
+                    padding={iconGrid.padding}
+                    gap={iconGrid.gap}
+                  />
+                </div>
               </ReactGridLayout>
             </div>
 
@@ -2107,6 +2127,39 @@ export default function OsScreen({
                     closeTab={closeTab}
                   >
                     <MichaelAiChat />
+                  </Tab>
+                </div>
+
+                {/* Tab 12: Travel Logs */}
+                <div
+                  key="tab-12"
+                  style={{ zIndex: activeZ["tab-12"] ?? 2 }}
+                  onMouseDown={() => bringToFront("tab-12")}
+                  className={`${
+                    openTabs["tab-12"] && !minimizedTabs["tab-12"]
+                      ? "pointer-events-auto"
+                      : "pointer-events-none"
+                  } ${
+                    openTabs["tab-12"] && !minimizedTabs["tab-12"] && maximizedTabs["tab-12"]
+                      ? "os-tab-maximized"
+                      : ""
+                  }`}
+                >
+                  <Tab
+                    tabName="tab-12"
+                    title="Travel Logs"
+                    icon="/media/osScreen/travellogsicon.svg"
+                    noPadding
+                    activeZ={activeZ}
+                    openTabs={openTabs}
+                    isMinimized={minimizedTabs["tab-12"]}
+                    isMaximized={maximizedTabs["tab-12"]}
+                    bringToFront={bringToFront}
+                    minimizeTab={minimizeTab}
+                    toggleMaximizeTab={toggleMaximizeTab}
+                    closeTab={closeTab}
+                  >
+                    <TravelLogsPage onFocusWindow={() => bringToFront("tab-12")} />
                   </Tab>
                 </div>
 

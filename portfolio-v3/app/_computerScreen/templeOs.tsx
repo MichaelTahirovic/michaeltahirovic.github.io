@@ -31,6 +31,7 @@ import ProjectsPage from "@/app/_computerScreen/tabs/projects";
 import RecordPlayerPage, { type Track } from "@/app/_computerScreen/tabs/recordPlayer";
 import ReviewsPage from "@/app/_computerScreen/tabs/reviews";
 import MichaelAiChat from "@/app/_computerScreen/tabs/michaelAiChat";
+import TravelLogsPage from "@/app/_computerScreen/tabs/travelLogs";
 import SocialEmbed, {
   type SocialPlatform,
 } from "@/app/_computerScreen/tabs/socialEmbed";
@@ -540,6 +541,7 @@ const TEMPLE_DIRECTORY_ENTRIES: readonly TempleDirectoryEntry[] = [
   { id: "d12", date: "12/04 03:01", size: "1443", label: "GitHub.NET.Z", kind: "social", target: "tab-github", color: "#cc0000" },
   { id: "d13", date: "12/02 18:34", size: "1441", label: "LinkedIn.NET.Z", kind: "social", target: "tab-linkedin", color: "#cc0000" },
   { id: "d14", date: "12/01 11:11", size: "1439", label: "Instagram.NET.Z", kind: "social", target: "tab-instagram", color: "#cc0000" },
+  { id: "d15", date: "12/29 15:20", size: "1512", label: "TravelLogs.MAP.Z", kind: "tab", target: "tab-12", color: "#cc0000" },
 ];
 
 const GAME_LABEL_COLORS = [
@@ -568,6 +570,7 @@ const SHORT_TAB_NAMES: Record<string, string> = {
   "tab-8": "RecycleBin/",
   "tab-9": "Reviews.CPP",
   "tab-10": "Games/",
+  "tab-12": "TravelLogs.MAP",
   "tab-instagram": "Instagram",
   "tab-linkedin": "LinkedIn",
   "tab-github": "GitHub",
@@ -631,6 +634,7 @@ const DEFAULT_WINDOW_BOUNDS: Record<string, WindowBounds> = {
   "tab-8": { leftPct: 14, topPct: 8, widthPct: 66, heightPct: 74 },
   "tab-9": { leftPct: 13, topPct: 7, widthPct: 70, heightPct: 78 },
   "tab-10": { leftPct: 15, topPct: 9, widthPct: 66, heightPct: 74 },
+  "tab-12": { leftPct: 9, topPct: 5, widthPct: 80, heightPct: 84 },
   "tab-instagram": { leftPct: 16, topPct: 6, widthPct: 62, heightPct: 82 },
   "tab-linkedin": { leftPct: 18, topPct: 8, widthPct: 64, heightPct: 78 },
   "tab-github": { leftPct: 14, topPct: 6, widthPct: 70, heightPct: 82 },
@@ -1638,6 +1642,22 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
                           Reviews
                         </span>
                       </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={() => openTempleTabWindow("tab-12")}
+                        className="flex flex-col items-center gap-0.5 hover:bg-[#0000cc]/10 p-0.5 cursor-pointer"
+                      >
+                        <img
+                          src="/media/osScreen/travellogsicon.svg"
+                          alt="Travel Logs"
+                          draggable={false}
+                          className="w-8 h-8 object-contain [image-rendering:pixelated]"
+                        />
+                        <span className="text-[9px] font-black uppercase leading-tight text-center text-[#008800]">
+                          Travel
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </TempleFrame>
@@ -2063,6 +2083,25 @@ export function TempleOsScreen(props: TempleOsScreenProps) {
             onClose={() => closeTab("tab-11")}
           >
             <MichaelAiChat />
+          </TempleFloatingWindow>
+
+          <TempleFloatingWindow
+            tabId="tab-12"
+            title="TRAVEL LOGS"
+            pathText="C:/Home/TravelLogs.MAP"
+            noPadding
+            zIndex={activeZ["tab-12"] ?? 2}
+            isVisible={Boolean(openTabs["tab-12"]) && !minimizedTabs["tab-12"]}
+            isMaximized={Boolean(maximizedTabs["tab-12"])}
+            bounds={windowBounds["tab-12"] ?? getInitialBounds("tab-12")}
+            containerRef={workspaceRef}
+            onFocus={() => bringToFront("tab-12")}
+            onMoveResize={handleMoveResize}
+            onMinimize={() => minimizeTab("tab-12")}
+            onToggleMaximize={() => toggleMaximizeTab("tab-12")}
+            onClose={() => closeTab("tab-12")}
+          >
+            <TravelLogsPage onFocusWindow={() => bringToFront("tab-12")} />
           </TempleFloatingWindow>
 
           {OS_GAMES.map((game) => (

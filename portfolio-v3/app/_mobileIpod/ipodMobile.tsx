@@ -34,6 +34,9 @@ import type { IpodGameAction, IpodGameHandle } from "./ipodGamesTypes";
 import IpodProjectsView from "./ipodProjectsView";
 import IpodShareView from "./ipodShareView";
 import IpodSocialsView from "./ipodSocialsView";
+import IpodTravelLogsView, {
+  type IpodTravelLogsHandle,
+} from "./ipodTravelLogsView";
 import {
   AlbumVinylDisc,
   IPOD_BTN,
@@ -72,6 +75,7 @@ type ScreenId =
   | "projects"
   | "employment"
   | "education"
+  | "travel-logs"
   | "music"
   | "more-music"
   | "now-playing"
@@ -113,6 +117,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   projects: "Projects",
   employment: "Employment",
   education: "Education",
+  "travel-logs": "Travel Logs",
   music: "Music",
   "more-music": "More Music",
   "now-playing": "Now Playing",
@@ -246,6 +251,7 @@ export default function IpodMobile({
   const unlockToastTimerRef = useRef<number | null>(null);
   const codeStepRef = useRef(0);
   const gameRef = useRef<IpodGameHandle | null>(null);
+  const travelLogsRef = useRef<IpodTravelLogsHandle | null>(null);
   const wasPlayingBeforeGameRef = useRef(false);
   const isGameScreen = GAME_SCREENS.has(currentScreen);
 
@@ -488,6 +494,10 @@ export default function IpodMobile({
   const goBack = useCallback(() => {
     clearPendingMenuBack();
     resetCodeProgress();
+    if (currentScreen === "travel-logs" && travelLogsRef.current?.hasOpenSheet()) {
+      travelLogsRef.current.closeSheet();
+      return;
+    }
     setNavStack((prev) => {
       if (prev.length <= 1) return prev;
       const leaving = prev[prev.length - 1]?.id;
@@ -503,7 +513,7 @@ export default function IpodMobile({
       }
       return nextStack;
     });
-  }, [clearPendingMenuBack, resetCodeProgress, attemptAudioPlay]);
+  }, [clearPendingMenuBack, resetCodeProgress, currentScreen, attemptAudioPlay]);
 
   const handleOpenSocial = useCallback(
     (platform: IpodSocialPlatform) => {
@@ -598,6 +608,12 @@ export default function IpodMobile({
           id: "education",
           label: "Education",
           action: { type: "screen", screen: "education" },
+        },
+        {
+          id: "travel-logs",
+          label: "Travel Logs",
+          subtitle: "4 Places",
+          action: { type: "screen", screen: "travel-logs" },
         },
         { id: "music", label: "Music", action: { type: "screen", screen: "music" } },
         {
@@ -764,6 +780,12 @@ export default function IpodMobile({
         return;
       }
 
+      if (currentScreen === "travel-logs") {
+        playWheelTick(tickCtxRef);
+        travelLogsRef.current?.handleWheelDelta(delta);
+        return;
+      }
+
       const scroller = contentScrollRef.current;
       if (scroller) {
         playWheelTick(tickCtxRef);
@@ -777,6 +799,10 @@ export default function IpodMobile({
     if (MENU_SCREENS.has(currentScreen)) {
       const item = currentMenuItems[currentEntry.selectedIndex];
       if (item) activateMenuItem(item);
+      return;
+    }
+    if (currentScreen === "travel-logs") {
+      travelLogsRef.current?.handleCenterSelect();
       return;
     }
     togglePlayPause();
@@ -1499,6 +1525,10 @@ export default function IpodMobile({
               ) : activeSocialPlatform ? (
                 <div className="h-full overflow-hidden flex flex-col">
                   <IpodSocialsView platform={activeSocialPlatform} />
+                </div>
+              ) : currentScreen === "travel-logs" ? (
+                <div className="h-full w-full overflow-hidden">
+                  <IpodTravelLogsView ref={travelLogsRef} />
                 </div>
               ) : currentScreen === "game-crossy" ? (
                 <div className="h-full w-full overflow-hidden">

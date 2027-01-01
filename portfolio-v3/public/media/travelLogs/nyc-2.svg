@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <!-- Bridge towers -->
+  <g fill="#1c1917" stroke="#57534e" stroke-width="2">
+    <rect x="148" y="110" width="46" height="220"/>
+    <rect x="446" y="110" width="46" height="220"/>
+    <rect x="160" y="138" width="22" height="72" rx="11" fill="#0f172a"/>
+    <rect x="458" y="138" width="22" height="72" rx="11" fill="#0f172a"/>
+  </g>
+  <!-- Suspension cables -->
+  <g fill="none" stroke="#fde68a" stroke-width="2" opacity="0.72">
+    <path d="M 0 220 Q 86 205 171 112"/>
+    <path d="M 171 112 Q 320 268 469 112"/>
+    <path d="M 469 112 Q 556 205 640 220"/>
+  </g>
+  <g stroke="#cbd5e1" stroke-width="1" opacity="0.32">
+    <line x1="210" y1="150" x2="210" y2="278"/><line x1="245" y1="172" x2="245" y2="278"/>
+    <line x1="280" y1="184" x2="280" y2="278"/><line x1="320" y1="188" x2="320" y2="278"/>
+    <line x1="360" y1="184" x2="360" y2="278"/><line x1="395" y1="172" x2="395" y2="278"/>
+    <line x1="430" y1="150" x2="430" y2="278"/>
+  </g>
+  <!-- Deck -->
+  <rect x="0" y="276" width="640" height="18" fill="#292524"/>
+  <!-- Lights on deck -->
+  <g fill="#fef08a">
+    <circle cx="48" cy="274" r="3"/><circle cx="108" cy="274" r="3"/><circle cx="228" cy="274" r="3"/>
+    <circle cx="288" cy="274" r="3"/><circle cx="348" cy="274" r="3"/><circle cx="408" cy="274" r="3"/>
+    <circle cx="528" cy="274" r="3"/><circle cx="588" cy="274" r="3"/>
+  </g>
+  <rect x="0" y="294" width="640" height="106" fill="#020617" opacity="0.9"/>
+  <g stroke="#fef08a" stroke-width="2" opacity="0.24">
+    <line x1="218" y1="318" x2="296" y2="318"/><line x1="342" y1="330" x2="424" y2="330"/>
+    <line x1="94" y1="344" x2="150" y2="344"/><line x1="496" y1="340" x2="570" y2="340"/>
+  </g>
+  <rect x="18" y="18" width="224" height="50" rx="6" fill="#0f172a" fill-opacity="0.72" stroke="#ef4444" stroke-opacity="0.7"/>
+  <text x="32" y="41" fill="#fde68a" font-family="Georgia, serif" font-size="18" font-weight="700" letter-spacing="1">BROOKLYN BRIDGE</text>
+  <text x="32" y="58" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="10" letter-spacing="1.6">LATE NIGHT WALK • PLACEHOLDER</text>
+</svg>

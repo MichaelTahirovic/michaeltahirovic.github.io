@@ -164,6 +164,13 @@ const APPS: readonly AppEntry[] = [
     action: { type: "tab", tabId: "tab-10" },
   },
   {
+    name: "Travel Logs",
+    aliases: ["travel logs", "travellogs", "travel", "globe", "map", "tab-12"],
+    kind: "Desktop App",
+    description: "Interactive 3D travel globe & destination blog",
+    action: { type: "tab", tabId: "tab-12" },
+  },
+  {
     name: "Instagram",
     aliases: ["instagram", "ig", "tab-instagram"],
     kind: "Tray App",
